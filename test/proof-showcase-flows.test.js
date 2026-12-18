@@ -156,9 +156,20 @@ describe('host-runtime parity capture protocol', () => {
     assert.match(runtimeEvidence, /registered all 36 core and 130 full commands/);
     assert.match(read(runtimes[1].capture_dir + 'TRANSCRIPT.md'), /commit 11e62f5\ntree a6b8904f/);
     assert.match(read(runtimes[2].capture_dir + 'TRANSCRIPT.md'), /native command endpoint/);
-    const { provider_checks: [t3] } = JSON.parse(read('data/proof/runtime-parity/capture-status.json'));
-    assert.deepEqual([t3.host, t3.provider, t3.status], ['t3code', 'codex', 'partial']);
-    assert.match(read(t3.evidence), /\.codex\/skills\/scr-catch-up\/SKILL\.md/);
+    const { provider_checks } = JSON.parse(read('data/proof/runtime-parity/capture-status.json'));
+    const paths = {
+      codex: '.codex/skills/scr-catch-up/SKILL.md',
+      'claude-code': '.claude/commands/scr-catch-up.md',
+      opencode: '.opencode/commands/scr/catch-up.md',
+    };
+    const checks = provider_checks.filter(check => check.host === 't3code');
+    assert.deepEqual(checks.map(check => check.provider).sort(), Object.keys(paths).sort());
+    const table = read('data/proof/runtime-parity/t3-code/README.md');
+    for (const check of checks) {
+      assert.equal(check.status, 'partial');
+      assert.ok(table.includes(paths[check.provider]));
+      assert.ok(read(check.evidence).includes(paths[check.provider]));
+    }
     assert.match(protocol, /^# Host Runtime Capture Protocol$/m);
     assert.match(protocol, /transcript or screenshot artifact/);
     assert.match(protocol, /native agent spawning happened, prompt-run fallback happened, or no worker ran/);

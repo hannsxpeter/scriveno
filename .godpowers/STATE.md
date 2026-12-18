@@ -13,10 +13,11 @@ Deliver Scriveno 4.1 through 5.0 so writers can return to a manuscript, track it
 ## Now
 - The [plan](PLAN.md) covers 4.1 through 5.0 in an unpublished 5.0.0 candidate. Catch Up, Story Director and Editorial Council are available in the 36-command core and 130-command full catalog.
 - Suggestions remain read-only. [Autopilot and Cycle](../docs/workflow-decisions.md) use explicit opt-in checkpoints and keep mandatory stops. Approved choices, voice calibration and review coverage are separate.
-- The [host captures](../data/proof/runtime-parity/README.md) now include a verified local Claude save after a refusal, a separate isolated Council, a typed Codex save with scoped Git access, native OpenCode discovery and Next, and T3 Code with Codex. The [evaluation](../data/proof/voice-dna/EVALUATION.md) includes a 20-chapter exercise, two targeted edits and 18 translated passages. Blind human observations are still zero.
+- The [host captures](../data/proof/runtime-parity/README.md) now include a verified local Claude save after a refusal, a separate isolated Council, a typed Codex save with scoped Git access, native OpenCode discovery and Next, and [T3 Code](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md) with Codex, Claude Code and OpenCode. The [evaluation](../data/proof/voice-dna/EVALUATION.md) includes a 20-chapter exercise, two targeted edits and 18 translated passages. Blind human observations are still zero.
 
 ## Next
-- Collect both bilingual scorecards and consented materials for the [blind study](../test/helpers/reader-study.md). Full native workflows and the other T3 providers remain outside the observed host coverage. Keep the 5.0 candidate unpublished while release evidence remains incomplete.
+- Correct the [Catch Up return issue](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md#reproducing-the-return-issue). Test both state label formats, preserve open review evidence when attention lists are empty and repeat the live return check.
+- Collect both bilingual scorecards and consented materials for the [blind study](../test/helpers/reader-study.md). T3 picker behavior and automatic worker isolation remain unverified. Keep the 5.0 candidate unpublished while release evidence remains incomplete.
 
 ## Risks
 - [x] medium: Portable command references, scoped smoke checks and moved installations are covered by installer tests.
