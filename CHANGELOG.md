@@ -11,6 +11,8 @@ The 4.1 through 4.5 milestones below are included in this candidate. No intermed
 - 4.4 adds Council readings, resumable coverage and comparison. 4.5 adds approved memory, preferences, developmental review, reader perspectives and protected selections.
 - 5.0 integrates the optional checkpoints with Autopilot, named and target-language voice profiles, calibration history, a conversational entry point and a smaller fresh installation.
 
+- The installer supports T3 Code through its selected provider. OpenCode discovers project commands under `.opencode`. Codex Save checks Git permissions before preparing a checkpoint.
+
 See [release notes](docs/release-notes.md) for migration, quality evidence and rollback.
 
 ## 4.0.0 - 2026-11-23

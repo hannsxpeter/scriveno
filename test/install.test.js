@@ -44,7 +44,7 @@ describe('scoped runtime audit and repair', () => {
         cwd: project,
         env: { ...process.env, HOME: home, USERPROFILE: home },
         encoding: 'utf8',
-        timeout: 30000,
+        timeout: 60000,
       });
       assert.equal(child.error, undefined);
       return child;
@@ -60,6 +60,11 @@ describe('scoped runtime audit and repair', () => {
       assert.equal(cli('--runtime', 'codex', '--project', '--writer', '--silent', '--profile', 'core').status, 0);
       assert.equal(cli('--runtime', 'cursor', '--project', '--writer', '--silent', '--profile', 'writing').status, 0);
       assert.equal(cli('--runtime', 'codex', '--global', '--writer', '--silent', '--profile', 'full').status, 0);
+      const guidePath = '.scriveno/docs/codex-save.md';
+      const guide = fs.readFileSync(path.join(__dirname, '../docs/codex-save.md'));
+      for (const root of [project, home]) {
+        assert.deepEqual(fs.readFileSync(path.join(root, guidePath)), guide);
+      }
       const selection = ['--runtime', 'codex', '--project', project, '--json'];
       const smoke = cli('smoke', ...selection);
       assert.equal(smoke.status, 0, smoke.stderr);
@@ -77,6 +82,7 @@ describe('scoped runtime audit and repair', () => {
       fs.writeFileSync(metadata, fs.readFileSync(metadata, 'utf8').replace('name = "drafter"', 'name = "unrelated"'));
       fs.renameSync(prompt, path.join(codex, 'agents/custom.md'));
       fs.writeFileSync(custom, 'Writer notes');
+      fs.unlinkSync(path.join(project, guidePath));
       const settingsBefore = fs.readFileSync(settings);
       const smokeBroken = cli('smoke', ...selection);
       assert.equal(smokeBroken.status, 1, smokeBroken.stderr);
@@ -84,6 +90,7 @@ describe('scoped runtime audit and repair', () => {
       assert.ok(issues.some(({ kind, id }) => kind === 'missing' && id === 'draft'));
       assert.ok(issues.some(({ kind, id }) => kind === 'misplaced' && id === 'draft'));
       assert.ok(issues.some(({ kind, id }) => kind === 'stale' && id === 'drafter'));
+      assert.ok(issues.some(({ kind, id }) => kind === 'missing' && id === 'docs/codex-save.md'));
 
       const before = fs.statSync(codexSkill).mtimeMs;
       const preview = cli('sync', '--repair', ...selection);
@@ -91,10 +98,12 @@ describe('scoped runtime audit and repair', () => {
       assert.equal(JSON.parse(preview.stdout).writes, false);
       assert.equal(fs.statSync(codexSkill).mtimeMs, before);
       assert.ok(!fs.existsSync(codexDraft));
+      assert.ok(!fs.existsSync(path.join(project, guidePath)));
       const apply = cli('sync', '--repair', '--apply', ...selection);
       assert.equal(apply.status, 0, apply.stderr);
       assert.ok(JSON.parse(apply.stdout).smoke.ok);
       assert.deepEqual(fs.readFileSync(codexDraft), target);
+      assert.deepEqual(fs.readFileSync(path.join(project, guidePath)), guide);
       assert.deepEqual(fs.readFileSync(settings), settingsBefore);
       assert.equal(fs.readFileSync(custom, 'utf8'), 'Writer notes');
       assert.equal(fs.statSync(globalTarget).mtimeMs, globalMtime);

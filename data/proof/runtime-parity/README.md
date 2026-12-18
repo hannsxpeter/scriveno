@@ -18,7 +18,7 @@ This bundle records what Scriveno can prove about runtime support today and what
 | Codex | `$scr-*` skills, mirrored commands, prompts, and `.toml` metadata install | Host-supported when Codex exposes agent roles |
 | Cursor | Nested `/scr:*` commands plus agent prompts install | Host-supported when Cursor exposes agents |
 | Gemini CLI | Nested `/scr:*` commands plus agent prompts install | Host-supported when Gemini CLI exposes agents |
-| OpenCode | Nested `/scr:*` commands plus agent prompts install | Host-supported when OpenCode exposes agents |
+| OpenCode | Nested `/scr/name` commands plus agent prompts install | Host-supported when OpenCode exposes agents |
 | GitHub Copilot | Nested `/scr:*` commands plus agent prompts install | Host-supported when Copilot exposes agents |
 | Windsurf | Nested `/scr:*` commands plus agent prompts install | Host-supported when Windsurf exposes agents |
 | Antigravity | Nested `/scr:*` commands plus agent prompts install | Host-supported when Antigravity exposes agents |
@@ -52,6 +52,6 @@ Use the command shape from [docs/runtime-support.md](../../../docs/runtime-suppo
 
 ## Capture Status
 
-[Capture status](capture-status.json) distinguishes each host and the tested scope. [Claude Code](claude-code/TRANSCRIPT.md) recognized six native commands and produced a verified checkpoint on retry. Its [isolated Council](claude-code/COUNCIL.md) was separately orchestrated. [Codex](codex/TRANSCRIPT.md) demonstrated typed skills on a saved fixture. Its mutating save stopped before a commit. [OpenCode](standard-command-runtime/TRANSCRIPT.md) completed a prompt fallback with incomplete native discovery.
+[Capture status](capture-status.json) distinguishes each host and the tested scope. [Claude Code](claude-code/TRANSCRIPT.md) recognized six native commands and produced a verified checkpoint on retry. Its [isolated Council](claude-code/COUNCIL.md) was separately orchestrated. [Codex](codex/TRANSCRIPT.md) stopped before preparation with protected Git metadata and verified a new local commit with scoped permission. [OpenCode](standard-command-runtime/TRANSCRIPT.md) registered all 36 core and 130 full commands and dispatched `/scr/next`. [T3 Code](t3-code/TRANSCRIPT.md) completed a read-only `$scr-catch-up` in a Codex thread.
 
 The captures use synthetic projects and simulated review answers. Capture of a command sequence does not verify worker spawning or literary quality. Keep hosts at their tested support levels.

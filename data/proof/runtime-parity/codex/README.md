@@ -4,7 +4,7 @@ Status: partial.
 
 Evidence level: host-partial.
 
-2026-12-18, Scriveno 5.0.0 candidate, project core. The [cross-host return](TRANSCRIPT.md#draft-fallback-typed-skills-and-a-cross-host-return-2026-12-18) used native project skills for Save and Catch Up. One Save found no changes. Another repaired the handoff and staged four files before a Git index lock refusal. The separate writing exercise reached a draft and review. A complete native write path remains open.
+2026-12-18, Scriveno 5.0.0 candidate, project core. The [cross-host return](TRANSCRIPT.md#draft-fallback-typed-skills-and-a-cross-host-return-2026-12-18) used native project skills for Save and Catch Up. One Save found no changes. Another repaired the handoff and staged four files before a Git index lock refusal. The separate writing exercise reached a draft and review. A [new permission test](TRANSCRIPT.md#git-permission-recovery-2026-12-18) verified a clean stop and a successful native commit on separate copies. The full native sequence remains open.
 
 Required command shape:
 

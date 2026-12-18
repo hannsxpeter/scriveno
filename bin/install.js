@@ -20,6 +20,7 @@ const {
   normalizeSurfaceProfile,
   resolveProfileCommandKeys,
   commandRefToCodexSkillName,
+  commandRefToOpenCodeInvocation,
   runtimeSurfacePaths,
   runtimeFileEntries,
   scopedFile,
@@ -34,6 +35,8 @@ const PKG = require('../package.json');
 const VERSION = PKG.version;
 const DOCS_URL = PKG.homepage || PKG.repository?.url || 'https://github.com/hannsxpeter/scriveno';
 const MIN_NODE_MAJOR = 20;
+const T3_SELECTOR = 't3code';
+const T3_PROVIDERS = ['codex', 'claude-code', 'opencode'];
 
 const COLORS = {
   reset: '\x1b[0m',
@@ -529,7 +532,7 @@ ${argumentsLine}
   - Example: \`/scr:sacred:concordance\` becomes \`$scr-sacred-concordance\`
 
 ## Model and Runtime Rules
-- Codex owns the underlying model and any native agent APIs. Scriveno supplies source prompts, context limits, fallback behavior, and merge rules.
+${entry.commandRef === '/scr:save' ? '- Check the active Git write permissions before any preparation. Read-only Git access and workspace writes do not imply permission to lock the index. Use the installed Save permission rules and see the matching .scriveno/docs/codex-save.md for recovery. Never change the sandbox or Git configuration.\n' : ''}- Codex owns the underlying model and any native agent APIs. Scriveno supplies source prompts, context limits, fallback behavior, and merge rules.
 - Use shared \`.scriveno/docs/model-adaptation.md\` and \`.scriveno/docs/subagent-spawning-protocol.md\` for worker fan-out. If native workers are unavailable, use the matching installed prompt from \`.codex/agents\` in a fresh context and report \`prompt-run fallback used\`.
 - Treat \`templates/RESEARCH.md\` and project \`RESEARCH.md\` files as advisory research context, never canon by themselves.
 - Preserve the latest shared adaptations: \`/scr:research\` researcher fan-out, \`/scr:scan --deep\` read-only auditors, planning preflight workers, editor diagnostic workers, and autopilot lookahead workers.
@@ -677,6 +680,7 @@ function insertMarkerComment(content, comment) {
 // pass through byte-for-byte unchanged, except fenced `Next commands:` examples.
 // Those are writer-facing command suggestions, not executable shell snippets,
 // so they must use the target runtime's invocation syntax.
+// OpenCode also renders template examples in plain, text, and Markdown fences.
 //
 // Fence rules:
 //   - An opener is a line whose first non-whitespace content matches `^(?:`{3,}|~{3,})`.
@@ -695,8 +699,9 @@ function isNextCommandsFenceBlock(lines) {
 
 const INSTALLED_COMMAND_REF_RE = /\/scr:(?:[a-z0-9:-]+|\.\.\.)/gi;
 
-function rewriteInstalledCommandRefs(content, transform) {
+function rewriteInstalledCommandRefs(content, transform, { displayExamples = false } = {}) {
   if (typeof content !== 'string' || content.length === 0) return content;
+  const rewrite = (line) => line.replace(INSTALLED_COMMAND_REF_RE, (ref, offset) => transform(ref, line, offset));
 
   // Preserve original line endings by splitting on \r?\n but also tracking
   // the separators. Simpler approach: split into lines and remember whether
@@ -715,7 +720,7 @@ function rewriteInstalledCommandRefs(content, transform) {
     const m = line.match(FENCE_RE);
     if (!m) {
       // prose line
-      out.push(line.replace(INSTALLED_COMMAND_REF_RE, (ref) => transform(ref)));
+      out.push(rewrite(line));
       i++;
       continue;
     }
@@ -737,10 +742,11 @@ function rewriteInstalledCommandRefs(content, transform) {
       blockLines.push(inner);
       i++;
     }
-    const shouldRewriteBlock = closer !== null && isNextCommandsFenceBlock(blockLines);
+    const displayFence = displayExamples && /^(?:markdown|text)?$/.test(line.slice(m[0].length).trim());
+    const shouldRewriteBlock = closer !== null && (isNextCommandsFenceBlock(blockLines) || displayFence);
     for (const blockLine of blockLines) {
       out.push(shouldRewriteBlock
-        ? blockLine.replace(INSTALLED_COMMAND_REF_RE, (ref) => transform(ref))
+        ? rewrite(blockLine)
         : blockLine);
     }
     if (closer !== null) {
@@ -772,6 +778,27 @@ function generateCodexCommandContent(entry, sourceContent) {
     commandRefToCodexInvocation(entry.commandRef),
     entry.relativePath
   );
+}
+
+function generateOpenCodeCommandContent(entry, sourceContent) {
+  const transform = (ref, line, offset) => /\{\{LAST_COMMAND\}\}` (?:--|set to) `$/.test(line.slice(0, offset))
+    ? ref : commandRefToOpenCodeInvocation(ref);
+  let content = rewriteInstalledCommandRefs(sourceContent, transform, { displayExamples: true });
+  // OpenCode scans the whole template for shell and positional argument tokens.
+  content = content.replaceAll('`!`', '**!**').replaceAll("awk '{print $5}'", "awk '{print $(5)}'");
+  if (entry.commandRef === '/scr:first-run') {
+    content = content.replace('Standard slash-command runtimes:', 'OpenCode:');
+  }
+  const instructions = [
+    'Use OpenCode shortcuts throughout your reply, including the opening recommendation and every next step. For example, write `/scr/draft 5` or `/scr/sacred/source-tracking`. Keep colon-separated command IDs inside project records and CLI arguments only.',
+    'Verify suggestions against the installed command files in project `.opencode/commands/scr` or global `~/.config/opencode/commands/scr`.',
+    'Pass `--runtime opencode` to the Scriveno status, standalone recommendation engine, and first-run CLI when using them here.',
+    'Treat the supplied command arguments as writer input. Apply the scope and approval rules above before acting.',
+    '',
+    '$ARGUMENTS',
+  ].join('\n');
+  return markInstalledCommand(`${content.trimEnd()}\n\n${instructions}\n`, 'opencode', entry.commandRef,
+    entry.relativePath.split(path.sep).join('/'));
 }
 
 function isScrivenoInstalledCommandFile(filePath) {
@@ -852,10 +879,17 @@ function printHelp() {
   scriveno surface status
   scriveno surface profile core --runtimes codex --project
   scriveno --runtimes codex,claude-code --global --writer --silent
+  scriveno --runtime t3code --project --dry-run
+  scriveno --runtime t3code --t3-provider claude-code --project
+  scriveno smoke --runtime t3code --t3-provider opencode --global
 
 Options:
   --runtimes <list>   Comma-separated runtime keys to install (for example: codex,claude-code)
   --runtime <key>     Repeatable single-runtime selector
+  --t3-provider <codex|claude-code|opencode>
+                      Select the provider for T3 Code (t3code or t3-code).
+                      T3 Code uses that provider's installed surface and defaults to Codex.
+                      The alias claude selects claude-code.
   --detected          Install to every detected runtime
   --profile <name>    Command profile: ${Object.keys(SURFACE_PROFILES).join(', ')}
                       Fresh installs default to core. Updates keep the existing profile.
@@ -930,6 +964,81 @@ function parseArgs(argv) {
     provenanceInPlace: false,
     provenanceConfirmInPlace: false,
   };
+  const selectors = [];
+  const profiles = new Set();
+  const modes = new Set();
+  let t3Provider;
+  let scopeConflict = false;
+
+  function setScope(isGlobal) {
+    scopeConflict ||= options.isGlobal !== null && options.isGlobal !== isGlobal;
+    options.isGlobal = isGlobal;
+  }
+
+  function optionValue(index) {
+    const arg = argv[index];
+    const equals = arg.indexOf('=');
+    const flag = equals < 0 ? arg : arg.slice(0, equals);
+    const value = equals < 0 ? argv[index + 1] : arg.slice(equals + 1);
+    if (!value?.trim() || (equals < 0 && value.startsWith('-'))) throw new Error(`${flag} requires a value`);
+    return value;
+  }
+
+  function setProfile(value) {
+    const profile = normalizeSurfaceProfile(value);
+    profiles.add(profile);
+    options.installProfile = profile;
+    if (options.command === 'surface') options.surfaceProfile = profile;
+  }
+
+  function setMode(developerMode) {
+    modes.add(developerMode);
+    options.developerMode = developerMode;
+  }
+
+  function readRuntimeOption(index, { single = false } = {}) {
+    const arg = argv[index];
+    const value = optionValue(index);
+    if (arg.split('=', 1)[0] === '--t3-provider') {
+      const provider = value === 'claude' ? 'claude-code' : value;
+      if (!T3_PROVIDERS.includes(provider)) throw new Error('--t3-provider must be codex, claude-code, or opencode.');
+      if (t3Provider && t3Provider !== provider) throw new Error('Conflicting T3 Code providers.');
+      t3Provider = provider;
+    } else {
+      for (const entry of single ? [value] : value.split(',')) {
+        const key = entry.trim() === 't3-code' ? T3_SELECTOR : entry.trim();
+        if (!key) throw new Error('Runtime selector contains an empty runtime key.');
+        if (key !== T3_SELECTOR && !Object.hasOwn(RUNTIMES, key)) {
+          if (single) throw new Error('Choose a single supported runtime for status.');
+          throw new Error(`Unknown runtime "${key}". Expected one of ${[...Object.keys(RUNTIMES), T3_SELECTOR].join(', ')}.`);
+        }
+        selectors.push(key);
+      }
+    }
+    return arg.includes('=') ? index : index + 1;
+  }
+
+  function finish({ single = false } = {}) {
+    if (selectors.includes(T3_SELECTOR)) {
+      if (scopeConflict) throw new Error('Select only one scope for T3 Code.');
+      if (profiles.size > 1) throw new Error('Select only one profile for T3 Code.');
+      if (modes.size > 1) throw new Error('Select only one mode for T3 Code.');
+      if (options.installDetected) throw new Error('A T3 Code selector cannot be combined with --detected.');
+      if (options.command === 'surface' && options.surfaceAction === 'list') {
+        throw new Error('Use a T3 Code selector with surface status or surface profile.');
+      }
+      options.t3 = { provider: t3Provider || 'codex', defaulted: !t3Provider };
+      options.runtimeKeys = [...new Set(selectors.map(key => key === T3_SELECTOR ? options.t3.provider : key))];
+      const singleTarget = single || (options.command === 'surface' && options.surfaceAction === 'status');
+      if (singleTarget && options.runtimeKeys.length !== 1) {
+        throw new Error('Choose a single supported runtime for status.');
+      }
+    } else {
+      if (t3Provider) throw new Error('--t3-provider requires --runtime t3code or t3code in --runtimes.');
+      options.runtimeKeys = single ? selectors.slice(-1) : [...new Set(selectors)];
+    }
+    return options;
+  }
 
   if (argv[0] === 'provenance-check' || argv[0] === 'provenance-clean') {
     options.command = argv[0];
@@ -1027,6 +1136,7 @@ function parseArgs(argv) {
 
   if (argv[0] === 'status' || argv[0] === 'first-run') {
     options.command = argv[0];
+    let bareProject = false;
     if (argv[0] === 'first-run') {
       options.statusTrigger = 'scriveno first-run';
     }
@@ -1040,17 +1150,15 @@ function parseArgs(argv) {
         options.statusJson = true;
       } else if (arg === '--apply-safe') {
         options.statusApplySafe = true;
-      } else if (arg === '--project') {
-        const value = argv[i + 1];
-        if (!value) throw new Error('--project requires a value for status');
-        options.statusProjectRoot = value;
-        i++;
-      } else if (arg.startsWith('--project=')) {
-        options.statusProjectRoot = arg.slice('--project='.length);
-      } else if (arg === '--runtime' || arg.startsWith('--runtime=')) {
-        const value = arg === '--runtime' ? argv[++i] : arg.slice('--runtime='.length);
-        if (!Object.hasOwn(RUNTIMES, value)) throw new Error('Choose a single supported runtime for status.');
-        options.runtimeKeys = [value];
+      } else if (arg === '--global') {
+        setScope(true);
+      } else if (arg === '--project' || arg.startsWith('--project=')) {
+        setScope(false);
+        if (arg.includes('=')) options.statusProjectRoot = optionValue(i);
+        else if (argv[i + 1] && !argv[i + 1].startsWith('-')) options.statusProjectRoot = argv[++i];
+        else bareProject = true;
+      } else if (['--runtime', '--t3-provider'].includes(arg.split('=', 1)[0])) {
+        i = readRuntimeOption(i, { single: true });
       } else if (options.command === 'status' && arg.startsWith('--isolated-reviewers')) {
         options.capabilities = autoInvokeEngine.reviewerCapability(arg, options.capabilities);
       } else if (arg === '--trigger') {
@@ -1066,18 +1174,11 @@ function parseArgs(argv) {
         options.statusProjectRoot = arg;
       }
     }
+    if (scopeConflict) throw new Error('Select only one status scope.');
+    finish({ single: true });
+    if (!options.t3 && options.isGlobal) throw new Error('Unknown status argument "--global"');
+    if (!options.t3 && bareProject) throw new Error('--project requires a value for status');
     return options;
-  }
-
-  function addRuntimeList(value) {
-    for (const key of String(value).split(',').map((item) => item.trim()).filter(Boolean)) {
-      if (!Object.prototype.hasOwnProperty.call(RUNTIMES, key)) {
-        throw new Error(`Unknown runtime "${key}". Expected one of: ${Object.keys(RUNTIMES).join(', ')}`);
-      }
-      if (!options.runtimeKeys.includes(key)) {
-        options.runtimeKeys.push(key);
-      }
-    }
   }
 
   if (['sync', 'smoke', 'agents', 'routes'].includes(argv[0])) {
@@ -1097,21 +1198,16 @@ function parseArgs(argv) {
       } else if (argv[0] === 'sync' && arg === '--apply') {
         options.syncRepair = true;
         options.syncRepairApply = true;
-      } else if (argv[0] === 'sync' && arg === '--profile') {
-        const value = argv[++i];
-        if (!value || value.startsWith('-')) throw new Error('--profile requires a value');
-        options.installProfile = normalizeSurfaceProfile(value);
+      } else if (argv[0] === 'sync' && (arg === '--profile' || arg.startsWith('--profile='))) {
+        setProfile(optionValue(i));
         options.installProfileExplicit = true;
-      } else if (argv[0] !== 'routes' && arg === '--runtime') {
-        const value = argv[++i];
-        if (!value || value.startsWith('-')) throw new Error('--runtime requires a value');
-        addRuntimeList(value);
-      } else if (argv[0] !== 'routes' && arg.startsWith('--runtime=')) {
-        addRuntimeList(arg.slice('--runtime='.length));
+        if (!arg.includes('=')) i++;
+      } else if (argv[0] !== 'routes' && ['--runtime', '--t3-provider'].includes(arg.split('=', 1)[0])) {
+        i = readRuntimeOption(i);
       } else if (argv[0] !== 'routes' && (arg === '--global' || arg === '--project' || arg.startsWith('--project='))) {
         const global = arg === '--global';
-        if (options.isGlobal !== null && options.isGlobal !== global) throw new Error('Select only one audit scope');
-        options.isGlobal = global;
+        setScope(global);
+        if (scopeConflict) throw new Error('Select only one audit scope');
         if (arg.startsWith('--project=')) {
           options.statusProjectRoot = arg.slice('--project='.length);
           if (!options.statusProjectRoot) throw new Error('--project requires a value after =');
@@ -1128,7 +1224,7 @@ function parseArgs(argv) {
     }
     if (options.syncCheck && options.syncRepair) throw new Error('--check cannot be combined with repair');
     if (options.installProfileExplicit && !options.syncRepair) throw new Error('--profile requires --repair');
-    return options;
+    return finish();
   }
 
   if (argv[0] === 'surface') {
@@ -1149,46 +1245,26 @@ function parseArgs(argv) {
       } else if (arg === '--detected') {
         options.installDetected = true;
       } else if (arg === '--global') {
-        options.isGlobal = true;
+        setScope(true);
       } else if (arg === '--project') {
-        options.isGlobal = false;
+        setScope(false);
       } else if (arg === '--writer') {
-        options.developerMode = false;
+        setMode(false);
       } else if (arg === '--developer') {
-        options.developerMode = true;
-      } else if (arg === '--runtime') {
-        const value = argv[i + 1];
-        if (!value) throw new Error('--runtime requires a value');
-        addRuntimeList(value);
-        i++;
-      } else if (arg.startsWith('--runtime=')) {
-        addRuntimeList(arg.slice('--runtime='.length));
-      } else if (arg === '--runtimes') {
-        const value = argv[i + 1];
-        if (!value) throw new Error('--runtimes requires a value');
-        addRuntimeList(value);
-        i++;
-      } else if (arg.startsWith('--runtimes=')) {
-        addRuntimeList(arg.slice('--runtimes='.length));
-      } else if (arg === '--profile') {
-        const value = argv[i + 1];
-        if (!value) throw new Error('--profile requires a value');
-        options.surfaceProfile = normalizeSurfaceProfile(value);
-        options.installProfile = options.surfaceProfile;
+        setMode(true);
+      } else if (['--runtime', '--runtimes', '--t3-provider'].includes(arg.split('=', 1)[0])) {
+        i = readRuntimeOption(i);
+      } else if (arg === '--profile' || arg.startsWith('--profile=')) {
+        setProfile(optionValue(i));
         options.installProfileExplicit = true;
-        i++;
-      } else if (arg.startsWith('--profile=')) {
-        options.surfaceProfile = normalizeSurfaceProfile(arg.slice('--profile='.length));
-        options.installProfile = options.surfaceProfile;
-        options.installProfileExplicit = true;
+        if (!arg.includes('=')) i++;
       } else if (arg.startsWith('-')) {
         throw new Error(`Unknown surface argument "${arg}"`);
       } else if (!actionSet) {
         options.surfaceAction = arg;
         actionSet = true;
       } else if (options.surfaceAction === 'profile') {
-        options.surfaceProfile = normalizeSurfaceProfile(arg);
-        options.installProfile = options.surfaceProfile;
+        setProfile(arg);
       } else {
         throw new Error(`Unknown surface argument "${arg}"`);
       }
@@ -1196,7 +1272,7 @@ function parseArgs(argv) {
     if (!['status', 'list', 'profile'].includes(options.surfaceAction)) {
       throw new Error(`Unknown surface action "${options.surfaceAction}". Expected status, list, or profile.`);
     }
-    return options;
+    return finish();
   }
 
   for (let i = 0; i < argv.length; i++) {
@@ -1214,59 +1290,78 @@ function parseArgs(argv) {
     } else if (arg === '--detected') {
       options.installDetected = true;
     } else if (arg === '--global') {
-      options.isGlobal = true;
+      setScope(true);
     } else if (arg === '--project') {
-      options.isGlobal = false;
+      setScope(false);
     } else if (arg === '--writer') {
-      options.developerMode = false;
+      setMode(false);
     } else if (arg === '--developer') {
-      options.developerMode = true;
-    } else if (arg === '--runtime') {
-      const value = argv[i + 1];
-      if (!value) throw new Error('--runtime requires a value');
-      addRuntimeList(value);
-      i++;
-    } else if (arg.startsWith('--runtime=')) {
-      addRuntimeList(arg.slice('--runtime='.length));
-    } else if (arg === '--runtimes') {
-      const value = argv[i + 1];
-      if (!value) throw new Error('--runtimes requires a value');
-      addRuntimeList(value);
-      i++;
-    } else if (arg.startsWith('--runtimes=')) {
-      addRuntimeList(arg.slice('--runtimes='.length));
-    } else if (arg === '--profile') {
-      const value = argv[i + 1];
-      if (!value) throw new Error('--profile requires a value');
-      options.installProfile = normalizeSurfaceProfile(value);
+      setMode(true);
+    } else if (['--runtime', '--runtimes', '--t3-provider'].includes(arg.split('=', 1)[0])) {
+      i = readRuntimeOption(i);
+    } else if (arg === '--profile' || arg.startsWith('--profile=')) {
+      setProfile(optionValue(i));
       options.installProfileExplicit = true;
-      i++;
-    } else if (arg.startsWith('--profile=')) {
-      options.installProfile = normalizeSurfaceProfile(arg.slice('--profile='.length));
-      options.installProfileExplicit = true;
+      if (!arg.includes('=')) i++;
     } else {
       throw new Error(`Unknown argument "${arg}"`);
     }
   }
 
-  return options;
+  return finish();
 }
 
-function runStatus({ projectRoot, trigger, json, applySafe, runtimeKeys, capabilities }) {
-  const analysis = autoInvokeEngine.analyzeInstalledProject(projectRoot, trigger, { runtimeKeys, capabilities });
+function describeT3(t3, { projectRoot, scope, recommendation } = {}) {
+  const root = scope === 'global' ? os.homedir() : path.resolve(projectRoot || '.');
+  const paths = runtimeSurfacePaths(t3.provider, root, scope);
+  const firstCommand = commandStepToRuntimeInvocation('/scr:next', t3.provider);
+  const commandFile = t3.provider === 'codex'
+    ? path.join(paths.skills, 'scr-next', 'SKILL.md')
+    : path.join(paths.commands, t3.provider === 'claude-code' ? 'scr-next.md' : 'next.md');
+  const invocation = recommendation ? commandStepToRuntimeInvocation(recommendation, t3.provider) : null;
+  return { ...t3, firstCommand, commandFile, ...(invocation && { invocation }) };
+}
+
+function t3ProviderLabel({ provider, defaulted }) {
+  return `T3 Code with ${RUNTIMES[provider].label} (${provider}${defaulted ? ', default' : ''})`;
+}
+
+function formatT3Next(t3) {
+  const lines = [
+    t3ProviderLabel(t3),
+    `In a T3 Code session using this provider, start with ${t3.firstCommand}.`,
+    `Command file at ${t3.commandFile}`,
+  ];
+  if (t3.provider === 'claude-code') {
+    lines.push('If the shortcut is unavailable, ask Claude to read and follow that local command file.');
+  }
+  return lines.join('\n');
+}
+
+function runStatus({ projectRoot, scope, trigger, json, applySafe, runtimeKeys, capabilities, t3 }) {
+  const options = { runtimeKeys, capabilities, scope };
+  const analysis = autoInvokeEngine.analyzeInstalledProject(projectRoot, trigger, options);
+  const details = t3 && describeT3(t3, {
+    projectRoot,
+    scope: autoInvokeEngine.selectRuntimeAudit({ projectRoot, ...options }).scope,
+    recommendation: analysis.recommendation.command,
+  });
   const safeApply = applySafe
     ? autoInvokeEngine.collectSafeApplyActions(projectRoot, { analysis, trigger })
     : null;
+  const result = safeApply ? { analysis, safeApply } : analysis;
+  if (details) result.t3 = details;
   if (json) {
-    console.log(JSON.stringify(safeApply ? { analysis, safeApply } : analysis, null, 2));
+    console.log(JSON.stringify(result, null, 2));
   } else {
+    if (details) console.log(t3ProviderLabel(details));
     if (safeApply) {
-      console.log(autoInvokeEngine.formatSafeApplyReport(safeApply));
+      console.log(autoInvokeEngine.formatSafeApplyReport(safeApply, analysis.runtime));
       console.log('');
     }
     console.log(autoInvokeEngine.formatReport(analysis, { trigger }));
   }
-  return safeApply ? { analysis, safeApply } : analysis;
+  return result;
 }
 
 function readInstallSettingsForProject(projectRoot) {
@@ -1279,6 +1374,7 @@ function readInstallSettingsForProject(projectRoot) {
 function commandRefToRuntimeInvocation(commandRef, runtimeKey) {
   if (runtimeKey === 'claude-code') return commandRefToClaudeInvocation(commandRef);
   if (runtimeKey === 'codex') return commandRefToCodexInvocation(commandRef);
+  if (runtimeKey === 'opencode') return commandRefToOpenCodeInvocation(commandRef);
   return commandRef;
 }
 
@@ -1288,22 +1384,27 @@ function commandStepToRuntimeInvocation(step, runtimeKey) {
   return `${commandRefToRuntimeInvocation(match[1], runtimeKey)}${match[2]}`;
 }
 
-function buildFirstRunGuide({ projectRoot }) {
-  const analysis = autoInvokeEngine.analyzeProject(projectRoot);
-  const smoke = autoInvokeEngine.inspectRuntimeSmoke({ projectRoot });
+function buildFirstRunGuide({ projectRoot, scope, t3, runtimeKeys }) {
+  const selected = t3 ? [t3.provider] : runtimeKeys?.includes('opencode') ? ['opencode'] : undefined;
+  const smoke = autoInvokeEngine.inspectRuntimeSmoke({ projectRoot, scope, runtimeKeys: selected });
   const routes = autoInvokeEngine.buildRouteGraph();
-  const settings = readInstallSettingsForProject(projectRoot);
-  const activeRuntime = Array.isArray(settings?.runtimes) && settings.runtimes.length > 0
-    ? settings.runtimes[0]
-    : settings?.runtime || 'standard';
+  const settings = selected ? null : readInstallSettingsForProject(projectRoot);
+  const onlyOpenCode = smoke.runtimes.length === 1 && smoke.runtimes[0].runtime === 'opencode';
+  const activeRuntime = selected?.[0] || (onlyOpenCode ? 'opencode' : settings?.runtimes?.[0] || settings?.runtime || 'standard');
+  const analysis = t3 || activeRuntime === 'opencode'
+    ? autoInvokeEngine.analyzeInstalledProject(projectRoot, '/scr:first-run', { scope, runtimeKeys: [activeRuntime] })
+    : autoInvokeEngine.analyzeProject(projectRoot);
+  const available = analysis.availableCommandKeys;
   return {
     projectRoot,
     activeRuntime,
+    ...(t3 && { t3: describeT3(t3, { projectRoot, scope: smoke.scope, recommendation: analysis.recommendation.command }) }),
     recommendation: analysis.recommendation,
     commandShapes: {
       claudeCode: ['/scr-first-run', '/scr-demo', '/scr-next'],
       standardSlash: ['/scr:first-run', '/scr:demo', '/scr:next'],
       codex: ['$scr-first-run', '$scr-demo', '$scr-next'],
+      opencode: ['/scr/first-run', '/scr/demo', '/scr/next'],
       genericSkills: ['Read SKILL.md', 'open commands/scr/first-run.md', 'run the same /scr:* instructions'],
       guided: ['Follow the generated local-MCP setup notes'],
     },
@@ -1319,6 +1420,7 @@ function buildFirstRunGuide({ projectRoot }) {
         'autopilot lookahead workers',
       ],
     },
+    ...(available && { availableCommandKeys: available }),
     firstPath: [
       '/scr:demo',
       'cd scriveno-demo',
@@ -1326,7 +1428,7 @@ function buildFirstRunGuide({ projectRoot }) {
       '/scr:draft 5',
       '/scr:editor-review 5',
       '/scr:save',
-    ],
+    ].filter(step => !available || available.includes(step === 'cd scriveno-demo' ? 'demo' : step.slice(5).split(' ')[0])),
     proofArtifacts: [
       'docs/quick-proof.md',
       'docs/starter-sets.md',
@@ -1345,28 +1447,33 @@ function buildFirstRunGuide({ projectRoot }) {
 }
 
 function formatFirstRunGuide(guide) {
-  const firstPath = guide.firstPath.map((step) => commandStepToRuntimeInvocation(step, guide.activeRuntime));
-  const recommendation = commandStepToRuntimeInvocation(guide.recommendation.command, guide.activeRuntime);
-  const nextDemo = commandRefToRuntimeInvocation('/scr:demo', guide.activeRuntime);
-  const nextNext = commandRefToRuntimeInvocation('/scr:next', guide.activeRuntime);
-  const nextNewWork = commandRefToRuntimeInvocation('/scr:new-work', guide.activeRuntime);
+  const render = step => commandStepToRuntimeInvocation(step, guide.activeRuntime);
+  const firstPath = guide.firstPath.map(render);
+  const recommendation = render(guide.recommendation.command);
+  const nextDemo = render('/scr:demo');
+  const nextNext = render('/scr:next');
+  const nextNewWork = render('/scr:new-work');
+  const available = (id) => !guide.availableCommandKeys || guide.availableCommandKeys.includes(id);
   return [
     'Scriveno first-run guide',
+    ...(guide.t3 ? [formatT3Next(guide.t3)] : []),
     `Project: ${guide.projectRoot}`,
-    `Current recommendation: ${recommendation}`,
+    `Current recommendation: ${recommendation ?? guide.recommendation.reason}`,
     `Active command shape: ${guide.activeRuntime}`,
     '',
     'Runtime command shapes:',
     `- Claude Code: ${guide.commandShapes.claudeCode.join(', ')}`,
     `- Standard slash-command runtimes: ${guide.commandShapes.standardSlash.join(', ')}`,
     `- Codex: ${guide.commandShapes.codex.join(', ')}`,
+    `- In OpenCode, use ${guide.commandShapes.opencode.join(', ')}`,
     `- Generic skills: ${guide.commandShapes.genericSkills.join(', ')}`,
     `- Guided targets: ${guide.commandShapes.guided.join(', ')}`,
     '',
     'Model adaptation:',
     `- Policy: ${guide.modelAdaptation.policy}`,
     `- Docs: ${guide.modelAdaptation.docs.join(', ')}`,
-    `- Latest adaptations: ${guide.modelAdaptation.latest.join(', ')}`,
+    `- Latest adaptations: ${guide.modelAdaptation.latest.map(item => guide.activeRuntime === 'opencode'
+      ? commandStepToRuntimeInvocation(item, guide.activeRuntime) : item).join(', ')}`,
     '',
     'Recommended first path:',
     ...firstPath.map((step, index) => `${index + 1}. ${step}`),
@@ -1381,14 +1488,15 @@ function formatFirstRunGuide(guide) {
     `- expected agents: ${guide.checks.expectedAgents.join(', ')}`,
     '',
     'Next commands:',
-    `- ${nextDemo}: Create the isolated watchmaker demo project.`,
-    `- ${nextNext}: Let Scriveno inspect the current project state.`,
-    `- ${nextNewWork}: Start a real project instead of using the demo.`,
+    ...(available('demo') ? [`- ${nextDemo}: Create the isolated watchmaker demo project.`] : []),
+    ...(available('next') ? [`- ${nextNext}: Let Scriveno inspect the current project state.`] : []),
+    ...(available('new-work') ? [`- ${nextNewWork}: Start a real project instead of using the demo.`] : []),
+    ...(!firstPath.length ? [`- ${guide.recommendation.reason}`] : []),
   ].join('\n');
 }
 
-function runFirstRun({ projectRoot, json }) {
-  const guide = buildFirstRunGuide({ projectRoot });
+function runFirstRun({ projectRoot, scope, t3, json, runtimeKeys }) {
+  const guide = buildFirstRunGuide({ projectRoot, scope, t3, runtimeKeys });
   if (json) {
     console.log(JSON.stringify(guide, null, 2));
   } else {
@@ -1397,21 +1505,26 @@ function runFirstRun({ projectRoot, json }) {
   return guide;
 }
 
-function runSyncCheck({ projectRoot, json, ...options }) {
+function runSyncCheck({ projectRoot, json, t3, ...options }) {
   const auditOptions = { projectRoot, ...options };
   const analysis = autoInvokeEngine.analyzeInstalledProject(projectRoot, 'scriveno sync --check', auditOptions);
   const safeApply = autoInvokeEngine.collectSafeApplyActions(projectRoot, { analysis, trigger: 'scriveno sync --check' });
   const agents = autoInvokeEngine.inspectAgentAvailability(auditOptions);
   const smoke = autoInvokeEngine.inspectRuntimeSmoke(auditOptions);
-  const result = { analysis, safeApply, agents, smoke };
+  const details = t3 && describeT3(t3, { projectRoot, scope: smoke.scope, recommendation: analysis.recommendation.command });
+  const result = { analysis, safeApply, agents, smoke, ...(details && { t3: details }) };
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
+    if (details) console.log(t3ProviderLabel(details));
     console.log('Sync status:');
     console.log(`Project: ${analysis.projectRoot}`);
-    console.log(`Recommendation: ${analysis.recommendation.command}`);
+    const recommendation = analysis.runtime === 'opencode'
+      ? commandStepToRuntimeInvocation(analysis.recommendation.command, analysis.runtime) ?? analysis.recommendation.reason
+      : analysis.recommendation.command;
+    console.log(`Recommendation: ${details?.invocation ?? recommendation}`);
     console.log('');
-    console.log(autoInvokeEngine.formatSafeApplyReport(safeApply));
+    console.log(autoInvokeEngine.formatSafeApplyReport(safeApply, analysis.runtime));
     console.log('');
     console.log(autoInvokeEngine.formatAgentAvailabilityReport(agents));
     console.log('');
@@ -1420,21 +1533,25 @@ function runSyncCheck({ projectRoot, json, ...options }) {
   return result;
 }
 
-function runRuntimeSmoke({ json, ...options }) {
+function runRuntimeSmoke({ json, t3, ...options }) {
   const result = autoInvokeEngine.inspectRuntimeSmoke(options);
+  if (t3) result.t3 = describeT3(t3, { ...options, scope: result.scope });
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
+    if (t3) console.log(t3ProviderLabel(t3));
     console.log(autoInvokeEngine.formatRuntimeSmokeReport(result));
   }
   return result;
 }
 
-function runAgentAvailability({ json, ...options }) {
+function runAgentAvailability({ json, t3, ...options }) {
   const result = autoInvokeEngine.inspectAgentAvailability(options);
+  if (t3) result.t3 = describeT3(t3, { ...options, scope: result.runtimes.find(row => row.runtime === t3.provider).scope });
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
+    if (t3) console.log(t3ProviderLabel(t3));
     console.log(autoInvokeEngine.formatAgentAvailabilityReport(result));
   }
   return result;
@@ -1511,9 +1628,24 @@ function runSurface(parsed, detectedRuntimeKeys) {
     return profiles;
   }
 
-  const surfaceState = readSurfaceSettings(parsed.isGlobal);
+  let surfaceState = readSurfaceSettings(parsed.isGlobal);
 
   if (parsed.surfaceAction === 'status') {
+    if (parsed.t3) {
+      const report = autoInvokeEngine.inspectRuntimeSmoke({
+        runtimeKeys: parsed.runtimeKeys,
+        scope: parsed.isGlobal === null ? undefined : parsed.isGlobal ? 'global' : 'project',
+      });
+      const { scope } = report;
+      surfaceState = readSurfaceSettings(scope === 'global');
+      const [installed] = report.runtimes;
+      const found = [...report.recordedRuntimes, ...report.discoveredRuntimes].includes(parsed.t3.provider);
+      surfaceState.t3 = { ...describeT3(parsed.t3, { scope }), profile: found ? installed.profile : null };
+      if (!parsed.installJson) {
+        console.log(t3ProviderLabel(parsed.t3));
+        console.log(found ? `Selected provider profile is ${installed.profile} in ${scope} scope.` : `Selected provider has no recorded install in ${scope} scope.`);
+      }
+    }
     console.log(parsed.installJson ? JSON.stringify(surfaceState, null, 2) : formatSurfaceStatus(surfaceState));
     return surfaceState;
   }
@@ -1539,6 +1671,7 @@ function runSurface(parsed, detectedRuntimeKeys) {
     profile: parsed.surfaceProfile,
     dryRun: parsed.installDryRun,
     json: parsed.installJson,
+    t3: parsed.t3,
   });
 }
 
@@ -1765,6 +1898,9 @@ function resolveInstallRequest(parsed, detectedRuntimeKeys, { isTTY }) {
       message: 'Silent installs require --runtimes <list>, --runtime <key>, or --detected.',
     };
   }
+  if (parsed.installJson && !hasRuntimeDirective) {
+    throw new Error('Install with --json requires --runtime, --runtimes, or --detected.');
+  }
 
   if (hasRuntimeDirective) {
     return {
@@ -1780,6 +1916,7 @@ function resolveInstallRequest(parsed, detectedRuntimeKeys, { isTTY }) {
       profileExplicit: parsed.installProfileExplicit,
       dryRun: parsed.installDryRun,
       json: parsed.installJson,
+      t3: parsed.t3,
     };
   }
 
@@ -2182,6 +2319,7 @@ async function main() {
     return;
   }
 
+  const scope = parsed.isGlobal === null ? undefined : parsed.isGlobal ? 'global' : 'project';
   if (parsed.command === 'status') {
     runStatus({
       projectRoot: parsed.statusProjectRoot,
@@ -2190,6 +2328,8 @@ async function main() {
       runtimeKeys: parsed.runtimeKeys,
       json: parsed.statusJson,
       applySafe: parsed.statusApplySafe,
+      scope: parsed.t3 ? scope : undefined,
+      t3: parsed.t3,
     });
     return;
   }
@@ -2197,7 +2337,10 @@ async function main() {
   if (parsed.command === 'first-run') {
     runFirstRun({
       projectRoot: parsed.statusProjectRoot,
+      runtimeKeys: parsed.runtimeKeys,
       json: parsed.statusJson,
+      scope: parsed.t3 ? scope : undefined,
+      t3: parsed.t3,
     });
     return;
   }
@@ -2205,8 +2348,9 @@ async function main() {
   const auditOptions = {
     projectRoot: parsed.statusProjectRoot,
     runtimeKeys: parsed.runtimeKeys,
-    scope: parsed.isGlobal === null ? undefined : parsed.isGlobal ? 'global' : 'project',
+    scope,
     json: parsed.auditJson,
+    t3: parsed.t3,
   };
   if (parsed.command === 'sync') {
     if (parsed.syncRepair) {
@@ -2271,11 +2415,11 @@ async function main() {
   console.log(RUNTIME_SUPPORT_NOTE + '\n');
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const runtimeKeys = Object.keys(RUNTIMES);
+  const runtimeKeys = [...Object.keys(RUNTIMES), T3_SELECTOR];
 
   console.log(c('bold', 'Select your AI coding agent:'));
   runtimeKeys.forEach((key, i) => {
-    const label = RUNTIMES[key].label;
+    const label = key === T3_SELECTOR ? 'T3 Code (choose provider)' : RUNTIMES[key].label;
     const badge = detectedRuntimeKeys.includes(key) ? c('green', ' (detected)') : '';
     console.log(`  ${c('cyan', (i + 1) + '.')} ${label}${badge}`);
   });
@@ -2288,7 +2432,19 @@ async function main() {
   if ((runtimeChoice || '').trim() && !validRuntimeChoice) {
     console.log(c('yellow', `Invalid choice "${runtimeChoice.trim()}". Defaulting to 1 (${RUNTIMES[runtimeKeys[0]].label}).`));
   }
-  const runtimeKey = runtimeKeys[validRuntimeChoice ? parsedRuntimeChoice - 1 : 0];
+  let runtimeKey = runtimeKeys[validRuntimeChoice ? parsedRuntimeChoice - 1 : 0];
+  let t3;
+  if (runtimeKey === T3_SELECTOR) {
+    console.log('\n' + c('bold', 'Select the provider used in your T3 Code session'));
+    T3_PROVIDERS.forEach((key, index) => console.log(`  ${index + 1}. ${RUNTIMES[key].label}${index === 0 ? ' (default)' : ''}`));
+    const choice = (await ask(rl, '\nChoice [1] ')).trim();
+    if (choice && !/^[1-3]$/.test(choice)) {
+      rl.close();
+      throw new Error('Choose 1, 2, or 3 for the T3 Code provider.');
+    }
+    runtimeKey = T3_PROVIDERS[Number(choice || '1') - 1];
+    t3 = { provider: runtimeKey, defaulted: !choice };
+  }
   const runtime = RUNTIMES[runtimeKey];
 
   let isGlobal;
@@ -2340,17 +2496,18 @@ async function main() {
     profile,
     dryRun: installRequest.dryRun,
     json: installRequest.json,
+    t3,
   });
 }
 
-function installCommandRuntime(runtime, isGlobal, log, profile = DEFAULT_SURFACE_PROFILE) {
+function installCommandRuntime(runtime, isGlobal, log, profile = DEFAULT_SURFACE_PROFILE, transform = null) {
   const commandsDir = isGlobal ? runtime.commands_dir_global : path.resolve(runtime.commands_dir_project);
   const agentsDir = isGlobal ? runtime.agents_dir_global : path.resolve(runtime.agents_dir_project);
   const commandsRoot = path.join(PKG_ROOT, 'commands', 'scr');
   const commandEntries = collectInstallCommandEntries(profile);
   const removedCommandFiles = cleanMirroredFiles(commandsRoot, commandsDir);
   const removedAgentFiles = cleanMirroredFiles(path.join(PKG_ROOT, 'agents'), agentsDir);
-  const commandCount = writeProfileCommandFiles(commandsRoot, commandsDir, commandEntries);
+  const commandCount = writeProfileCommandFiles(commandsRoot, commandsDir, commandEntries, transform);
   writeSurfaceProfileMarker(commandsDir, profile);
   const agentCount = copyDir(path.join(PKG_ROOT, 'agents'), agentsDir);
   log(`  ${c('green', 'OK')} ${runtime.label}: ${commandCount} command files (${normalizeSurfaceProfile(profile)} profile) -> ${c('dim', commandsDir)}${removedCommandFiles ? c('dim', ` (cleaned ${removedCommandFiles} stale files)`) : ''}`);
@@ -2557,9 +2714,13 @@ function writeSharedAssets(dataDir, runtimeKeys, isGlobal, developerMode, instal
   log(`  ${c('green', 'OK')} settings.json -> ${c('dim', settingsPath)}`);
 }
 
-function printNextSteps(runtimeKeys) {
+function printNextSteps(runtimeKeys, t3) {
   console.log('\n' + c('bold', 'Next steps:'));
   let step = 1;
+  if (t3) {
+    console.log(formatT3Next(t3));
+    runtimeKeys = runtimeKeys.filter(key => key !== t3.provider);
+  }
   if (runtimeKeys.includes('codex')) {
     console.log(`  ${c('cyan', `${step}.`)} In Codex, use ${c('bold', '$scriveno')} to describe what you want to do`);
     step++;
@@ -2570,7 +2731,11 @@ function printNextSteps(runtimeKeys) {
     console.log(`  ${c('cyan', `${step}.`)} In Claude Code, use ${c('bold', '/scriveno')} to describe what you want to do`);
     step++;
   }
-  if (runtimeKeys.some((key) => key !== 'codex' && key !== 'claude-code' && RUNTIMES[key].type !== 'guided-mcp')) {
+  if (runtimeKeys.includes('opencode')) {
+    console.log(`  ${c('cyan', `${step}.`)} In OpenCode, run ${c('bold', '/scr/help')}`);
+    step++;
+  }
+  if (runtimeKeys.some((key) => !['codex', 'claude-code', 'opencode'].includes(key) && RUNTIMES[key].type !== 'guided-mcp')) {
     console.log(`  ${c('cyan', `${step}.`)} In another command-directory runtime, run ${c('bold', '/scr:help')}`);
     step++;
   }
@@ -2622,6 +2787,7 @@ function runtimeInstallTargets(runtimeKey, runtime, isGlobal) {
 function buildInstallDryRun({
   runtimeKeys, isGlobal, developerMode, installMode, profile = DEFAULT_FRESH_INSTALL_PROFILE,
   profiles = Object.fromEntries(runtimeKeys.map((key) => [key, profile])),
+  t3,
 }) {
   const resolvedProfile = normalizeSurfaceProfile(profile);
   const dataDir = isGlobal ? path.join(os.homedir(), '.scriveno') : path.resolve('.scriveno');
@@ -2654,6 +2820,7 @@ function buildInstallDryRun({
       if (!runtime) throw new Error(`Unknown runtime "${runtimeKey}"`);
       return runtimeInstallTargets(runtimeKey, runtime, isGlobal);
     }),
+    ...(t3 && { t3 }),
     writes: false,
   };
 }
@@ -2681,6 +2848,7 @@ function formatInstallDryRunReport(plan) {
     if (target.guideDir) lines.push(`  guide: ${target.guideDir}`);
   }
   lines.push('');
+  if (plan.t3) lines.push(formatT3Next(plan.t3), '');
   lines.push('No files were written.');
   return lines.join('\n');
 }
@@ -2724,7 +2892,10 @@ function renderRuntimeInstall(paths, profile, projectRoot) {
         guide: paths.guide,
         projectRoot,
       });
-    } else installCommandRuntime(runtime, isGlobal, discardLog, profile);
+    } else {
+      const transform = key === 'opencode' ? generateOpenCodeCommandContent : null;
+      installCommandRuntime(runtime, isGlobal, discardLog, profile, transform);
+    }
     const files = new Map();
     const digests = {};
     for (const entry of runtimeFileEntries(stage, resolveProfileCommandKeys(profile), AGENT_NAMES)) {
@@ -2754,7 +2925,7 @@ function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}
   const known = new Set(runtimeFileEntries(paths, resolveProfileCommandKeys('full'), AGENT_NAMES).map(({ key }) => key));
   const markers = paths.markerDirs.map((dir) => scopedFile(paths.root, path.join(dir, PROFILE_MARKER), paths.scope));
   const previousProfiles = new Set();
-  for (const marker of manifest ? [] : markers) {
+  for (const marker of manifest || paths.legacyCommands ? [] : markers) {
     if (marker.state !== 'present') continue;
     try {
       const value = marker.content.toString('utf8').trim();
@@ -2791,19 +2962,33 @@ function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}
     }
     const operation = !content ? 'remove' : current.state === 'missing' ? 'add' : 'replace';
     const trackedDigest = manifest?.files[key];
+    if (paths.legacyCommands && !controlFile && current.state === 'present' && current.digest !== trackedDigest) {
+      blocked.push({ file, reason: 'Existing OpenCode file differs from its installed Scriveno copy. Move the listed file outside the OpenCode command and agent directories, then retry.' });
+      continue;
+    }
     const redundantBackup = current.state === 'present' && known.has(key) && trackedDigest === current.digest;
     (controlFile ? inventoryUpdates : operations).push({
       root: paths.root, scope: paths.scope, file, current, content, operation, redundantBackup,
     });
   }
   if (repair) {
-    for (const key of [...autoInvokeEngine.REQUIRED_SHARED_FILES, ...autoInvokeEngine.MODEL_ADAPTATION_DOCS]) {
+    const openCodeHelpers = paths.runtimeKey === 'opencode'
+      ? ['data/CONSTRAINTS.json', 'lib/auto-invoke-engine.js', 'lib/installer-runtime-registry.js'] : [];
+    const shared = [...autoInvokeEngine.REQUIRED_SHARED_FILES, ...autoInvokeEngine.MODEL_ADAPTATION_DOCS,
+      ...autoInvokeEngine.runtimeGuides(paths.runtimeKey)];
+    for (const key of shared) {
       const file = path.join(paths.root, '.scriveno', key);
       const current = scopedFile(paths.root, file, paths.scope);
       if (current.state === 'missing') {
         const content = fs.readFileSync(path.join(PKG_ROOT, key));
         operations.unshift({ root: paths.root, scope: paths.scope, file, current, content, operation: 'add' });
       } else if (current.state !== 'present') blocked.push({ file, reason: current.state });
+      else if (openCodeHelpers.includes(key)) {
+        const content = fs.readFileSync(path.join(PKG_ROOT, key));
+        if (!content.equals(current.content)) {
+          operations.unshift({ root: paths.root, scope: paths.scope, file, current, content, operation: 'replace' });
+        }
+      }
     }
   }
   // Preserve the previous ownership inventory until all file changes succeed.
@@ -2855,11 +3040,24 @@ function disposeRedundantBackups(backups) {
   }
 }
 
-function runRuntimeRepair({ projectRoot, runtimeKeys, scope, json, apply, profile }) {
+function checkT3Default(t3, { projectRoot, runtimeKeys, scope }, repair = false) {
+  if (!t3?.defaulted) return;
+  const { settings, recordedRuntimes, discoveredRuntimes } = autoInvokeEngine.selectRuntimeAudit({ projectRoot, scope, runtimeKeys });
+  const existing = new Set([...recordedRuntimes, ...discoveredRuntimes]);
+  const primary = Object.hasOwn(RUNTIMES, settings?.runtime) ? settings.runtime : recordedRuntimes[0];
+  const losesRecordedTarget = !repair && (recordedRuntimes.some(key => !runtimeKeys.includes(key))
+    || (primary && primary !== runtimeKeys[0]));
+  if ((existing.size && !existing.has(t3.provider)) || losesRecordedTarget) {
+    throw new Error(`T3 Code defaults to Codex. This ${scope} scope has Scriveno installed for ${[...existing].join(', ')}. Select the intended provider with --t3-provider and name any other runtimes to retain.`);
+  }
+}
+
+function runRuntimeRepair({ projectRoot, runtimeKeys, scope, json, apply, profile, t3 }) {
   if (!scope || runtimeKeys.length !== 1) {
     throw new Error('Repair requires exactly one --runtime and an explicit --project or --global scope.');
   }
   const options = { projectRoot, runtimeKeys, scope };
+  checkT3Default(t3, options, true);
   const before = autoInvokeEngine.inspectRuntimeSmoke(options);
   const selected = before.runtimes[0];
   if (selected.profileNeedsSelection && !profile) {
@@ -2874,6 +3072,7 @@ function runRuntimeRepair({ projectRoot, runtimeKeys, scope, json, apply, profil
     }));
   const result = {
     runtime: selected.runtime, scope, profile: targetProfile, blocked: plan.blocked, changes,
+    ...(t3 && { t3: describeT3(t3, options) }),
     writes: Boolean(apply && !plan.blocked.length && changes.length),
   };
   if (applied) {
@@ -2882,6 +3081,7 @@ function runRuntimeRepair({ projectRoot, runtimeKeys, scope, json, apply, profil
   }
   if (json) console.log(JSON.stringify(result, null, 2));
   else {
+    if (t3) console.log(t3ProviderLabel(t3));
     console.log(`Runtime repair ${apply ? 'result' : 'preview'} for ${selected.runtime} (${scope}, ${targetProfile})`);
     for (const { file, reason } of result.blocked) console.log(`Blocked: ${file} (${reason})`);
     for (const { file, operation, backup } of changes) console.log(`${operation} ${file}${backup ? ' (backup)' : ''}`);
@@ -2912,6 +3112,11 @@ function resolveInstallProfile(paths, settings) {
     if (marker.state === 'present') add(marker.content.toString('utf8'));
     else if (marker.state !== 'missing') throw invalidProfile();
   }
+  if (!profiles.size) {
+    const legacy = autoInvokeEngine.readOpenCodeLegacyProfile(paths);
+    if (legacy?.invalid) throw invalidProfile();
+    if (legacy) add(legacy.profile);
+  }
   if (profiles.size > 1) throw invalidProfile();
   if (!profiles.size && (settings?.runtime === paths.runtimeKey
     || (Array.isArray(settings?.runtimes) && settings.runtimes.includes(paths.runtimeKey)))) {
@@ -2920,12 +3125,14 @@ function resolveInstallProfile(paths, settings) {
   return [...profiles][0] || DEFAULT_FRESH_INSTALL_PROFILE;
 }
 
-function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode, profile, dryRun = false, json = false }) {
+function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode, profile, dryRun = false, json = false, t3 }) {
   const log = (silent || json || dryRun) ? () => {} : (message) => console.log(message);
   if (!runtimeKeys.length) throw new Error('No runtimes selected for installation');
 
   const scope = isGlobal ? 'global' : 'project';
   const projectRoot = path.resolve('.');
+  checkT3Default(t3, { projectRoot, runtimeKeys, scope });
+  const details = t3 && describeT3(t3, { projectRoot, scope });
   const root = isGlobal ? os.homedir() : projectRoot;
   const dataDir = path.join(root, '.scriveno');
   const settingsPath = path.join(dataDir, 'settings.json');
@@ -2957,6 +3164,7 @@ function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode,
       installMode,
       profile: resolvedProfile,
       profiles,
+      t3: details,
     });
     console.log(json ? JSON.stringify(plan, null, 2) : formatInstallDryRunReport(plan));
     return plan;
@@ -3005,6 +3213,7 @@ function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode,
     profile: resolvedProfile,
     profiles,
     dataDir,
+    ...(details && { t3: details }),
   };
 
   if (json) {
@@ -3015,11 +3224,12 @@ function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode,
   if (silent) {
     const surfaces = runtimeKeys.map((key) => `${key} (${profiles[key]})`).join(', ');
     console.log(`Installed Scriveno ${VERSION} to ${surfaces} in ${scope} scope (${developerMode ? 'developer' : 'writer'} mode).`);
+    if (details) console.log(formatT3Next(details));
     return summary;
   }
 
   console.log('\n' + c('bold', c('green', 'Installation complete!')));
-  printNextSteps(runtimeKeys);
+  printNextSteps(runtimeKeys, details);
   return summary;
 }
 

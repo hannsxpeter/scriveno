@@ -361,6 +361,8 @@ Codex uses a skill-native variation of this strategy. The installer generates on
 
 **Guided local-MCP (type: `guided-mcp`).** Writes setup assets and connector recipes for runtimes that expose a documented local-MCP surface instead of a writable slash-command directory. Perplexity Desktop currently fits this model: Scriveno writes a setup guide and filesystem-server command recipe under `.scriveno/perplexity/`, and the user adds that command inside Perplexity Desktop's Connectors UI.
 
+[T3 Code](runtime-support.md#t3-code) is a provider selector. The CLI resolves it before installation or audit, so manifests and profiles still belong to Codex, Claude Code or OpenCode. The OpenCode renderer translates command IDs to `/scr/name` at the host boundary. The engine normalizes the trigger before checking for repeat suggestions or automation permissions.
+
 ### Shared status engine
 
 Scriveno also ships `lib/auto-invoke-engine.js`, exposed through `scriveno status --project .`, `scriveno status . --json`, `scriveno status --project . --apply-safe`, `scriveno sync --check`, `scriveno smoke`, `scriveno agents`, and `scriveno routes`. The installer copies this library into the shared Scriveno asset directory for global and project installs, so command surfaces can call a single status and audit engine before falling back to embedded markdown logic. The shared asset directory also receives `templates/`, `data/`, and `docs/`, including [`docs/model-adaptation.md`](model-adaptation.md), so runtime-specific command surfaces can reference one model adaptation contract.

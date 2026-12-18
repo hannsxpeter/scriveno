@@ -79,4 +79,26 @@ In a separate copy of the Claude checkpoint, the Codex app server returned 36 en
 
 The second response from `$scr-catch-up` distinguished the earlier preparation row from the actual save. It surfaced stale prose in the generated pending and handoff sections even though counters matched. The read-only requests left the saved manuscript unchanged.
 
-On a new copy of `3dac7c3`, a typed project `$scr-save` with the handoff fix and workspace write access refreshed the stale sections. The host reported “Save blocked. The four bookkeeping files are staged and earlier audit entries are intact.” It stopped when `git write-tree` could not create the index lock. Git confirmed that only CONTEXT.md, HISTORY.log, PROGRESS.md and STATE.md were staged. The new row said `outcome=prepared` and HEAD was still `3dac7c3`. A separate typed `$scr-catch-up` recognized the pending save, the protected ending and five open questions. Neither command treated preparation as a commit. A successful native commit and full native drafting sequence on Codex remain unverified.
+On a new copy of `3dac7c3`, a typed project `$scr-save` with the handoff fix and workspace write access refreshed the stale sections. The host reported “Save blocked. The four bookkeeping files are staged and earlier audit entries are intact.” It stopped when `git write-tree` could not create the index lock. Git confirmed that only CONTEXT.md, HISTORY.log, PROGRESS.md and STATE.md were staged. The new row said `outcome=prepared` and HEAD was still `3dac7c3`. A separate typed `$scr-catch-up` recognized the pending save, the protected ending and five open questions. Neither command treated preparation as a commit. That earlier run did not reach a commit.
+
+## Git permission recovery, 2026-12-18
+
+The release coordinator repeated the failure with Codex CLI 0.171.0 on macOS. Both staging and writing the index tree could encounter a protected index lock. Two isolated copies of the same five-scene demo were installed with the 5.0.0 candidate core profile. The app server listed 36 enabled project skills. The coordinator chose the project path for `$scr-save` as a typed skill input. Both threads used GPT 6.2 Sol, medium effort and no new approvals. No worker ran.
+
+**Protected Git directory.** The fixture had a new note on disk. The host reported the following.
+
+> The public demo note is unsaved. The project-local `$scr-save` skill stopped before preparation because the index, object store, and branch ref resolve inside the protected `.git` directory. This session cannot request approval for those writes.
+
+A before-and-after inventory verified identical manuscript bytes, logical index entries and HEAD. The note was still untracked.
+
+**Explicit access to one checkout.** The fixture had an identical note already staged. Before starting a separate thread the coordinator selected the [scoped profile](../../../../docs/codex-save.md) for a regular checkout outside temporary directories. The installed command did not change host settings.
+
+> Verified the parent, approved tree, and all seven changed manuscript paths. Earlier audit rows were preserved. Draft prose and reviews were untouched.
+
+```text
+parent 3757e48
+commit 11e62f5
+tree a6b8904f9ff7ef6a20e62d08f38870c9df4c8a6a
+```
+
+The tree matched the single approved-tree trailer. The note and six bookkeeping files were the only paths in the commit. The relationship and conflict maps were regenerated. The log gained a preparation row and Git reported no remaining manuscript changes. A separate sandbox check loaded the documented TOML for a disposable checkout. Stage, write-tree and commit succeeded. Writes to the Git configuration lock, hooks and project Codex configuration directory failed. This exercise did not test an interactive approval dialog or the complete six-command native sequence.

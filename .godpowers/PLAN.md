@@ -294,7 +294,7 @@ The slices were built by concern and integrated in dependency order. A check mar
 
 **Slice 23.** Both literary profiles, glossary reuse, conflict handling, isolated translation and exact source preservation were exercised. The [evaluation record](../data/proof/voice-dna/EVALUATION.md) covers nine source pairs per language. Qualified English and French and English and Japanese readers still need to return the scorecards and resolve any disputed meaning or register.
 
-**Slice 27.** The [upgrade rehearsal](../data/proof/first-run/README.md), [tool-disabled Council](../data/proof/runtime-parity/claude-code/COUNCIL.md), five-scene checkpoint and return, continuous 20-chapter short story, selective revisions and DOCX and EPUB checks have run. The [study helper](../test/helpers/reader-study.md) passed a synthetic rehearsal. Consent, writer comparisons, secondary checks and final host validation remain outstanding. The [host captures](../data/proof/runtime-parity/README.md) distinguish the verified Claude command path, partial Codex workflow and OpenCode discovery gap.
+**Slice 27.** The [upgrade rehearsal](../data/proof/first-run/README.md), [tool-disabled Council](../data/proof/runtime-parity/claude-code/COUNCIL.md), five-scene checkpoint and return, continuous 20-chapter short story, selective revisions and DOCX and EPUB checks have run. The [study helper](../test/helpers/reader-study.md) passed a synthetic rehearsal. Consent, writer comparisons, secondary checks and final host validation remain outstanding. The [host captures](../data/proof/runtime-parity/README.md) distinguish the verified Claude command path, the Codex permission recovery, OpenCode discovery and Next, and a T3 Code thread using Codex.
 
 ## Verification
 

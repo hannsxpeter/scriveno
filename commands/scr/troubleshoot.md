@@ -17,6 +17,8 @@ You are diagnosing why something isn't working in the writer's Scriveno project.
 
 2. **If the writer described a problem**, focus on that. Common issues:
    - **"Command X isn't working"** -- Check if the command is available for the current work type (CONSTRAINTS.json), check prerequisites
+   - **Missing shortcuts.** In T3 Code check the thread provider and worktree. In OpenCode look for `/scr/next` under the project `.opencode/commands/scr` or global `~/.config/opencode/commands/scr`. For an older project installation preview the scoped repair in `docs/runtime-support.md` before any change.
+   - **Blocked Codex save.** Inspect the actual Git error and staged state read-only. Follow `docs/codex-save.md`. Leave the index, locks and drafts intact.
    - **"I'm stuck"** -- Look at STATE.md to find where they are in the workflow, suggest the next step
    - **"My draft doesn't sound right"** -- Check if STYLE-GUIDE.md exists and is populated, suggest `/scr:profile-writer --refine` or `/scr:voice-test`
    - **"Something broke"** -- Run the health checks from `/scr:health` inline and report findings

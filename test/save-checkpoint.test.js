@@ -67,6 +67,39 @@ test('save warns on a later manual invocation and checks approved identities thr
   assert.match(save, /if any confirmation fails, report.*unverified/i);
 });
 
+test('save checks host write permission before init or preparation and preserves read-only no-ops', () => {
+  const init = save.slice(save.indexOf('**Check for Git at the work root.**'), save.indexOf('**Check for changes to save'));
+  const preflight = save.slice(save.indexOf('**Check for changes to save'), save.indexOf('**Read `.manuscript/STATE.md`**'));
+  assert.match(init, /Apply the Git write permission rules before `git init`/);
+  assert.match(preflight, /Stop without writing on a no-op[\s\S]*Apply the Git write permission rules before preparation/);
+  assert.match(save, /resolved Git directory and common directory.*linked worktree/i);
+  assert.match(save, /If the host already permits the required writes, proceed without an approval prompt/);
+  assert.match(save, /If native approval is unavailable.*stop before.*preparing/);
+  assert.match(save, /An automatic or nested save that needs new host approval stops.*\$scr-save/);
+});
+
+test('save scopes native approval to one Git operation and rechecks the saved inputs after a wait', () => {
+  assert.match(save, /native approval for one operation at a time.*`git init`, `git add`, `git write-tree`, or `git commit`/);
+  assert.match(save, /After approval and before the write, recheck.*work root.*Git destinations.*HEAD.*index.*drafts/s);
+  assert.match(save, /original snapshot.*expected post-preparation and post-staging identities/s);
+  assert.match(save, /approval and execution are coupled.*read-only rechecks.*same approved call/s);
+  assert.match(save, /if the host cannot support those checks, stop/i);
+  assert.match(save, /Keep the sandbox enabled/);
+  assert.match(save, /Never change permissions or switch Git directories/i);
+});
+
+test('save stops on denial or Git errors and restarts a sandbox-blocked save from read-only preflight', () => {
+  assert.match(save, /explicit denial.*stop without retrying or asking again/i);
+  assert.match(save, /existing lock or repository corruption.*stop for inspection/i);
+  assert.match(save, /Never remove a lock/i);
+  assert.match(save, /`index\.lock` in an error.*sandbox refusal/i);
+  assert.match(save, /sandbox refusal.*restart at read-only preflight.*never resume at the failed operation/is);
+  assert.match(save, /If `git write-tree` fails or is denied, stop before committing/);
+  assert.match(save, /leave both staged and unstaged edits in place/i);
+  assert.match(save, /already staged.*compare.*latest on-disk bytes.*explicit writer authorization/is);
+  assert.match(save, /interactive Codex session with native per-operation approvals.*`\$scr-save`/);
+});
+
 test('real Git preserves edits on staging and commit refusals, then creates one clean checkpoint', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scriveno-save-checkpoint-'));
   t.after(() => fs.rmSync(root, { recursive: true }));
@@ -165,6 +198,19 @@ test('real Git preserves edits on staging and commit refusals, then creates one 
   const stateAfterRetry = stateRow + stateRow.replace('17:16:33Z', '17:17:33Z');
   write(state, stateAfterRetry);
   runGit(stageArgs);
+  const stagedIndex = fs.readFileSync(index);
+  fs.writeFileSync(lock, 'held by the fixture', { flag: 'wx' });
+  try {
+    assert.match(runGit(['write-tree'], 128).stderr, /index\.lock/);
+    assert.equal(fs.readFileSync(lock, 'utf8'), 'held by the fixture');
+    assert.deepEqual(fs.readFileSync(index), stagedIndex);
+    assert.equal(git('rev-parse', 'HEAD'), originalHead);
+    assert.equal(git('show', `:${history}`), (firstSave + misleadingRow + prepared + retry).trim());
+    assert.equal(fs.readFileSync(path.join(root, draft), 'utf8'), 'The clock stopped.\n');
+    assert.equal(lastSave(), initialHead);
+  } finally {
+    fs.unlinkSync(lock);
+  }
   const blockedTree = git('write-tree');
   write('.git/hooks/pre-commit', `#!/bin/sh\ntest "$(git show ':${draft}')" = 'The clock stopped at dusk.'\n`);
   fs.chmodSync(path.join(root, '.git/hooks/pre-commit'), 0o755);
@@ -334,5 +380,25 @@ test('save recommendations require a real installed command for open editorial n
   assert.match(reply, /only `\/scr:next`/i);
   for (const target of ['editor-review', 'next']) {
     assert.ok(fs.existsSync(path.join(__dirname, '../commands/scr', target + '.md')));
+  }
+});
+
+test('Codex recovery uses the interactive CLI with scoped approvals and only the save skill advertises that boundary', () => {
+  const { generateCodexSkill } = require('../bin/install');
+  const guide = fs.readFileSync(path.join(__dirname, '../docs/codex-save.md'), 'utf8');
+  assert.match(guide, /codex --sandbox workspace-write --ask-for-approval on-request/);
+  assert.doesNotMatch(guide, /codex -P|danger-full-access|--yolo/);
+  const grants = [...guide.matchAll(/^"([^"]+)" = "write"$/gm)].map(match => match[1]);
+  assert.deepEqual(grants, [
+    'index', 'index.lock', 'HEAD.lock', 'packed-refs.lock', 'AUTO_MERGE.lock',
+    'objects', 'refs/heads', 'logs', 'COMMIT_EDITMSG',
+  ].map(file => '/books/novel/.git/' + file));
+  assert.match(guide, /\[permissions\.scriveno_book\]\nextends = ":workspace"/);
+  assert.doesNotMatch(guide, /^default_permissions\s*=/m);
+  for (const command of ['save', 'catch-up']) {
+    const adapter = generateCodexSkill({
+      commandRef: '/scr:' + command, skillName: 'scr-' + command, description: 'Fixture',
+    }, '../../commands/scr/' + command + '.md');
+    assert.equal(adapter.includes('docs/codex-save.md'), command === 'save');
   }
 });

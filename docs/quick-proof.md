@@ -197,6 +197,7 @@ Use [Runtime Support](runtime-support.md) as the canonical matrix. The short ver
 - Claude Code is the primary reference runtime.
 - Codex installs generated `$scr-*` skills, mirrored commands, agent prompts, and `.toml` agent metadata.
 - Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, and Antigravity install command directories plus agent prompts.
+- In OpenCode use `/scr/first-run`, `/scr/demo` and `/scr/next`. For [T3 Code](runtime-support.md#t3-code), use the active provider's command shape.
 - Manus Desktop and the generic fallback install bundled skill manifests.
 - Perplexity Desktop is a guided local-MCP setup target, not a writable command runtime.
 

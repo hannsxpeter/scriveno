@@ -48,6 +48,8 @@ That installs Scriveno into your agent. Then, inside the agent, run the narrow p
 |---|---|---|
 | Claude Code | `/scr-first-run` | `/scr-demo`, `cd scriveno-demo`, `/scr-next`, `/scr-draft 5`, `/scr-editor-review 5`, `/scr-save` |
 | Codex | `$scr-first-run` | `$scr-demo`, `cd scriveno-demo`, `$scr-next`, `$scr-draft 5`, `$scr-editor-review 5`, `$scr-save` |
+| OpenCode | `/scr/first-run` | `/scr/demo`, `cd scriveno-demo`, `/scr/next`, `/scr/draft 5`, `/scr/editor-review 5`, `/scr/save` |
+| T3 Code | Use the row for the thread's provider | [Choose Codex, Claude Code or OpenCode](docs/runtime-support.md#t3-code) in the installer. |
 | Other slash-command hosts | `/scr:first-run` | `/scr:demo`, `cd scriveno-demo`, `/scr:next`, `/scr:draft 5`, `/scr:editor-review 5`, `/scr:save` |
 
 When you are ready for your own manuscript, run `/scr-new-work` (or `/scr:new-work`, `$scr-new-work`). In Claude Code, `/scr-next` suggests one action and explains why. Run the suggested command when ready, or choose `/scr-autopilot` for a longer run with checkpoints.
@@ -207,6 +209,12 @@ Run the full pipeline autonomously. Three profiles:
 # Claude Code
 /scr-autopilot --profile supervised
 
+# Codex
+$scr-autopilot --profile supervised
+
+# OpenCode
+/scr/autopilot --profile supervised
+
 # Other slash-command runtimes
 /scr:autopilot --profile supervised
 ```
@@ -262,6 +270,10 @@ Scriveno currently ships installer targets for these AI tooling environments:
 - **Manus Desktop**
 - **Perplexity Desktop** (guided local-MCP setup)
 - **Generic (SKILL.md)** fallback
+
+**T3 Code** uses the provider you select. From your book's directory, preview the [provider setup](docs/runtime-support.md#t3-code) with `scriveno --runtime t3code --t3-provider codex --project --dry-run` using the 5.0 installer. The installer leaves T3 settings alone.
+
+If OpenCode cannot find a command, [check the project install](docs/runtime-support.md#opencode-discovery). If Codex reports a blocked checkpoint, follow [the save recovery steps](docs/codex-save.md).
 
 **Installer baseline:** `Node.js >=20.0.0` for `npx @hxp-tools/scriveno@latest`, `bin/install.js`, `npx @hxp-tools/scriveno@latest status --project .`, and the proactive audit commands. For new installs, use a currently supported LTS such as Node.js 24; Node.js 20 is a compatibility floor, not the recommended fresh-install target.
 

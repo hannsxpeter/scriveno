@@ -18,7 +18,7 @@ This guide is the codebase-level bridge between runtime installation and model b
 |----------------|-------------------|------------------|
 | Codex | `$scr-*` skills, mirrored command files, agent prompts, and `.toml` metadata | Use native agent roles when exposed. Otherwise load the matching `.codex/agents/*.md` prompt in a fresh context and report `prompt-run fallback used`. |
 | Claude Code | flat `/scr-*` command files plus agent prompts | Use native agents when exposed. Otherwise load `.claude/agents/*.md` in a fresh context and keep command output in the shared status shape. |
-| Cursor, Gemini CLI, OpenCode, Copilot, Windsurf, Antigravity | nested `/scr:*` commands plus agent prompts | Use the host worker API when available. Otherwise use isolated prompt-run fallback from the installed agent prompt. |
+| Cursor, Gemini CLI, OpenCode, Copilot, Windsurf, Antigravity | nested `/scr:*` commands plus agent prompts (OpenCode uses `/scr/name`) | Use the host worker API when available. Otherwise use isolated prompt-run fallback from the installed agent prompt. |
 | Manus and generic skill hosts | bundled `SKILL.md`, mirrored commands, and agent prompts | Treat `SKILL.md` as the command index. Run the matching command file and agent prompt manually when native workers are unavailable. |
 | Perplexity Desktop | guided local-MCP setup | Do not assume workers. Use connector-backed file reads and report no native spawned agents. |
 | Kimi-compatible or other unlisted hosts | generic `SKILL.md` fallback unless a dedicated adapter exists | Use the same Scriveno prompt contract through the generic skill surface. Do not claim runtime parity. |

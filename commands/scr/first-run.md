@@ -23,6 +23,7 @@ If the CLI is unavailable, follow the same steps manually from this command file
    - Claude Code: `/scr-first-run`, `/scr-demo`, `/scr-next`
    - Standard slash-command runtimes: `/scr:first-run`, `/scr:demo`, `/scr:next`
    - Codex: `$scr-first-run`, `$scr-demo`, `$scr-next`
+   - In T3 Code follow the selected provider in the current worktree. Show just that provider's shortcuts. OpenCode uses slash-separated names such as `/scr/next`.
    - Guided targets: use the generated local-MCP setup notes
 3. **If no project exists, recommend the demo first.** The safest first action is `/scr:demo`, because it creates `./scriveno-demo/` instead of touching the writer's actual project.
 4. **Point at proof artifacts.** Name these files:

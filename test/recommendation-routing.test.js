@@ -268,13 +268,18 @@ test('installed engine and status exclude missing commands even without a modern
   const root = fixture(t);
   pause(root, '05');
   const install = path.resolve(__dirname, '../bin/install.js');
+  const home = path.join(root, 'home');
+  fs.mkdirSync(home);
   const run = (...args) => {
-    const result = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, args, {
+      cwd: root, env: { HOME: home, USERPROFILE: home }, encoding: 'utf8', timeout: 60000,
+    });
+    assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     return result.stdout;
   };
   run(install, '--project', '--runtime', 'opencode', '--writer', '--silent');
-  const folder = path.join(root, '.config/opencode/commands/scr');
+  const folder = path.join(root, '.opencode/commands/scr');
   const { RUNTIME_MANIFEST } = require('../lib/installer-runtime-registry');
   fs.unlinkSync(path.join(folder, RUNTIME_MANIFEST));
   fs.unlinkSync(path.join(folder, 'catch-up.md'));

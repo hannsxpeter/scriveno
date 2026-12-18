@@ -29,3 +29,7 @@ The writer requested that automation understand all three new skills. Run a reca
 ## 2026-12-18: Evaluate one 5.0 candidate
 
 Integrate the successive 4.1 through 4.5 changes into the 5.0 candidate on this branch. Keep the package unpublished and preserve 4.0 as the comparison. Leave human judgments and native host coverage unclaimed until witnessed.
+
+## 2026-12-18: Host selection and checkpoint permissions
+
+Resolve T3 Code to its selected provider and store one installation per concrete runtime. Keep host syntax at the display boundary and command IDs stable for automation. Preserve the old OpenCode project directory when installing into the native location. Codex Save checks permission before preparation and leaves approval decisions with the host and writer. See [host evidence](../data/proof/runtime-parity/README.md).

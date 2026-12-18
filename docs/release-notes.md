@@ -10,9 +10,13 @@ Run `/scr:catch-up` to recover the writing, `/scr:director --impact 2` to trace 
 
 Autopilot and Cycle use the [event rules](workflow-decisions.md). Default installations schedule no panel, refresh or learning. A reader can inspect a recommendation without starting a session. Guided, supervised and full-auto preserve their pauses. Existing publication and translation checks still apply.
 
+### T3 Code and OpenCode
+
+Select [T3 Code](runtime-support.md#t3-code) and the provider that runs your thread. Start with `$scr-next` in Codex, `/scr-next` in Claude Code or `/scr/next` in OpenCode. Existing OpenCode project installs can [preview a repair](runtime-support.md#opencode-discovery) to populate `.opencode` while retaining the old directory.
+
 ### Checkpoint recovery and evaluation
 
-Save records preparation and verifies the new Git checkpoint before reporting success. Earlier audit entries remain readable. A denied save keeps pending work in place. The native Claude Code recovery and the narrower Codex and OpenCode results are documented in [host captures](../data/proof/runtime-parity/README.md#capture-status).
+Save records preparation and verifies the new Git checkpoint before reporting success. Earlier audit entries remain readable. A denied save keeps pending work in place. [Codex recovery](codex-save.md) covers protected Git paths and retries with staged edits. The native Claude Code recovery and the narrower Codex and OpenCode results are documented in [host captures](../data/proof/runtime-parity/README.md#capture-status).
 
 The [20-chapter replay](../data/proof/voice-dna/EVALUATION.md#the-last-wash-2026-12-18) covers one short synthetic story and nine selected passages in each of French and Japanese. Qualified bilingual judgments and the consented blind writer study remain outstanding. Voice defaults are unchanged.
 

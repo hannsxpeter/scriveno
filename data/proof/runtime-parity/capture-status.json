@@ -35,20 +35,31 @@
         "README.md",
         "TRANSCRIPT.md"
       ],
-      "scope": "Typed project Save and Catch Up on clean and stale handoffs. The latter stopped at the index lock after staging four files."
+      "scope": "Typed project Catch Up and Save. Protected Git stopped before preparation. A separate session with scoped writes verified a new local commit.",
+      "native_dispatch": true
     },
     {
       "runtime": "standard-command-runtime",
       "label": "Standard command-directory runtime",
       "status": "partial",
       "evidence_level": "host-partial",
-      "command_shape": "/scr:*",
+      "command_shape": "/scr/name (OpenCode)",
       "capture_dir": "data/proof/runtime-parity/standard-command-runtime/",
       "required_artifacts": [
         "README.md",
         "TRANSCRIPT.md"
       ],
-      "scope": "OpenCode prompt fallback through review and save. Native inventory did not list project commands."
+      "scope": "OpenCode registered 36 core and 130 full project commands. Native Next ran read-only. Earlier draft, review and save used a prompt fallback.",
+      "native_dispatch": true
+    }
+  ],
+  "provider_checks": [
+    {
+      "host": "t3code",
+      "provider": "codex",
+      "status": "partial",
+      "scope": "Text invocation of the local Catch Up skill, read-only",
+      "evidence": "data/proof/runtime-parity/t3-code/TRANSCRIPT.md"
     }
   ]
 }

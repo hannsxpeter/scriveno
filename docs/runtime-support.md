@@ -56,13 +56,50 @@ Node is not required for a host to read Scriveno's markdown command contracts. I
 | Cursor | commands | `~/.cursor/commands/scr` + `~/.cursor/agents` or `.cursor/commands/scr` + `.cursor/agents` | Installer registry, registry-tested, install-surface tested, repo-documented | Standard installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
 | Gemini CLI | commands | `~/.gemini/commands/scr` + `~/.gemini/agents` or `.gemini/commands/scr` + `.gemini/agents` | Installer registry, registry-tested, install-surface tested, repo-documented | Standard installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
 | Codex | skills | `~/.codex/skills/scr-*` or `.codex/skills/scr-*` (with mirrored command files in `~/.codex/commands/scr` or `.codex/commands/scr`, plus agent prompts and `.toml` metadata in `~/.codex/agents` or `.codex/agents`) | Installer registry, registry-tested, install-surface tested, repo-documented | Skills installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
-| OpenCode | commands | `~/.config/opencode/commands/scr` + `~/.config/opencode/agents` or `.config/opencode/commands/scr` + `.config/opencode/agents` | Installer registry, registry-tested, install-surface tested, repo-documented | Standard installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
+| OpenCode | commands | `~/.config/opencode/commands/scr` + `~/.config/opencode/agents` or `.opencode/commands/scr` + `.opencode/agents` | Installer registry, registry-tested, install-surface tested, repo-documented | Standard installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
 | GitHub Copilot | commands | `~/.github/commands/scr` + `~/.github/agents` or `.github/commands/scr` + `.github/agents` | Installer registry, registry-tested, install-surface tested, repo-documented | Standard installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
 | Windsurf | commands | `~/.windsurf/commands/scr` + `~/.windsurf/agents` or `.windsurf/commands/scr` + `.windsurf/agents` | Installer registry, registry-tested, install-surface tested, repo-documented | Standard installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
 | Antigravity | commands | `~/.gemini/antigravity/commands/scr` + `~/.gemini/antigravity/agents` or `.gemini/antigravity/commands/scr` + `.gemini/antigravity/agents` | Installer registry, registry-tested, install-surface tested, repo-documented | Standard installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
 | Manus Desktop | skills | `~/.manus/skills/scriveno/SKILL.md` or `.manus/skills/scriveno/SKILL.md`, with mirrored `commands/scr/` and `agents/` inside the skill bundle | Installer registry, registry-tested, install-surface tested, repo-documented | Skills installer target | Registry-tested; install-surface tested; repo-documented; no host-runtime parity verification yet |
 | Perplexity Desktop | guided-mcp | `~/.scriveno/perplexity/SETUP.md` or `.scriveno/perplexity/SETUP.md` plus Perplexity Desktop Connectors setup | Installer registry, registry-tested, guided setup assets, repo-documented | Guided desktop MCP target | Registry-tested; repo-documented; no host-runtime parity verification yet |
 | Generic (SKILL.md) | skills | `~/.scriveno/skills/SKILL.md` or `.scriveno/skills/SKILL.md`, with mirrored `commands/scr/` and `agents/` inside the skill bundle | Installer registry, registry-tested, install-surface tested | Generic skills fallback | Registry-tested; install-surface tested; no host-runtime parity verification yet |
+
+## T3 Code
+
+Select the provider used by the thread. T3 Code [gets its commands and skills from the selected environment and provider](https://t3.codes/docs/composer). Scriveno installs into that provider's existing locations. The eleven installer targets stay the same. No provider is enabled, signed in or reconfigured.
+
+Run these examples from the book's working directory using the 5.0 `scriveno` binary. While testing an unpublished checkout, replace `scriveno` with `node "/absolute/path/to/scriveno/bin/install.js"`.
+
+```sh
+scriveno --project --runtime t3code --t3-provider codex --dry-run
+scriveno --project --runtime t3code --t3-provider codex
+scriveno smoke --project "$PWD" --runtime t3code --t3-provider codex
+scriveno status --project "$PWD" --runtime t3code --t3-provider codex
+```
+
+| Provider flag | Start in the thread | Project file to check |
+|---|---|---|
+| `codex` | `$scr-next` | `.codex/skills/scr-next/SKILL.md` |
+| `claude-code` or `claude` | `/scr-next` | `.claude/commands/scr-next.md` |
+| `opencode` | `/scr/next` | `.opencode/commands/scr/next.md` |
+
+The interactive installer asks for a provider. On the command line, `--runtime t3code` (also `t3-code`) defaults to Codex. Specify the provider explicitly when switching. An implicit selection that would displace another installation stops. Use `--runtimes t3code,claude-code --t3-provider codex` to keep both in one install. Each provider gets one copy and owns its own profile. The CLI records the concrete runtime in settings and exposes the selected provider and first command in T3 JSON output.
+
+Open a new thread in the installed worktree. Use the provider's shortcut or ask it to read the file shown above when its picker is unavailable. For a different worktree, check the installation there or use a global install. If a provider is disabled, first choose an enabled provider in T3 Code. The host controls worker isolation and write approvals. Next remains read-only. [Recover a blocked Codex save](codex-save.md) in the same worktree.
+
+## OpenCode discovery
+
+[OpenCode commands](https://opencode.ai/docs/commands/) live under `.opencode/commands/scr` in a project or `~/.config/opencode/commands/scr` globally. Open the correct project and let the host finish loading. Look for `/scr/next`, `/scr/catch-up` and `/scr/director`. Nested names use slashes throughout, for example `/scr/sacred/source-tracking` in the full profile. Status, help and recommendations use those spellings. Project records and JSON keep canonical IDs such as `/scr:next`.
+
+For an older **project** installation under `.config/opencode`, preview a repair in the book's root. Inspect the listed changes before applying them.
+
+```sh
+scriveno sync --repair --runtime opencode --project "$PWD"
+scriveno sync --repair --runtime opencode --project "$PWD" --apply
+scriveno smoke --runtime opencode --project "$PWD"
+```
+
+A valid older profile is reused. If records disagree, select the intended `--profile` explicitly. The old directory stays in place. Back up and reconcile any conflicting files shown by the preview. Restart OpenCode in the same root and check the menu again. Smoke checks the files on disk. Actual discovery requires the running host.
 
 ## Agent Surface By Runtime
 
@@ -81,6 +118,8 @@ Use [Model Adaptation](model-adaptation.md) for the codebase-level contract that
 Scriveno docs use `/scr:*` as the shared command id format unless a host-specific example is needed. Installed command surfaces differ by runtime:
 
 - Claude Code: `/scr-first-run`, `/scr-demo`, `/scr-new-work`, `/scr-next`
+- OpenCode uses `/scr/first-run`, `/scr/demo`, `/scr/new-work` and `/scr/next`.
+- T3 Code follows its selected provider.
 - Standard command-directory runtimes: `/scr:first-run`, `/scr:demo`, `/scr:new-work`, `/scr:next`
 - Codex: `$scr-first-run`, `$scr-demo`, `$scr-new-work`, `$scr-next`
 - Generic skills: read `SKILL.md`, then run the matching file from `commands/scr/`
@@ -165,9 +204,9 @@ Follow [capture status](../data/proof/runtime-parity/capture-status.json) for th
 
 1. Claude Code, because it is the primary reference runtime.
 2. Codex, because it uses the generated `$scr-*` skills and agent metadata path.
-3. One standard command-directory runtime, because Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, and Antigravity share the `/scr:*` command shape.
+3. One command-directory host. OpenCode uses nested `/scr/next` for Next. The other standard targets use `/scr:next`.
 
-Claude Code has a native command capture with checkpoint recovery. Its isolated Council was coordinated separately. Codex has a typed read-only return and a blocked write attempt. OpenCode 2.3.2 did not list the nested commands in the tested project. Use the installed Markdown prompts with explicit project paths when shortcuts are unavailable. Full parity still requires isolated work and reliable native dispatch, review and save across hosts.
+Claude Code has a native command capture with checkpoint recovery. Its isolated Council was coordinated separately. Codex completed a typed save with scoped Git access and stopped cleanly when permission was unavailable. OpenCode 2.3.2 registered the core and full profiles and dispatched Next. A [T3 Code thread](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md) used the Codex Catch Up skill. Use the installed Markdown prompts with explicit project paths when shortcuts are unavailable. Full parity still requires isolated work and reliable native dispatch, review and save across hosts.
 
 ## See Also
 

@@ -54,7 +54,7 @@
       ]
     },
     {
-      "claim": "Codex and OpenCode prompt exercises",
+      "claim": "Codex saves, OpenCode discovery and T3 Code with Codex",
       "level": "host-partial",
       "evidence": [
         "data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md",

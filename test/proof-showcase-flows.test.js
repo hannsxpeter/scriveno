@@ -152,8 +152,13 @@ describe('host-runtime parity capture protocol', () => {
       assert.equal(capture_dir, 'data/proof/runtime-parity/' + runtime + '/');
     }
     assert.match(runtimeEvidence, /does not verify worker spawning or literary quality/);
-    assert.match(runtimeEvidence, /mutating save stopped before a commit/);
-    assert.match(runtimeEvidence, /incomplete native discovery/);
+    assert.match(runtimeEvidence, /stopped before preparation.*verified a new local commit/);
+    assert.match(runtimeEvidence, /registered all 36 core and 130 full commands/);
+    assert.match(read(runtimes[1].capture_dir + 'TRANSCRIPT.md'), /commit 11e62f5\ntree a6b8904f/);
+    assert.match(read(runtimes[2].capture_dir + 'TRANSCRIPT.md'), /native command endpoint/);
+    const { provider_checks: [t3] } = JSON.parse(read('data/proof/runtime-parity/capture-status.json'));
+    assert.deepEqual([t3.host, t3.provider, t3.status], ['t3code', 'codex', 'partial']);
+    assert.match(read(t3.evidence), /\.codex\/skills\/scr-catch-up\/SKILL\.md/);
     assert.match(protocol, /^# Host Runtime Capture Protocol$/m);
     assert.match(protocol, /transcript or screenshot artifact/);
     assert.match(protocol, /native agent spawning happened, prompt-run fallback happened, or no worker ran/);

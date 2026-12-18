@@ -9,6 +9,8 @@ You are helping the user navigate Scriveno commands. Load Scriveno's installed/s
 
 ## Returning and reviewing
 
+For T3 Code, match the thread provider and worktree. Use `$scr-next` with Codex, `/scr-next` with Claude Code and `/scr/next` with OpenCode. If a shortcut is missing, check the provider's installed file before suggesting it. See `docs/runtime-support.md` for discovery and `docs/codex-save.md` for a blocked Git write.
+
 Filter all suggestions by actual installed commands, prerequisites and work type. On a return, explain `/scr:catch-up` for a short recap or a question about the writing. For a changed detail, offer `/scr:director --impact N`. For three independent readings, show `/scr:council` for the drafted book or `/scr:council 5-10` for a range. Explain any limits on reviewer isolation. Follow the read-only priority in `/scr:next` for closeout. For automation questions show the separate opt-ins in `/scr:settings` and `docs/workflow-decisions.md`. No suggestion runs a command.
 
 ## What to do

@@ -40,6 +40,8 @@ Claude Code:
 /scr-save
 ```
 
+For OpenCode run `/scr/first-run`, `/scr/demo`, `/scr/next`, `/scr/draft 5`, `/scr/editor-review 5` and `/scr/save`. Wait for command loading to finish. Compare the host inventory against the active profile. For T3 Code record the thread provider, worktree, command file and whether the host used a picker or a text request.
+
 Standard command-directory runtimes:
 
 ```text

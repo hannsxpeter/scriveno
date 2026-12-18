@@ -15,11 +15,19 @@ Resolve all variable context surfaces through `docs/surface-resolution-protocol.
 
 At the `save` event apply `docs/workflow-decisions.md` once for changed evidence. Delegate the event to any outer workflow. Respect Off, local inspection and only specifically authorized Assisted refreshes. No recursive saves, reviews or changes to canon.
 
+## Git write permissions
+
+- Use read-only checks to verify the work root, the resolved Git directory and common directory, and the actual index, object and ref destinations. A linked worktree can keep metadata outside the work root. Before initialization, verify the intended root and that its `.git` is absent. Use the active host's permissions and approval policy to assess those destinations. Codex workspace access alone does not grant writes to protected Git metadata. Read access, file mode bits and a successful `git add` do not establish permission for later writes.
+- If the host already permits the required writes, proceed without an approval prompt. For a protected destination, use the host's native approval for one operation at a time, covering only the exact command and verified work root for `git init`, `git add`, `git write-tree`, or `git commit`. Ask before running the affected operation, including `git write-tree` because it can write objects and lock the index. If native approval is unavailable for a required protected write, stop before initializing or preparing any files. An automatic or nested save that needs new host approval stops and offers a manual `$scr-save` on Codex. Keep the sandbox enabled. Never change permissions or switch Git directories to get past a restriction. Never request a reusable approval, group writes under one approval, or use a hidden script or alternate index.
+- Before requesting approval, retain the original snapshot and the expected post-preparation and post-staging identities reached so far. After approval and before the write, recheck the work root, Git destinations, HEAD and its branch or unborn state, the complete logical index entries, the approved scope and the worktree bytes and modes, including drafts and bookkeeping. Before init, recheck absence of metadata in place of Git state. Use the preflight snapshot and the verified results of completed steps to check the exact operation about to run. If approval and execution are coupled, put these read-only rechecks in the same approved call before its single Git write. If the host cannot support those checks, stop. On drift or failed checks, stop without writing and require a fresh preflight. Native permission never replaces writer authorization for paths whose staged version would be replaced.
+- On explicit denial, stop without retrying or asking again. If an existing lock or repository corruption is found, stop for inspection. Never remove a lock. The name `index.lock` in an error alone does not establish a lock or a sandbox refusal. Use the host's reported restriction or the confirmed protected destination and permission error to identify sandbox refusal. Stop on ambiguous errors for inspection. After a sandbox refusal, end the attempt and restart at read-only preflight on the next save request. Never resume at the failed operation. If permissions are unavailable, give one recovery path on Codex. Open an interactive Codex session with native per-operation approvals in the same manuscript root and rerun `$scr-save` with the same optional message. See `docs/codex-save.md`.
+
 ## What to do
 
 1. **Check for `.manuscript/` directory.** If missing: "No manuscript found. Start with `/scr:new-work`."
 
 2. **Check for Git at the work root.** Accept a `.git` directory or a worktree's `.git` file. If there is no Git repository at the work root:
+   - Apply the Git write permission rules before `git init`. Stop if existing metadata is invalid or if initialization fails. After a successful init, verify the new repository and start the read-only checks below.
    - Read `.manuscript/config.json` for `developer_mode`.
    - If `developer_mode: false` (writer mode): silently run `git init` in the project root. No output about this.
    - If `developer_mode: true`: tell the writer "Initializing version tracking for this project." then run `git init`.
@@ -33,6 +41,7 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
    - Use the first candidate whose subject starts with `Saved` or `Initial save` and passes the tree check. The grep can also match a commit body. Read the actual tree on the first line and the full message on the remaining lines with `git show -s --format='%T%n%B' {candidate}`. Across the full message, detect marker lines with `^[ \t]*Scriveno-Approved-Tree\b` case-insensitively. When any marker is detected, require exactly one detected marker line. That line must match `^Scriveno-Approved-Tree: ([0-9a-f]{40}|[0-9a-f]{64})$` and contain the actual tree ID. Skip candidates whose marker is malformed, repeated, or differs from the actual tree. A later paragraph such as `Co-Authored-By` does not affect the check. With zero marker lines, apply the legacy subject rule only if the commit added no `scr:save` row with `outcome=prepared` to HISTORY.log. For a newer unverified candidate, warn and list affected paths only. Identify the last verified save from the remaining candidates.
    - On a verified no-op, report "Nothing new to save. Your last save was [commit timestamp]" only after a successful lookup with a qualifying commit. With no qualifying commit or on a verified unborn branch, say "Nothing new to save. No verified save yet." Never use STATE.md or HISTORY.log for this date. A lookup failure leaves the last-save date unknown.
    - Stop without writing on a no-op. If the counters disagree or the generated handoff is demonstrably stale, continue to prepare a checkpoint even if the scoped status is clean. Compare meaning. Differences in wording or age alone do not require a checkpoint.
+   - Apply the Git write permission rules before preparation, including any save-side monitoring that can write. If retrying with files already staged, compare those versions with the latest on-disk bytes and modes using the checks in step 10. Leave both staged and unstaged edits in place. When scoped staged versions match disk, continue through normal checks. If staging would replace a different version, require explicit writer authorization for the listed paths before preparing. Preserve earlier preparation entries and recompute the handoff from current evidence.
 
 4. **Read `.manuscript/STATE.md`** to determine context:
    - Current stage (discuss/plan/draft/review/submit)
@@ -102,7 +111,7 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
    git add .manuscript/ ':!.manuscript/voice/**' ':!.manuscript/director/PREFERENCES.md' ':!.manuscript/evaluations/**' ':!.manuscript/**/.pending*' ':!.manuscript/**/*.bak' ':!.manuscript/**/.first-readings.json'
    ```
 
-   If staging fails or is denied, stop immediately. Leave the index and worktree as they are. After successful staging, capture the index tree ID with `git write-tree` and check the complete staged path list against the approved scope. For each approved path, including prepared bookkeeping, compare the staged mode and blob ID in that tree to the expected pair, or verify that a deletion is absent. On any difference, stop before committing and preserve the index and worktree for inspection. Recheck that HEAD and the index still match the reviewed snapshot before committing.
+   If staging fails or is denied, stop immediately. Leave the index and worktree as they are. After successful staging, capture the index tree ID with `git write-tree`. If `git write-tree` fails or is denied, stop before committing and preserve the index and worktree. Report the checkpoint as unsaved and use a read-only index check to report what remains staged. Use the Git write permission rules to diagnose the failure and guide recovery. On success, check the complete staged path list against the approved scope. For each approved path, including prepared bookkeeping, compare the staged mode and blob ID in that tree to the expected pair, or verify that a deletion is absent. On any difference, stop before committing and preserve the index and worktree for inspection. Recheck that HEAD and the index still match the reviewed snapshot before committing.
 
    ```
    git commit -m "{generated message}" -m "Scriveno-Approved-Tree: {approved tree ID}"
@@ -137,7 +146,7 @@ Local operations:
 Candidate local helpers:
 - /scr:scan if saved state and disk still disagree
 Manual gates:
-- none / writer approval for listed paths / inspection of unexpected checkpoint
+- none / writer approval for listed paths / host write approval / inspection of Git failure or unexpected checkpoint
 Auto-invoked:
 - /scr:next route computed for CONTEXT.md: yes/no
 Why: save uses deterministic local bookkeeping, not a spawned agent
@@ -150,6 +159,7 @@ Why: save uses deterministic local bookkeeping, not a spawned agent
 - **Different versions on the listed paths:** "These files have newer edits than the versions already selected for saving. May I include all the latest edits on these files for this retry?" Leave both versions in place until the writer approves.
 - **Mismatched checkpoint:** "A checkpoint exists with unexpected changes. Please inspect the listed paths before saving again."
 - **Blocked attempt:** "The save was blocked. Your edits are still here. Retry with `/scr:save` when the blocker is cleared." In developer mode include the failed operation and its error. If the commit ran but confirmation failed, say "I couldn't verify the save. Your edits are still here." In the status block, report the actual preparation steps and distinguish a refused save from an unverified commit.
+- **Blocked by host permissions**. Use the Git write permission rules for the recovery suggestion. If the writer denied approval, report that the save stopped and preserve their decision without another approval prompt.
 
 ## Edge cases
 
