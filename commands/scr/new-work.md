@@ -85,7 +85,7 @@ Note: `RELATIONSHIPS.md` (where applicable) is a derived surface like `CONTEXT.m
 Write `.manuscript/config.json` by starting from `templates/config.json` and filling the project-specific values. The generated config must include the shared settings blocks that later commands read:
 ```json
 {
-  "scriveno_version": "4.0.0",
+  "scriveno_version": "5.0.0",
   "work_type": "<chosen>",
   "group": "<group>",
   "command_unit": "<unit>",
@@ -103,8 +103,14 @@ Write `.manuscript/config.json` by starting from `templates/config.json` and fil
     "profile": "guided",
     "include_matter": true,
     "matter_level": "balanced",
-    "custom_checkpoints": []
+    "custom_checkpoints": [],
+    "catch_up_on_resume": false,
+    "director_before_plan": false,
+    "council_at": "off"
   },
+  "catch_up": { "after_days": 7, "suggestions": true },
+  "director": { "mode": "off", "suggestions": true, "refresh_on": [] },
+  "council": { "suggestions": true, "milestone": null },
   "voice": {
     "calibrated": false,
     "last_calibration": null,

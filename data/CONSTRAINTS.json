@@ -1,6 +1,6 @@
 {
   "$schema": "./constraints.schema.json",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Scriveno constraint system: work types, command availability, exports, and dependencies. Every command checks this file at runtime.",
   "_notes": {
     "sacred_keys": "Sacred subcommands live at commands/scr/sacred/<name>.md and run as /scr:sacred:<name>. Their CONSTRAINTS keys use the sacred:<name> form so /scr:help can render the runnable slash-command path directly. The sacred-numbering-format entry is a separate flat command (commands/scr/sacred-numbering-format.md) that surfaces the active tradition's numbering format. It used to be named sacred-verse-numbering, which collided with sacred:verse-numbering at install time -- both flattened to scr-sacred-verse-numbering. Renamed in v1.6.x; the installer now refuses to install when two sources share a flat skill name."
@@ -41,7 +41,8 @@
       "bridge",
       "originality-check",
       "sensitivity-review",
-      "proof-unit"
+      "proof-unit",
+      "council"
     ],
     "world": [
       "build-world",
@@ -58,7 +59,8 @@
       "character-touch",
       "character-voice-sample",
       "subject-touch",
-      "series-bible"
+      "series-bible",
+      "director"
     ],
     "navigate": [
       "first-run",
@@ -80,7 +82,9 @@
       "add-note",
       "new-revision",
       "proof-unit",
-      "thread"
+      "thread",
+      "catch-up",
+      "director"
     ],
     "publish": [
       "complete-draft",
@@ -148,7 +152,8 @@
         "plot-graph",
         "timeline",
         "subplot-map",
-        "theme-tracker"
+        "theme-tracker",
+        "director"
       ]
     },
     "art": {
@@ -184,7 +189,8 @@
         "add-note",
         "new-revision",
         "plant-seed",
-        "thread"
+        "thread",
+        "catch-up"
       ]
     },
     "sacred": {
@@ -303,7 +309,8 @@
         "copy-edit",
         "polish",
         "beta-reader",
-        "proof-unit"
+        "proof-unit",
+        "council"
       ]
     },
     "automation": {
@@ -1997,7 +2004,7 @@
       "available": [
         "all"
       ],
-      "description": "Auto-detect and run the next workflow step"
+      "description": "Recommend the next action in the writing workflow"
     },
     "first-run": {
       "category": "navigation",
@@ -3695,6 +3702,30 @@
         "all"
       ],
       "description": "Create, view, or check the series bible -- a persistent cross-book knowledge base for multi-volume works (novel series, TV seasons, comic runs, sequel trilogies, multi-book commentaries)."
+    },
+    "catch-up": {
+      "category": "session",
+      "available": [
+        "all"
+      ],
+      "description": "Recover the current story, open questions, and writer decisions without changing the project"
+    },
+    "director": {
+      "category": "navigation",
+      "available": [
+        "all"
+      ],
+      "description": "Trace evidence, story knowledge and the effects of revisions"
+    },
+    "council": {
+      "category": "review",
+      "available": [
+        "all"
+      ],
+      "description": "Review one revision with three distinct editors on the active model",
+      "requires": [
+        "draft_exists"
+      ]
     }
   },
   "exports": {

@@ -13,16 +13,7 @@ The text report summarizes command count, graph edges, command families, agent-c
 
 ## Current Shape
 
-As of `3.3.0`, the route graph contains:
-
-- 122 commands
-- 144 edges
-- 9 command families
-- intent-order edges from `command_intents`
-- family-member edges from `command_families`
-- dependency-chain edges from `dependencies.core_chain`
-- automation lanes from `getCommandAutomationPolicy()`
-- route priority fixtures for high-value state transitions
+The report includes intent-order edges from `command_intents`, family-member edges from `command_families`, dependency-chain edges from `dependencies.core_chain`, automation lanes and registered priority fixtures.
 
 ## Command Families
 
@@ -53,19 +44,26 @@ Each command receives one lane:
 - `mixed`: lifecycle route whose behavior depends on project state
 - `manual-gated`: writer-owned action that must stay explicit
 
-## Priority Fixtures
+## Recommendation priority
 
-The engine exports priority fixtures for the flows most likely to regress:
+`status`, `next`, `progress` and command closeouts inspect existing evidence and suggest a route. The host owns direct invocation. JSON preserves the canonical `recommendation.command`, `reason` and the ordered string `alternatives`. Specialized routes can also report `reasonCode`, `scope` and project-relative `evidence`. A read-only recommendation can describe an agent-ready action or manual gate, and reports that no agents ran.
 
-- empty workspace routes to `/scr:new-work`
-- scanned project without drafts routes to `/scr:plan`
-- planned work without drafts routes to `/scr:draft`
-- drafts without review coverage route to `/scr:editor-review`
-- revision proposals route to `/scr:editor-review --proposal`
-- translation work routes to `/scr:back-translate`
-- publishing prerequisite gaps route to the first missing packaging prerequisite
+| Priority | Evidence and route |
+| --- | --- |
+| 1 | Missing project, failed command, stale state or context. Use the appropriate setup, troubleshoot, scan or save route. |
+| 2 | A revision decision, voice profile or calibration is due. Keep the existing prerequisite. |
+| 3 | Translation or publication gates are active. Verify the translation, close the editorial or compliance gate, or refresh the export. |
+| 4 | An explicit dated handoff is at least seven days old, or a draft milestone followed the handoff. Suggest Catch Up while the current conversation has yet to see a recap. |
+| 5 | A current sourced finding affects the next planned unit. Suggest Director for inspection. |
+| 6 | Ordinary review or drafting is due. Offer still relevant evidence-based alternatives. |
+| 7 | A reviewed milestone is ready for independent readings, or a matching partial panel needs recovery. Suggest Council in the smallest eligible scope. Offer comparison only for compatible completed readings. Route open findings through editor review. |
+| 8 | Continue the existing lifecycle. |
 
-These fixtures are covered by `test/auto-invoke-engine.test.js`. `/scr:research` is an agent-ready route because it can invoke the installed researcher prompt, while default `/scr:scan` remains local-helper and `--deep` is the explicit read-only auditor fan-out mode.
+The engine filters by work type, known installed commands, host capability and the trigger. The caller can supply `shownCommands` to suppress Catch Up within the current conversation and `now` to replay a fixed clock. Remembering a suggestion requires no project write. A stateless process can repeat its recommendation.
+
+Director inspection and `--deep` use read-only diagnostics. `--refresh` is a writer-authorized action. A direct Council review is agent-ready when the host supports isolated readers. `--compare` reads saved reports. When a host cannot isolate readers, show an available ordinary alternative. When a guided host cannot invoke slash commands, provide instructions for opening its command files.
+
+The exercised matrix lives in `test/recommendation-routing.test.js` and the priority fixtures are part of `routes --json`. `test/auto-invoke-engine.test.js` covers the existing routes.
 
 ## Cross-Runtime Use
 

@@ -21,9 +21,9 @@ You are helping the writer pause their session gracefully. Your job is to captur
    - If the writer provides notes: store them in STATE.md "Session handoff" > "Resume context" along with the automated context.
    - If the writer says nothing or declines: generate context automatically from STATE.md progress and last actions.
 
-5. **Update STATE.md "Session handoff" section and session boundary markers** with the current timestamp and combined context:
+5. **Update STATE.md "Session handoff" section and session boundary markers** with the combined context. Capture the current UTC ISO 8601 timestamp once and reuse it in STATE.md, CONTEXT.md and the pause event in HISTORY.log.
    ```
-   **Last session ended:** {current timestamp, e.g., 2026-04-06 4:30 PM}
+   **Last session ended:** {current timestamp, e.g., 2026-04-06T16:30:00Z}
    **Resume context:** {Automated: "Finished drafting chapter 3 (4 scenes, 1,247 words). Voice check passed. Was about to start discussing chapter 4."} {Writer's note: "I want chapter 4 to be shorter and more tense -- Marcus discovers the letter here."}
    ```
    Also append a row to the "Last actions" table with:
@@ -34,6 +34,8 @@ You are helping the writer pause their session gracefully. Your job is to captur
    Keep this pause marker in the Last actions table because `/scr:session-report` and future resume logic use it as a session boundary.
 
 6. **Regenerate `.manuscript/CONTEXT.md`** using the `templates/CONTEXT.md` scaffold and the field set described in `/scr:save` step 7, with `{{LAST_COMMAND}}` set to `/scr:pause-work`. This is the file the next session reads first; refreshing it on pause means the writer (or a fresh AI session) returns to a current view without having to call `/scr:resume-work` to bootstrap. Also regenerate `.manuscript/PROGRESS.md` (the per-unit progress ledger) per `/scr:save` step 8 and `docs/progress-protocol.md`, so the saved ledger matches where the writer is pausing. Where the work has them, also regenerate the derived maps (the adapted relationship surface for canonical `RELATIONSHIPS.md`, `.manuscript/CONFLICTS.md`, and `.manuscript/PEOPLE-DYNAMICS.md`) per `/scr:save` steps 8b through 8d, so a resumed session opens to current maps.
+
+   Use the captured pause timestamp for `{{LAST_UPDATED}}`. Run the read-only `node <data-dir>/lib/catch-up.js draft-fingerprint </dev/null` from the project root. Add `**Draft fingerprint:** <fingerprint>` to CONTEXT.md when the helper returns a verified hexadecimal digest. Leave the field out when the helper is missing, fails or returns null.
 
 7. **Append one line to `.manuscript/HISTORY.log`** per `docs/history-protocol.md`:
    ```

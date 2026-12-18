@@ -1,0 +1,22 @@
+# Voice DNA evaluation for the 5.0 candidate
+
+Recorded 2026-12-18. The demos exercise the workflow. The held-out reader study has zero observations so far. There is no measured advantage over 4.0, no bilingual quality verdict and no estimate of long-form drift.
+
+## What we exercised
+
+| Question | Evidence | Limit |
+| --- | --- | --- |
+| Can two real hosts use the guide on the same brief? | [Claude Code](../runtime-parity/claude-code/TRANSCRIPT.md) and [Codex](../runtime-parity/codex/TRANSCRIPT.md) used the Watchmaker demo, Scene 4 and the Scene 5 plan. The baseline used 4.0.0 at `b375700`. | Same-session samples on a public demo. No blind judgment. Per-task model token use is unknown. |
+| How much repeated instruction text was removed? | A paired Codex rendering of the 127 inherited commands changed only the shared closeout instructions. 119 files shrank. Total bytes fell from 1,261,229 to 1,083,654. The draft command went from 11,562 to 10,065 bytes. | This measures one extraction in isolation. The final roster, task-specific changes, loaded sources and model context costs differ. |
+| Can a reviewer trace advice to the text? | [Three manually coordinated readings](../runtime-parity/codex/COUNCIL.md) of four draft files on one model. A separate synthetic 20-unit interruption exercise checks coverage and resumption. | The 20-unit fixture has no reader judgment. |
+| Can a session keep different registers separate? | A temporary copy used a Scene 5 sample and French and Japanese formal targets. The source guide and names remained unchanged. Two first-sentence renderings were inspected for plumbing. A local Pandoc DOCX round trip recovered the draft text. | Short examples have no qualified reader verdict. This was a converter check, with no publishing step. |
+| Can the scoring tools handle edge cases? | Run `node --test test/voice-evaluation.test.js test/voice-policy.test.js test/voice-workflows.test.js`. The aligned-word fixture keeps 2 of 4 words, cuts 2 and inserts 2. It flags possible movement. | Fixture values have no bearing on a writer's preferred style. The roughness, swapped-guide and phrase-copy controls need a human review too. |
+
+## Protocol registered before enrolling readers
+
+1. Freeze 18 unseen briefs, three each for fiction, memoir, technical work, academic work, poetry and translation. Include at least three consenting writers overall. Use one writer's own approved profile per brief. Hold the test passages out of all profiles, examples and tuning. Exclude unapproved, duplicated and unattributed material. Record the reason and replacement before unblinding.
+2. For each brief generate three comparable drafts on the same host and model settings. Give the unguided version the brief alone. Use the frozen 4.0 and candidate instructions for the other two. Match source facts and length. Record host, settings, input identities and coverage. Keep the label key from `blindSamples` separate from the randomized handout. Audit controls for copied text, a swapped guide, a phrase list and deliberate fragments separately.
+3. Ask the writer to judge resemblance and usefulness separately and identify what they would preserve. Record a tie or uncertainty explicitly. Have a second reader check factual integrity, character knowledge, meaning and intentional roughness. Require qualified bilingual review of French and Japanese pairs for meaning, register, names and term choices. Record disputed items as unresolved until adjudicated.
+4. In a separate continuous 20-chapter run, sample chapters 1, 2, 10, 11, 19 and 20. Check repetitive language, changes in voice, character knowledge and lost setups. Repeat affected passages after a selective edit and in translation. Report any omissions or interrupted coverage.
+5. For attributable, writer-approved before and after pairs, divide unchanged aligned words by original words. Leave an empty denominator unknown. Report cuts, insertions, possible moves, collaboration, meaning corrections, edit time and writer satisfaction alongside retention. Keep the raw passages and identity key private.
+6. Publish counts by family and writer, ties, unsure votes, missing reviews and uncertainty. Treat the small, repeated-writer sample as exploratory. Require more blinded resemblance wins than losses over 4.0, no hidden family decline and zero unresolved critical meaning or continuity errors before considering an improvement claim. Weak evidence leaves the prior voice default in place. No threshold can approve learning or overwrite the guide.

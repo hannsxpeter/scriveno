@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawnSync } = require('node:child_process');
 
 const {
   copyDir,
@@ -79,7 +80,7 @@ describe('agent inventory', () => {
     const entries = collectAgentEntries(path.join(ROOT, 'agents'));
     assert.deepStrictEqual(
       entries.map((entry) => entry.name),
-      ['continuity-checker', 'drafter', 'plan-checker', 'researcher', 'translator', 'voice-checker']
+      ['continuity-checker', 'drafter', 'editorial-advocate', 'editorial-critic', 'editorial-editor', 'plan-checker', 'researcher', 'story-director', 'translator', 'voice-checker']
     );
     assert.ok(entries.every((entry) => entry.description));
   });
@@ -518,7 +519,9 @@ describe('parseArgs', () => {
   });
 
   it('rejects install-only flags on status command', () => {
-    assert.throws(() => parseArgs(['status', '--runtime', 'codex']), /Unknown status argument/);
+    assert.throws(() => parseArgs(['status', '--writer']), /Unknown status argument/);
+    assert.throws(() => parseArgs(['status', '--runtime', 'unknown']), /single supported runtime/);
+    assert.deepEqual(parseArgs(['status', '--runtime', 'codex']).runtimeKeys, ['codex']);
   });
 });
 
@@ -529,7 +532,7 @@ describe('resolveInstallRequest', () => {
     assert.equal(resolved.action, 'interactive');
     assert.equal(resolved.isGlobal, false);
     assert.equal(resolved.developerMode, true);
-    assert.equal(resolved.profile, 'full');
+    assert.equal(resolved.profile, undefined);
     assert.equal(resolved.profileExplicit, false);
   });
 
@@ -725,5 +728,181 @@ describe('Perplexity Desktop guided setup', () => {
     assert.match(guide, /local MCP connector/i);
     assert.match(guide, /slash-command parity/i);
     assert.match(guide, /STYLE-GUIDE\.md/);
+  });
+});
+
+describe('shared surface profiles', () => {
+  it('selects canonical command identities for all six profiles and inherited categories', () => {
+    const registry = require('../lib/installer-runtime-registry.js');
+    const installer = require('../bin/install.js');
+    const constraints = require('../data/CONSTRAINTS.json');
+    const core = new Set([
+      'new-work', 'profile-writer', 'voice-test', 'discuss', 'plan', 'draft',
+      'editor-review', 'submit', 'progress', 'save', 'next', 'health', 'help',
+      'surface', 'proof-unit', 'catch-up', 'director', 'council', 'first-run', 'demo', 'import', 'settings', 'do',
+      'resume-work', 'pause-work', 'voice-check', 'scan', 'pacing-analysis',
+      'continuity-check', 'outline', 'new-character',
+      'line-edit', 'cycle', 'autopilot', 'front-matter', 'back-matter',
+    ]);
+    const categories = {
+      writing: ['structure', 'structure_management', 'character_world', 'quality', 'review', 'session', 'navigation'],
+      publishing: ['publishing'],
+      translation: ['translation'],
+      specialist: ['sacred_exclusive', 'illustration', 'collaboration', 'utility'],
+    };
+    assert.equal(registry.resolveProfileCommandKeys, installer.resolveProfileCommandKeys);
+    for (const profile of ['core', ...Object.keys(categories), 'full']) {
+      const expected = profile === 'full' ? new Set(Object.keys(constraints.commands)) : new Set(core);
+      for (const [key, command] of Object.entries(constraints.commands)) {
+        if (categories[profile]?.includes(command.category)) expected.add(key);
+      }
+      assert.deepEqual(registry.resolveProfileCommandKeys(profile), expected, profile);
+      const installed = installer.collectInstallCommandEntries(profile);
+      assert.deepEqual(new Set(installed.map(({ commandRef }) => commandRef.slice('/scr:'.length))), expected, profile);
+    }
+  });
+});
+
+describe('runtime scope and backup retention', () => {
+  function invoke(home, cwd, ...args) {
+    const child = spawnSync(process.execPath, [path.join(ROOT, 'bin/install.js'), ...args], {
+      cwd, env: { ...process.env, HOME: home, USERPROFILE: home }, timeout: 60000, encoding: 'utf8',
+    });
+    assert.equal(child.error, undefined);
+    return child;
+  }
+
+  function verify(child) {
+    assert.equal(child.status, 0, child.stderr);
+    return child;
+  }
+
+  it('uses owned global runtime and data symlink bases for install, smoke, and repair', { skip: process.platform === 'win32' }, () => {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'scriveno-scope-links-'));
+    try {
+      const home = path.join(temp, 'home');
+      const project = path.join(temp, 'project');
+      const codex = path.join(temp, 'dotfiles', 'codex');
+      const data = path.join(temp, 'dotfiles', 'scriveno');
+      for (const dir of [home, project, codex, data]) fs.mkdirSync(dir, { recursive: true });
+      fs.symlinkSync(codex, path.join(home, '.codex'), 'dir');
+      fs.symlinkSync(data, path.join(home, '.scriveno'), 'dir');
+      const target = ['--runtime', 'codex', '--global'];
+      verify(invoke(home, project, ...target, '--writer', '--silent', '--profile', 'core'));
+      const smoke = JSON.parse(verify(invoke(home, project, 'smoke', ...target, '--json')).stdout);
+      assert.ok(smoke.ok);
+      assert.deepEqual(smoke.recordedRuntimes, ['codex']);
+      const command = path.join(codex, 'commands/scr/draft.md');
+      const original = fs.readFileSync(command, 'utf8');
+      fs.writeFileSync(command, original + '\nCustom edit\n');
+      const preview = JSON.parse(verify(invoke(home, project, 'sync', '--repair', ...target, '--json')).stdout);
+      assert.equal(preview.writes, false);
+      assert.equal(fs.readFileSync(command, 'utf8'), original + '\nCustom edit\n');
+      const applied = JSON.parse(verify(invoke(home, project, 'sync', '--repair', '--apply', ...target, '--json')).stdout);
+      assert.ok(applied.smoke.ok);
+      const commandBackup = applied.changes.find(({ file }) => path.basename(file) === 'draft.md')?.backup;
+      assert.equal(fs.readFileSync(commandBackup, 'utf8'), original + '\nCustom edit\n');
+      assert.equal(fs.readFileSync(command, 'utf8'), original);
+      assert.ok(fs.lstatSync(path.join(home, '.scriveno')).isSymbolicLink());
+      verify(invoke(home, project, ...target, '--writer', '--silent', '--profile', 'translation'));
+      const upgraded = JSON.parse(verify(invoke(home, project, 'smoke', ...target, '--json')).stdout);
+      assert.equal(upgraded.runtimes[0].profile, 'translation');
+
+      const external = path.join(temp, 'outside.txt');
+      fs.writeFileSync(external, 'leave intact');
+      fs.unlinkSync(command);
+      fs.symlinkSync(external, command, 'file');
+      const blocked = invoke(home, project, 'sync', '--repair', '--apply', ...target, '--json');
+      assert.equal(blocked.status, 1);
+      assert.equal(JSON.parse(blocked.stdout).writes, false);
+      assert.equal(fs.readFileSync(external, 'utf8'), 'leave intact');
+      assert.equal(fs.readlinkSync(command), external);
+
+      fs.symlinkSync(codex, path.join(project, '.codex'), 'dir');
+      const projectInstall = invoke(home, project, '--runtime', 'codex', '--project', '--writer', '--silent', '--profile', 'core');
+      assert.equal(projectInstall.status, 1);
+      assert.match(projectInstall.stderr, /misplaced/);
+      assert.equal(fs.readlinkSync(command), external);
+
+      const { scopedDirectory } = require('../lib/installer-runtime-registry.js');
+      const skills = path.join(codex, 'skills');
+      fs.renameSync(skills, path.join(codex, 'original-skills'));
+      fs.symlinkSync(path.join(codex, 'original-skills'), skills, 'dir');
+      assert.equal(scopedDirectory(home, path.join(home, '.codex', 'skills'), 'global').state, 'misplaced');
+      fs.unlinkSync(path.join(home, '.scriveno'));
+      fs.symlinkSync(path.join(temp, 'missing'), path.join(home, '.scriveno'), 'dir');
+      assert.equal(scopedDirectory(home, path.join(home, '.scriveno'), 'global').state, 'misplaced');
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  });
+
+  for (const linkParent of [true, false]) {
+    const base = linkParent ? '.config' : '.config/opencode';
+    it(`installs and audits OpenCode through a single owned global ${base} link`, { skip: process.platform === 'win32' }, () => {
+      const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'scriveno-opencode-link-'));
+      try {
+        const home = path.join(temp, 'home');
+        const backing = path.join(temp, 'dotfiles');
+        const opencode = linkParent ? path.join(backing, 'opencode') : backing;
+        const alias = path.join(home, base);
+        fs.mkdirSync(path.dirname(alias), { recursive: true });
+        fs.mkdirSync(opencode, { recursive: true });
+        fs.symlinkSync(backing, alias, 'dir');
+        const target = ['--runtime', 'opencode', '--global'];
+        verify(invoke(home, temp, ...target, '--writer', '--silent', '--profile', 'core'));
+        const smoke = JSON.parse(verify(invoke(home, temp, 'smoke', ...target, '--json')).stdout);
+        assert.ok(smoke.ok);
+        const draft = path.join(opencode, 'commands/scr/draft.md');
+        const content = fs.readFileSync(draft, 'utf8');
+        assert.match(content, /^# Draft/m);
+
+        const { scopedDirectory } = require('../lib/installer-runtime-registry.js');
+        const logicalBase = path.join(home, '.config', 'opencode');
+        assert.equal(scopedDirectory(home, logicalBase, 'project').state, 'misplaced');
+
+        const nestedLink = linkParent ? opencode : path.join(opencode, 'commands');
+        const nestedTarget = `${nestedLink}-original`;
+        fs.renameSync(nestedLink, nestedTarget);
+        fs.symlinkSync(nestedTarget, nestedLink, 'dir');
+        const blocked = invoke(home, temp, 'sync', '--repair', '--apply', ...target, '--json');
+        assert.equal(blocked.status, 1);
+        assert.equal(JSON.parse(blocked.stdout).writes, false);
+        const physicalDraft = linkParent
+          ? path.join(nestedTarget, 'commands/scr/draft.md')
+          : path.join(nestedTarget, 'scr/draft.md');
+        assert.equal(fs.readFileSync(physicalDraft, 'utf8'), content);
+
+        const aliasTarget = path.join(temp, 'second-alias');
+        fs.renameSync(backing, aliasTarget);
+        fs.symlinkSync(aliasTarget, backing, 'dir');
+        assert.equal(scopedDirectory(home, logicalBase, 'global').state, 'misplaced');
+      } finally {
+        fs.rmSync(temp, { recursive: true, force: true });
+      }
+    });
+  }
+
+  it('retains modified owned copies and discards redundant runtime backups after a successful profile change', () => {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'scriveno-backup-retention-'));
+    try {
+      const target = ['--runtime', 'codex', '--project', '--writer', '--silent'];
+      verify(invoke(temp, temp, ...target, '--profile', 'specialist'));
+      const commandDir = path.join(temp, '.codex/commands/scr');
+      const clean = path.join(commandDir, 'sacred', 'concordance.md');
+      const edited = path.join(commandDir, 'sync.md');
+      assert.ok(fs.existsSync(clean));
+      const custom = fs.readFileSync(edited, 'utf8') + '\nPreserve my edit\n';
+      fs.writeFileSync(edited, custom);
+      verify(invoke(temp, temp, ...target, '--profile', 'core'));
+      assert.equal(fs.existsSync(clean), false);
+      assert.ok(!fs.readdirSync(path.dirname(clean)).some((name) => name.startsWith('concordance.md.backup.')));
+      const backups = fs.readdirSync(commandDir).filter((name) => name.startsWith('sync.md.backup.'));
+      assert.equal(backups.length, 1);
+      assert.equal(fs.readFileSync(path.join(commandDir, backups[0]), 'utf8'), custom);
+      verify(invoke(temp, temp, 'smoke', '--runtime', 'codex', '--project', '--json'));
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
   });
 });

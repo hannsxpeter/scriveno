@@ -134,6 +134,179 @@
         "automation_mode": "manual-gated",
         "publishing_state": "editorial-review-needed"
       }
+    },
+    {
+      "id": "return",
+      "label": "Editorial workflow return",
+      "evidence_level": "replay-tested",
+      "work_type": "novel",
+      "now": "2026-12-18T12:00:00Z",
+      "files": [
+        {
+          "path": ".manuscript/STATE.md",
+          "content": "# Session\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/STYLE-GUIDE.md",
+          "content": "# Style Guide\nVoice baseline: precise, intimate, concrete, and restrained.\nSentence rhythm: mostly compact sentences with a few longer reflective turns.\nDiction: plain language, specific verbs, no generic filler.\nImagery: sensory details grounded in the current scene.\nPoint of view: close interior attention without explaining too much.\nDialogue: clipped when tense, warmer when trust is present.\nPacing: prioritize momentum and clear transitions.\nRevision bias: cut abstraction before cutting emotional truth.\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/config.json",
+          "content": "{\"work_type\":\"novel\",\"command_unit\":\"scene\",\"voice\":{\"calibrated\":true},\"council\":{\"milestone\":\"book\"}}",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/drafts/body/1-workshop-DRAFT.md",
+          "content": "The workshop was locked.",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/reviews/1-workshop-REVIEW.md",
+          "content": "Strong opening.\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/HISTORY.log",
+          "content": "2026-11-27T12:00:00Z | scr:pause-work | unit=1 | outcome=paused\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/plans/2-arrival-PLAN.md",
+          "content": "Petra arrives.",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/director/attention.json",
+          "content": "{\"version\":1,\"items\":[{\"id\":\"door\",\"unit\":2,\"status\":\"open\",\"severity\":\"blocking\",\"summary\":\"Confirm who holds the workshop key.\",\"source\":\"drafts/body/1-workshop-DRAFT.md\",\"digest\":\"837f62d9ad3c384a4a8ae834ca93809f1e17008cdafa8518bf3ad40de9c0214d\",\"anchor\":\"The workshop was locked.\"}]}",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/CONTEXT.md",
+          "content": "# Project handoff\n",
+          "seconds_ago": 1
+        }
+      ],
+      "expected": {
+        "command": "/scr:catch-up",
+        "automation_mode": "read-only",
+        "reasonCode": "dated-handoff",
+        "alternatives": [
+          "/scr:director",
+          "/scr:draft 2",
+          "/scr:council"
+        ]
+      }
+    },
+    {
+      "id": "attention",
+      "label": "Editorial workflow attention",
+      "evidence_level": "replay-tested",
+      "work_type": "novel",
+      "now": "2026-12-18T12:00:00Z",
+      "files": [
+        {
+          "path": ".manuscript/STATE.md",
+          "content": "# Session\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/STYLE-GUIDE.md",
+          "content": "# Style Guide\nVoice baseline: precise, intimate, concrete, and restrained.\nSentence rhythm: mostly compact sentences with a few longer reflective turns.\nDiction: plain language, specific verbs, no generic filler.\nImagery: sensory details grounded in the current scene.\nPoint of view: close interior attention without explaining too much.\nDialogue: clipped when tense, warmer when trust is present.\nPacing: prioritize momentum and clear transitions.\nRevision bias: cut abstraction before cutting emotional truth.\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/config.json",
+          "content": "{\"work_type\":\"novel\",\"command_unit\":\"scene\",\"voice\":{\"calibrated\":true},\"council\":{\"milestone\":\"book\"}}",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/drafts/body/1-workshop-DRAFT.md",
+          "content": "The workshop was locked.",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/reviews/1-workshop-REVIEW.md",
+          "content": "Strong opening.\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/plans/2-arrival-PLAN.md",
+          "content": "Petra arrives.",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/director/attention.json",
+          "content": "{\"version\":1,\"items\":[{\"id\":\"door\",\"unit\":2,\"status\":\"open\",\"severity\":\"blocking\",\"summary\":\"Confirm who holds the workshop key.\",\"source\":\"drafts/body/1-workshop-DRAFT.md\",\"digest\":\"837f62d9ad3c384a4a8ae834ca93809f1e17008cdafa8518bf3ad40de9c0214d\",\"anchor\":\"The workshop was locked.\"}]}",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/CONTEXT.md",
+          "content": "# Project handoff\n",
+          "seconds_ago": 1
+        }
+      ],
+      "expected": {
+        "command": "/scr:director",
+        "automation_mode": "read-only",
+        "reasonCode": "blocking-finding",
+        "alternatives": [
+          "/scr:draft 2",
+          "/scr:council",
+          "/scr:plan"
+        ]
+      }
+    },
+    {
+      "id": "panel",
+      "label": "Editorial workflow panel with confirmed isolated reviewers",
+      "capabilities": { "isolatedReviewers": true },
+      "evidence_level": "replay-tested",
+      "work_type": "novel",
+      "now": "2026-12-18T12:00:00Z",
+      "files": [
+        {
+          "path": ".manuscript/STATE.md",
+          "content": "# Session\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/STYLE-GUIDE.md",
+          "content": "# Style Guide\nVoice baseline: precise, intimate, concrete, and restrained.\nSentence rhythm: mostly compact sentences with a few longer reflective turns.\nDiction: plain language, specific verbs, no generic filler.\nImagery: sensory details grounded in the current scene.\nPoint of view: close interior attention without explaining too much.\nDialogue: clipped when tense, warmer when trust is present.\nPacing: prioritize momentum and clear transitions.\nRevision bias: cut abstraction before cutting emotional truth.\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/config.json",
+          "content": "{\"work_type\":\"novel\",\"command_unit\":\"scene\",\"voice\":{\"calibrated\":true},\"council\":{\"milestone\":\"book\"}}",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/drafts/body/1-workshop-DRAFT.md",
+          "content": "The workshop was locked.",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/reviews/1-workshop-REVIEW.md",
+          "content": "Strong opening.\n",
+          "seconds_ago": 5
+        },
+        {
+          "path": ".manuscript/CONTEXT.md",
+          "content": "# Project handoff\n",
+          "seconds_ago": 1
+        }
+      ],
+      "expected": {
+        "command": "/scr:council",
+        "automation_mode": "agent-ready",
+        "reasonCode": "panel-ready",
+        "alternatives": [
+          "/scr:front-matter",
+          "/scr:publish",
+          "/scr:export"
+        ]
+      }
     }
   ]
 }

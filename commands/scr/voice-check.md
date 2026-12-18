@@ -1,6 +1,6 @@
 ---
 description: Compare drafted prose against STYLE-GUIDE.md to detect voice drift.
-argument-hint: "[N]"
+argument-hint: "[N] [--compare]"
 ---
 
 # /scr:voice-check -- Voice Fidelity Check
@@ -11,10 +11,14 @@ This is a diagnostic: it returns an authenticity band, a 0-100 score, and flagge
 
 ## Usage
 ```
-/scr:voice-check [N]
+/scr:voice-check [N] [--compare]
 ```
 
 - `N` -- Scope to a specific unit (act, chapter, surah, etc. per work type). Omit for full manuscript.
+
+## Compare with approved exemplars
+
+With `--compare`, use the normal fresh diagnostic and build a side-by-side comparison for the requested draft or selected passages. Use exemplars already approved for this work, the matching narrator, speaker, register or tradition. A named project profile can be an anchor only if the writer has approved it for this comparison. Ask for a choice if there are multiple incompatible voices in scope. Include unit or passage locators and quote only the smallest relevant lines from each side. For each dimension, show cadence, register, diction and dialogue where applicable. Cite deliberate fragments, dialect, repetition and other approved exceptions so a difference that reflects the writer's choice stays visible. Mark missing exemplars or dimensions as unverified. Comparisons do not rewrite or alter guides. With `--compare`, present in chat and save the standalone report only if the writer asks.
 
 ## Instruction
 
@@ -28,9 +32,7 @@ You are orchestrating a **voice fidelity check**. Your job is to feed the right 
 2. Load Scriveno's installed/shared `CONSTRAINTS.json` (global `~/.scriveno/data/CONSTRAINTS.json` or project `.scriveno/data/CONSTRAINTS.json`) -- check for adapted command name:
    - Sacred work types use **register-check** instead of voice-check (per CONSTRAINTS.json `adapted.sacred.rename`)
    - Adapt the report title and terminology accordingly (e.g., "Register Check Report" instead of "Voice Check Report")
-3. Check for `STYLE-GUIDE.md`:
-   - **If STYLE-GUIDE.md exists:** Load it. Proceed.
-   - **If STYLE-GUIDE.md does NOT exist:** STOP. Tell the writer: "Voice check requires a voice profile. Run `/scr:profile-writer` first to generate your STYLE-GUIDE.md, then re-run this command."
+3. Load the substantive `.manuscript/STYLE-GUIDE.md` first in the diagnostic context. Use the `lib/voice-profiles.js` guide preflight. If the guide is missing or template, report an unverified comparison and route to `/scr:profile-writer`. An uncalibrated but substantive guide can still be compared. Disclose its calibration state.
 4. Load drafted prose from `.manuscript/drafts/body/`
    - If `N` is provided, load only unit `N`
    - If omitted, load all drafted units
@@ -46,7 +48,7 @@ You are orchestrating a **voice fidelity check**. Your job is to feed the right 
 Spawn the voice-checker agent (`agents/voice-checker.md`) with:
 - The full `STYLE-GUIDE.md` content
 - The scoped drafted prose (unit `N` or all units)
-- If available, previously approved units as reference anchors for comparison
+- If available, previously approved units as reference anchors for comparison. In `--compare`, provide the chosen source and approved exemplar IDs, passages and exceptions.
 - If supplied, external detector context as triage-only evidence
 - The visible process evidence list for the scoped unit or manuscript
 
@@ -65,12 +67,9 @@ The voice-checker agent runs its diagnostic discipline: a scrutiny pre-check (ma
 
 ### STEP 3: SCORE AND CLASSIFY
 
-Use the agent's banded score. Report the band first; the number refines it. The score is a calibrated heuristic, not a verdict and not a formula (the agent starts from a neutral ~70 and moves from there); do not over-precisify, and a flag the false-positive audit dropped must not lower it while one it reclassified as a human marker must raise it.
+Apply the single workflow table in installed `docs/voice-dna.md`. Run `node <installed-lib>/voice-profiles.js assessment <score>` from the resolved project root, using the fresh Overall score and the current `voice.drift_threshold`. Pass `unverified` if the comparison could not run in isolation or the score was unavailable. If the helper is unavailable, use the table and disclose the fallback. If it reports an input error, report unverified and surface the error.
 
-- **90-100 -- Reads human / PASS**: Voice is consistent with STYLE-GUIDE.md. Near-empty flag list, strong human markers. Minor items optional. Bias here when scrutiny was low.
-- **75-89 -- Mixed signals / WARNING**: Some real drift or one inserted region in otherwise human prose. Flag for writer review; draft usable but should be revised.
-- **60-74 -- Mixed signals (notable) / FAIL**: Noticeable drift. Recommend re-drafting the worst sections.
-- **Below 60 -- Reads AI-generated / FAIL**: Significant drift; the draft does not sound like the writer. Recommend re-drafting problem sections or recalibrating with `/scr:voice-test`.
+Report the band first, then score and drift if available, then each condition that fired. The score is a heuristic for voice fidelity. It carries no authorship verdict. An unverified result names the missing evidence or isolation and does not count as a pass. A stricter threshold can pause a warning or pass; retain the score band and report the threshold separately.
 
 ---
 
@@ -104,17 +103,17 @@ The report must also carry two required sections, even on a high or low score:
 
 ### STEP 5: RECOMMENDATIONS
 
-Recommendations are handoffs, not rewrites: this command diagnosed, the writer decides what to act on, a transform step does the rewriting, and re-running `/scr:voice-check` is a fresh re-verify. Based on the band:
+Recommendations are handoffs, not rewrites: this command diagnosed, the writer decides what to act on, a transform step does the rewriting, and re-running `/scr:voice-check` is a fresh re-verify. Use the workflow decision. If unverified, offer to fix the prerequisite or repeat the comparison. If the configured threshold paused a warning or pass, report it and ask the writer to review before proceeding. Otherwise use the band:
 
-- **Reads human (90+):** Congratulate the writer. Note any low-severity items as optional polish. Suggest proceeding to `/scr:copy-edit` or `/scr:submit`.
-- **Mixed signals (75-89):** List the top issues by severity. Suggest targeted revisions via `/scr:line-edit` or `/scr:polish` -- specific passages to rework, not wholesale re-drafts. Offer to re-run voice-check after revisions as the re-verify.
-- **Mixed signals notable / Reads AI-generated (below 75):** Recommend re-drafting the worst sections. If the problem is systemic (wrong register throughout), suggest running `/scr:voice-test` to recalibrate the voice profile. If STYLE-GUIDE.md may be outdated, suggest re-running `/scr:profile-writer`.
+- **90-100 -- Reads human / PASS** under the legacy label. Report strong voice agreement with the guide. Note any low-severity items as optional polish. Suggest proceeding to `/scr:copy-edit` or `/scr:submit`.
+- **75-89 -- Mixed signals / WARNING** under the legacy label. List the top issues by severity. Suggest targeted revisions via `/scr:line-edit` or `/scr:polish` -- specific passages to rework, not wholesale re-drafts. Offer to re-run voice-check after revisions as the re-verify.
+- **Below 75 / Attention.** Recommend re-drafting the worst sections. If the problem is systemic (wrong register throughout), suggest running `/scr:voice-test` to recalibrate the voice profile. If STYLE-GUIDE.md may be outdated, suggest re-running `/scr:profile-writer`.
 
 ---
 
 ### OUTPUT
 
-Save the full report to `.manuscript/{scope}-VOICE-CHECK-REPORT.md` where `{scope}` is the unit identifier (e.g., `act-1`, `chapter-3`) or `full` for the entire manuscript.
+For the normal diagnostic, save the full report to `.manuscript/{scope}-VOICE-CHECK-REPORT.md` where `{scope}` is the unit identifier (e.g., `act-1`, `chapter-3`) or `full` for the entire manuscript.
 
 Present the score, status, and top issues to the writer. Offer to show the full report.
 

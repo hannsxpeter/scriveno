@@ -194,7 +194,7 @@ This prevents voice drift, context bloat, and cross-contamination between units.
 
 ### Existing agents
 
-Scriveno ships with 6 agents:
+Scriveno ships with 10 agents.
 
 | Agent | Purpose |
 |-------|---------|
@@ -204,6 +204,10 @@ Scriveno ships with 6 agents:
 | `plan-checker` | Validates unit plans before drafting |
 | `researcher` | Gathers research material for a topic |
 | `translator` | Translates content with voice preservation |
+| `story-director` | Checks story evidence and revision impact |
+| `editorial-critic` | Tests structure, causality and continuity |
+| `editorial-advocate` | Defends deliberate choices and identifies real reader friction |
+| `editorial-editor` | Prioritizes changes and weighs tradeoffs |
 
 ## Adding a Work Type
 

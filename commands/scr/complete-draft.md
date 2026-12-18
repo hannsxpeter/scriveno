@@ -11,6 +11,10 @@ You are marking the entire manuscript draft as complete.
 
 - All units must be submitted
 
+## Story monitoring
+
+At the `completion` event apply `docs/workflow-decisions.md` once for changed evidence. Delegate the event to any outer workflow. Respect Off, local inspection and only specifically authorized Assisted refreshes. No recursive saves, reviews or changes to canon.
+
 ## What to do
 
 0. **Bootstrap (context-cost protocol).** Read `.manuscript/CONTEXT.md` first if it exists. If its `Updated` timestamp is newer than `.manuscript/STATE.md` and newer than the newest file in `.manuscript/drafts/body/`, use it for orientation (project title, work type, total units, units submitted). Step 1 still needs `OUTLINE.md` (the verification in step 2 walks the unit list directly) but you may skip the STATE.md read for the unit-submission counts CONTEXT.md surfaces. If CONTEXT.md is missing or stale, run step 1 unchanged. See `docs/context-protocol.md`.

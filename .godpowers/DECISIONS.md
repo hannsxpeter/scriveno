@@ -21,3 +21,11 @@ Why: Independent prompts can reveal competing interpretations while avoiding an 
 Context: Scriveno already distinguishes written events, planned work, session state and voice guidance.
 Decision: Catch Up reads without side effects. Director runs at selected workflow events, ranks evidence and records only authorized updates. Learning and voice changes require writer approval. Keep existing files readable and new records optional.
 Why: A writer can resume safely, reverse a choice and understand which passage or decision led to a recommendation.
+
+## 2026-12-18: Separate opt-in checkpoints from recommendations
+
+The writer requested that automation understand all three new skills. Run a recap on authorized resume, inspect changed evidence before planning and invite isolated readings at explicitly chosen unit or book milestones. Keep all three off on upgrade. Use the same eligibility, voice and editorial evidence in interactive and automatic paths. The outer workflow handles each authorized event once, including resume after a pause. A read-only recommendation has no execution authority.
+
+## 2026-12-18: Evaluate one 5.0 candidate
+
+Integrate the successive 4.1 through 4.5 changes into the 5.0 candidate on this branch. Keep the package unpublished and preserve 4.0 as the comparison. Leave human judgments and native host coverage unclaimed until witnessed.

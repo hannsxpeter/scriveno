@@ -1,6 +1,6 @@
 ---
 description: Walk the writer through editorial review, manage editor-writer collaboration workflow with proposal reviews, notes, and decision tracking.
-argument-hint: "[N] [--proposal <name> | --notes | --respond <name>]"
+argument-hint: "[N | --developmental [N-M] | --finding <id> | --proposal <name> | --notes [unit] | --respond <name>]"
 ---
 
 # /scr:editor-review -- Manual Read-Through, Quality Review & Editor-Writer Collaboration
@@ -10,6 +10,8 @@ Walk the writer through their drafted act for acceptance testing. With collabora
 ## Usage
 ```
 /scr:editor-review [N]
+/scr:editor-review --developmental [N-M]
+/scr:editor-review --finding <id>
 /scr:editor-review --proposal <name>
 /scr:editor-review --notes [unit]
 /scr:editor-review --respond <name>
@@ -19,7 +21,29 @@ Walk the writer through their drafted act for acceptance testing. With collabora
 
 You are conducting an editorial review. Load `.manuscript/config.json` for `work_type` and `developer_mode`. Load Scriveno's installed/shared `CONSTRAINTS.json` (global `~/.scriveno/data/CONSTRAINTS.json` or project `.scriveno/data/CONSTRAINTS.json`) to check command adaptations. For sacred work types, this command is called 'scholarly-review'. For academic work types, this command is called 'peer-review'. For technical work types, this command is called 'technical-review' and should prioritize factual accuracy, task clarity, audience fit, and unsafe or ambiguous instructions. Use adapted terminology throughout all output.
 
-**Mode detection:** If `--proposal`, `--notes`, or `--respond` flags are present, use the corresponding collaboration workflow below. Otherwise, use the standard read-through review (Steps 1-5).
+**Mode detection.** Reject combined mode flags. Use the selected collaboration, developmental or Council finding mode below. With a plain unit argument or no mode flag, use the standard read-through review (Steps 1-5).
+
+## Developmental Review Mode
+
+Use `--developmental` for a book-length or range review of the underlying arc, argument, instructional sequence or other structural progression. The default scope is the drafted book. Use the current work type and audience, the writer's brief, the guide, and the outline as context. Check the resulting story, argument, or procedure against the drafted units in order. Identify any coverage gaps.
+
+1. Map what the opening promises, what each turning point changes, how the middle escalates or develops the subject, and what the ending pays off. For a technical work, map prerequisites, procedure transitions, branches and failure recovery. For an academic work, trace the claim, evidence, objections and conclusion. Mark plans or gaps separately from evidence on the reader's page.
+2. Trace each consequential weakness across two or more units. Quote the earlier setup and the later passage that carries or drops it. Name the mechanism, effect on the reader, and what the writer should preserve. Verify the evidence chain through `lib/council.js` with the `development` operation described in `docs/editorial-council.md`. An isolated issue can stay in the local notes.
+3. Rank up to three choices. For each, name one minimal intervention, a broader revision when relevant, and the tradeoff of retaining the current structure. Report this developmental assessment in chat and suggest an installed planning, discussion or editing command. A report is advisory. Leave ordinary unit coverage and the publication gates to their owning workflows.
+
+## Council Finding Mode
+
+Use `--finding <id>` to inspect an evidence-backed choice from the active work and track. Resolve the current track explicitly and use the installed `lib/council.js` finding operation. Locate the issue and editorial options in the matching Council synthesis. Show the unit, exact current passage, concern, relevant opposing view, and what a change would affect. If the helper refuses a missing, changed, or ambiguous anchor, explain the stale evidence and offer the scoped Council review.
+
+Read the active track's confirmed decisions with `lib/editorial-memory.js` and show the latest matching disposition. Use the verified finding ID and anchor digest for the lookup. Present the possible decisions and wait for the writer to choose.
+
+- Accept authorizes planning the change.
+- Reject declines the proposed change.
+- Defer records when the writer wants to revisit it.
+- Protect preserves a deliberate choice.
+- Reopen brings a recorded choice back for review when the writer requests it or approves doing so after seeing changed evidence.
+
+Once the writer explicitly chooses, use `lib/editorial-memory.js` to record the decision. For the `record-decision` operation, send a JSON object on standard input with `decision` and `options`. Use the exact `findingId`, raw UTF-8 SHA-256 `digest`, `source`, `anchor` and `unit` from the helper. Add `disposition` and `command: "editor-review"`. Include an optional `reason`, a required `revisit` for defer, and the current decision ID in `supersedes` when amending a previous decision. Send `options: {authorized: true}` so the memory helper derives the active track with the same bare slug as Council. Use its returned result to confirm the disposition. A separate explicit edit request is required to change prose. Suggest the applicable planning or review command.
 
 ---
 
@@ -194,6 +218,8 @@ Write the standard review report to `.manuscript/reviews/{N}-REVIEW.md`. If an o
 ---
 
 ### STEP 5: NEXT STEPS
+
+After the standalone standard review writes its report, follow `docs/workflow-decisions.md` for the optional monitoring event `review`. Call the installed `lib/workflow-decisions.js` with a verified JSON event on standard input. Supply `workflow: "direct"`, `event: "review"`, actual authorization and gates, report change state, snapshot freshness, and installed command keys. For a nested run, the enclosing authorized workflow owns any monitoring event. Report actual monitoring activity in the status block.
 
 If all beats passed:
 - Mark act as "reviewed" in STATE.md
@@ -452,6 +478,8 @@ Spawned agents:
 Local operations:
 - reviewable units checked: {count}
 - review report written: yes/no
+- Council finding disposition recorded: yes/no
+- review monitoring: {actual outcome or none}
 - proposal decisions written: yes/no
 - editor notes written: yes/no
 - writer responses written: yes/no
@@ -460,11 +488,11 @@ Auto-invoked:
 Why: editor-review surfaces decisions and recommended handoffs; it does not revise prose without writer choice. The one auto-invoked action is the deterministic /scr:save, and only when autosave is opted in (see docs/auto-invoke-policy.md)
 ```
 
-If there were no flagged issues in standard review mode, report `revision-diagnostic: none`. In collaboration modes, report `revision-diagnostic: none` unless diagnosis was explicitly requested.
+If there were no flagged issues in standard review mode, report `revision-diagnostic: none`. In collaboration and Council finding modes, report `revision-diagnostic: none` unless diagnosis was explicitly requested.
 
 ## Autosave
 
-If `config.autosave.enabled` is `true` and `config.autosave.after` is `"stage"`, run `/scr:save` after the review report is written, to bank a checkpoint. Otherwise do not auto-save; the writer saves explicitly. `/scr:save` is the deterministic local-helper, not an agent (see `docs/auto-invoke-policy.md`).
+In standard review mode, if `config.autosave.enabled` is `true` and `config.autosave.after` is `"stage"`, run `/scr:save` after the review report is written, to bank a checkpoint. Otherwise do not auto-save; the writer saves explicitly. `/scr:save` is the deterministic local-helper, not an agent (see `docs/auto-invoke-policy.md`).
 
 ---
 

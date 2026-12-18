@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawnSync } = require('node:child_process');
 
 const {
   atomicWriteFileSync,
@@ -21,6 +22,7 @@ const {
   installManifestSkillRuntime,
   installCodexRuntime,
   collectCommandEntries,
+  resolveProfileCommandKeys,
 } = require('../bin/install.js');
 
 const TB = '`' + '`' + '`'; // triple-backtick, avoids clashing with template literals
@@ -29,6 +31,105 @@ const TT = '~~~';
 function mkTmp(label) {
   return fs.mkdtempSync(path.join(os.tmpdir(), `scriveno-atomic-${label}-`));
 }
+
+describe('scoped runtime audit and repair', () => {
+  it('audits identities, previews a scoped repair, and preserves unrelated files on repeated apply', () => {
+    const root = mkTmp('scoped-repair');
+    const project = path.join(root, 'project');
+    const home = path.join(root, 'home');
+    fs.mkdirSync(project);
+    fs.mkdirSync(home);
+    const cli = (...args) => {
+      const child = spawnSync(process.execPath, [path.join(__dirname, '../bin/install.js'), ...args], {
+        cwd: project,
+        env: { ...process.env, HOME: home, USERPROFILE: home },
+        encoding: 'utf8',
+        timeout: 30000,
+      });
+      assert.equal(child.error, undefined);
+      return child;
+    };
+    try {
+      const codex = path.join(project, '.codex');
+      const codexDraft = path.join(codex, 'commands/scr/draft.md');
+      const codexSkill = path.join(codex, 'skills/scr-draft/SKILL.md');
+      const metadata = path.join(codex, 'agents/drafter.toml');
+      const prompt = path.join(codex, 'agents/drafter.md');
+      const custom = path.join(codex, 'skills/scr-draft/notes.md');
+      const settings = path.join(project, '.scriveno/settings.json');
+      assert.equal(cli('--runtime', 'codex', '--project', '--writer', '--silent', '--profile', 'core').status, 0);
+      assert.equal(cli('--runtime', 'cursor', '--project', '--writer', '--silent', '--profile', 'writing').status, 0);
+      assert.equal(cli('--runtime', 'codex', '--global', '--writer', '--silent', '--profile', 'full').status, 0);
+      const selection = ['--runtime', 'codex', '--project', project, '--json'];
+      const smoke = cli('smoke', ...selection);
+      assert.equal(smoke.status, 0, smoke.stderr);
+      const clean = JSON.parse(smoke.stdout);
+      assert.equal(clean.runtimes[0].profile, 'core');
+      assert.equal(clean.runtimes[0].commands, resolveProfileCommandKeys('core').size);
+      assert.deepEqual(clean.recordedRuntimes, ['cursor']);
+      assert.ok(clean.discoveredRuntimes.includes('codex'));
+
+      const target = fs.readFileSync(codexDraft);
+      const globalTarget = path.join(home, '.codex/commands/scr/draft.md');
+      const globalMtime = fs.statSync(globalTarget).mtimeMs;
+      fs.renameSync(codexDraft, path.join(codex, 'commands/scr/draft-renamed.md'));
+      fs.writeFileSync(codexSkill, fs.readFileSync(codexSkill, 'utf8').replace('draft.md', 'help.md'));
+      fs.writeFileSync(metadata, fs.readFileSync(metadata, 'utf8').replace('name = "drafter"', 'name = "unrelated"'));
+      fs.renameSync(prompt, path.join(codex, 'agents/custom.md'));
+      fs.writeFileSync(custom, 'Writer notes');
+      const settingsBefore = fs.readFileSync(settings);
+      const smokeBroken = cli('smoke', ...selection);
+      assert.equal(smokeBroken.status, 1, smokeBroken.stderr);
+      const issues = JSON.parse(smokeBroken.stdout).runtimes[0].issues;
+      assert.ok(issues.some(({ kind, id }) => kind === 'missing' && id === 'draft'));
+      assert.ok(issues.some(({ kind, id }) => kind === 'misplaced' && id === 'draft'));
+      assert.ok(issues.some(({ kind, id }) => kind === 'stale' && id === 'drafter'));
+
+      const before = fs.statSync(codexSkill).mtimeMs;
+      const preview = cli('sync', '--repair', ...selection);
+      assert.equal(preview.status, 0, preview.stderr);
+      assert.equal(JSON.parse(preview.stdout).writes, false);
+      assert.equal(fs.statSync(codexSkill).mtimeMs, before);
+      assert.ok(!fs.existsSync(codexDraft));
+      const apply = cli('sync', '--repair', '--apply', ...selection);
+      assert.equal(apply.status, 0, apply.stderr);
+      assert.ok(JSON.parse(apply.stdout).smoke.ok);
+      assert.deepEqual(fs.readFileSync(codexDraft), target);
+      assert.deepEqual(fs.readFileSync(settings), settingsBefore);
+      assert.equal(fs.readFileSync(custom, 'utf8'), 'Writer notes');
+      assert.equal(fs.statSync(globalTarget).mtimeMs, globalMtime);
+      assert.ok(fs.readdirSync(path.dirname(codexSkill)).some((name) => name.startsWith('SKILL.md.backup.')));
+      assert.ok(fs.readdirSync(path.dirname(metadata)).some((name) => name.startsWith('drafter.toml.backup.')));
+      const again = cli('sync', '--repair', '--apply', ...selection);
+      assert.equal(again.status, 0, again.stderr);
+      assert.deepEqual(JSON.parse(again.stdout).changes, []);
+
+      const marker = path.join(codex, 'skills/.scriveno-profile');
+      fs.writeFileSync(marker, 'unrecognized\n');
+      const conflict = cli('smoke', ...selection);
+      assert.equal(conflict.status, 1);
+      assert.ok(JSON.parse(conflict.stdout).runtimes[0].profileNeedsSelection);
+      assert.equal(cli('sync', '--repair', ...selection).status, 1);
+      const recovered = cli('sync', '--repair', '--apply', '--profile', 'core', ...selection);
+      assert.equal(recovered.status, 0, recovered.stderr);
+      assert.equal(fs.readFileSync(marker, 'utf8'), 'core\n');
+
+      const outside = path.join(root, 'outside.md');
+      fs.writeFileSync(outside, 'Outside the install root');
+      fs.unlinkSync(codexDraft);
+      fs.symlinkSync(outside, codexDraft, 'file');
+      const refused = cli('sync', '--repair', '--apply', ...selection);
+      assert.equal(refused.status, 1);
+      const refusal = JSON.parse(refused.stdout);
+      assert.equal(refusal.writes, false);
+      assert.ok(refusal.blocked.some(({ file, reason }) => file === codexDraft && reason === 'misplaced'));
+      assert.equal(fs.readFileSync(outside, 'utf8'), 'Outside the install root');
+      assert.equal(fs.readlinkSync(codexDraft), outside);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('atomicWriteFileSync', () => {
   it('writes the expected content to the target path', () => {
@@ -644,6 +745,56 @@ describe('generateClaudeCommandContent regression (code-block aware)', () => {
 describe('installCodexRuntime rewrites command files', () => {
   const install = require('../bin/install.js');
   const PKG_ROOT = path.join(__dirname, '..');
+
+  for (const scope of ['project', 'global']) {
+    it(`resolves every Codex command from a moved full ${scope} install`, () => {
+      const tmpDir = mkTmp('portable-codex');
+      try {
+        const original = path.join(tmpDir, 'original location');
+        const relocated = path.join(tmpDir, 'moved location');
+        const unrelated = path.join(tmpDir, 'unrelated directory');
+        fs.mkdirSync(original);
+        fs.mkdirSync(unrelated);
+        const install = spawnSync(process.execPath, [
+          path.join(PKG_ROOT, 'bin', 'install.js'), '--runtime', 'codex',
+          `--${scope}`, '--writer', '--silent', '--profile', 'full',
+        ], {
+          cwd: original,
+          env: { ...process.env, HOME: original, USERPROFILE: original },
+          encoding: 'utf8',
+          timeout: 30000,
+        });
+        assert.equal(install.status, 0, install.stderr);
+        fs.renameSync(original, relocated);
+        const entries = collectCommandEntries(path.join(PKG_ROOT, 'commands', 'scr'));
+        const check = spawnSync(process.execPath, ['-e', `
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const [root, oldRoot, encodedEntries] = process.argv.slice(1);
+          const opened = new Map();
+          for (const entry of JSON.parse(encodedEntries)) {
+            const skill = path.join(root, '.codex', 'skills', entry.skillName, 'SKILL.md');
+            const content = fs.readFileSync(skill, 'utf8');
+            const reference = content.match(/^Installed command file: (.+)$/m)?.[1];
+            assert.ok(reference, entry.commandRef);
+            assert.ok(!path.isAbsolute(reference), entry.commandRef);
+            assert.ok(!content.includes(oldRoot), entry.commandRef);
+            const target = path.resolve(path.dirname(skill), reference);
+            assert.equal(target, path.join(root, '.codex', 'commands', 'scr', entry.relativePath));
+            opened.set(entry.commandRef, fs.readFileSync(target, 'utf8'));
+          }
+          assert.match(opened.get('/scr:draft'), /command:\\$scr-draft/);
+          assert.match(opened.get('/scr:sacred:concordance'), /command:\\$scr-sacred-concordance/);
+        `, relocated, original, JSON.stringify(entries.map(({ skillName, commandRef, relativePath }) => ({
+          skillName, commandRef, relativePath,
+        })))], { cwd: unrelated, encoding: 'utf8', timeout: 30000 });
+        assert.equal(check.status, 0, check.stderr);
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    });
+  }
 
   it('writes installed Codex command files with $scr- in prose, preserves code blocks, inserts marker', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scriveno-codex-install-'));

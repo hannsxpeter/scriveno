@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-06-08",
+  "updated": "2026-12-18",
   "policy": "No runtime is marked host-captured until a transcript or screenshot artifact from the real host is committed.",
   "priority_order": [
     "claude-code",
@@ -11,8 +11,8 @@
     {
       "runtime": "claude-code",
       "label": "Claude Code",
-      "status": "queued",
-      "evidence_level": "host-capture-ready",
+      "status": "partial",
+      "evidence_level": "host-partial",
       "command_shape": "/scr-*",
       "capture_dir": "data/proof/runtime-parity/claude-code/",
       "required_artifacts": [
@@ -23,8 +23,8 @@
     {
       "runtime": "codex",
       "label": "Codex",
-      "status": "queued",
-      "evidence_level": "host-capture-ready",
+      "status": "partial",
+      "evidence_level": "host-partial",
       "command_shape": "$scr-*",
       "capture_dir": "data/proof/runtime-parity/codex/",
       "required_artifacts": [
@@ -35,8 +35,8 @@
     {
       "runtime": "standard-command-runtime",
       "label": "Standard command-directory runtime",
-      "status": "queued",
-      "evidence_level": "host-capture-ready",
+      "status": "partial",
+      "evidence_level": "host-partial",
       "command_shape": "/scr:*",
       "capture_dir": "data/proof/runtime-parity/standard-command-runtime/",
       "required_artifacts": [

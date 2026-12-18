@@ -98,9 +98,7 @@ Compare prose against STYLE-GUIDE.md across voice dimensions:
 - Narrative distance and POV consistency
 - Tone and emotional register
 
-Flag passages where the voice drifts from the established profile. Score voice fidelity 0-100 with thresholds: 80+ PASS, 60-79 WARNING, below 60 FAIL.
-
-**If STYLE-GUIDE.md is missing:** Run Passes 1 and 2 as normal but skip Pass 3 with this note: "Pass 3 (Voice Check) skipped -- no STYLE-GUIDE.md found. Run `/scr:profile-writer` first for the full polish experience."
+Run the comparison and assessment in `/scr:voice-check`, using the workflow decision in `docs/voice-dna.md` and `lib/voice-profiles.js`. If no substantive guide or isolated comparison is available, Pass 3 remains unverified. Preserve the line and copy diagnoses. Report the band and reasons, and show a score only after a verified comparison. A pause blocks automatic progression. Keep the voice diagnosis separate from any new rewrite and leave the score out of rewrite prompts.
 
 ---
 

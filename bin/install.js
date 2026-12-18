@@ -16,6 +16,17 @@ const {
   RUNTIMES,
   SURFACE_PROFILES,
   DEFAULT_SURFACE_PROFILE,
+  DEFAULT_FRESH_INSTALL_PROFILE,
+  normalizeSurfaceProfile,
+  resolveProfileCommandKeys,
+  commandRefToCodexSkillName,
+  runtimeSurfacePaths,
+  runtimeFileEntries,
+  scopedFile,
+  scopedDirectory,
+  RUNTIME_MANIFEST,
+  PROFILE_MARKER,
+  AGENT_NAMES,
 } = require('../lib/installer-runtime-registry.js');
 
 const PKG_ROOT = path.join(__dirname, '..');
@@ -127,49 +138,6 @@ const RUNTIME_SUPPORT_NOTE = c(
   'Installer requires Node.js >=20.0.0. Use a current LTS for new installs.'
 );
 
-function normalizeSurfaceProfile(profile) {
-  const value = String(profile || DEFAULT_SURFACE_PROFILE).trim().toLowerCase();
-  if (!Object.prototype.hasOwnProperty.call(SURFACE_PROFILES, value)) {
-    throw new Error(`Unknown profile "${profile}". Expected one of: ${Object.keys(SURFACE_PROFILES).join(', ')}`);
-  }
-  return value;
-}
-
-function resolveProfileCommandKeys(profile, constraints = loadConstraintsForInstall()) {
-  const resolvedProfile = normalizeSurfaceProfile(profile);
-  const commands = constraints.commands || {};
-  const out = new Set();
-  const visiting = new Set();
-
-  function addProfile(name) {
-    const key = normalizeSurfaceProfile(name);
-    if (visiting.has(key)) {
-      throw new Error(`Profile cycle detected at "${key}"`);
-    }
-    visiting.add(key);
-    const spec = SURFACE_PROFILES[key];
-    if (spec.all) {
-      for (const commandKey of Object.keys(commands)) out.add(commandKey);
-      visiting.delete(key);
-      return;
-    }
-    for (const parent of spec.includeProfiles || []) addProfile(parent);
-    for (const commandKey of spec.commands || []) {
-      if (Object.prototype.hasOwnProperty.call(commands, commandKey)) out.add(commandKey);
-    }
-    const categorySet = new Set(spec.categories || []);
-    if (categorySet.size > 0) {
-      for (const [commandKey, command] of Object.entries(commands)) {
-        if (categorySet.has(command.category)) out.add(commandKey);
-      }
-    }
-    visiting.delete(key);
-  }
-
-  addProfile(resolvedProfile);
-  return out;
-}
-
 function loadConstraintsForInstall(constraintsPath = path.join(PKG_ROOT, 'data', 'CONSTRAINTS.json')) {
   return JSON.parse(fs.readFileSync(constraintsPath, 'utf8'));
 }
@@ -198,7 +166,7 @@ function writeProfileCommandFiles(commandsRoot, commandsDir, commandEntries, tra
     const sourcePath = path.join(commandsRoot, entry.relativePath);
     const sourceContent = fs.readFileSync(sourcePath, 'utf8');
     const targetPath = path.join(commandsDir, entry.relativePath);
-    const sourceWithContract = commandContracts.ensureNextCommandsContract(sourceContent);
+    const sourceWithContract = commandContracts.prepareInstalledCommand(sourceContent);
     const installedContent = transform ? transform(entry, sourceWithContract) : sourceWithContract;
     atomicWriteFileSync(targetPath, installedContent);
     count++;
@@ -378,15 +346,6 @@ function readFrontmatterValue(content, key) {
   return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : '';
 }
 
-function commandRefToCodexSkillName(commandRef) {
-  if (commandRef === '/scr:sacred-verse-numbering') {
-    return 'scr-tradition-verse-numbering';
-  }
-  return commandRef
-    .replace(/^\/scr:/, 'scr-')
-    .replace(/:/g, '-');
-}
-
 function commandRefToConstraintKey(commandRef) {
   return commandRef.replace(/^\/scr:/, '');
 }
@@ -471,6 +430,7 @@ function collectAgentEntries(agentsRoot = path.join(PKG_ROOT, 'agents')) {
       description,
       relativePath,
       metadataFileName: `${name}.toml`,
+      canWrite: /(?:^|,)\s*Write\s*(?:,|$)/.test(frontmatter.tools || ''),
       content,
       body: stripMarkdownFrontmatter(content),
     });
@@ -487,7 +447,7 @@ function generateCodexAgentMetadata(entry) {
   return [
     `name = ${tomlString(entry.name)}`,
     `description = ${tomlString(entry.description)}`,
-    'sandbox_mode = "workspace-write"',
+    `sandbox_mode = "${entry.canWrite ? 'workspace-write' : 'read-only'}"`,
     `developer_instructions = ${tomlString(entry.body)}`,
     '',
   ].join('\n');
@@ -584,7 +544,7 @@ Installed command file: ${commandPath}
 </context>
 
 <process>
-1. Read \`${commandPath}\`.
+1. Resolve \`${commandPath}\` from the directory containing this installed \`SKILL.md\`, then read that file. Use the skill directory even when the current working directory differs.
 2. Execute that command file exactly as written.
 3. Treat text after \`${invocation}\` as the command arguments.
 4. When suggesting other Scriveno commands to Codex users, translate \`/scr:...\` references to the \`$scr-...\` surface.
@@ -867,7 +827,6 @@ function writeInstalledCommandManifest(commandsDir, runtimeKey, fileNames) {
     version: VERSION,
     runtime: runtimeKey,
     files: fileNames,
-    generated_at: new Date().toISOString(),
   };
   atomicWriteFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 }
@@ -899,6 +858,7 @@ Options:
   --runtime <key>     Repeatable single-runtime selector
   --detected          Install to every detected runtime
   --profile <name>    Command profile: ${Object.keys(SURFACE_PROFILES).join(', ')}
+                      Fresh installs default to core. Updates keep the existing profile.
   --dry-run           Show planned writes without changing files
   --json              Print machine-readable output for supported commands
   --global            Install for all projects (default)
@@ -913,6 +873,8 @@ Status options:
   first-run           Print the guided first-run path and proof checklist
   status              Inspect a project and recommend the next command
   --project <path>    Project root to inspect (default: current directory)
+  --isolated-reviewers=true|false  Report verified Council isolation for status only
+  --runtime <key>     Check recommendations against one installed runtime
   --trigger <name>    Status trigger label (default: scriveno status)
   --apply-safe        Run read-only checks and report write-gated helpers
   --json              Print machine-readable status JSON
@@ -921,7 +883,10 @@ Audit commands:
   provenance-check    Audit local files or directories without modifying inputs
   provenance-clean    Plan or apply verified provenance cleaning to isolated copies
   sync --check        Check shared sync, runtime, and agent surfaces
-  smoke               Smoke-test installed runtime surfaces
+  sync --repair       Preview repair with --runtime <key> and --project [path] or --global
+  sync --repair --apply [--profile <key>]
+                      Apply a scoped repair after reviewing the preview
+  smoke               Verify installed identities, optionally with --runtime <key> and an explicit scope
   agents              Inspect installed agent prompts and metadata
   routes              Audit route graph and automation lanes
   surface             Inspect or change the installed command profile
@@ -1082,6 +1047,12 @@ function parseArgs(argv) {
         i++;
       } else if (arg.startsWith('--project=')) {
         options.statusProjectRoot = arg.slice('--project='.length);
+      } else if (arg === '--runtime' || arg.startsWith('--runtime=')) {
+        const value = arg === '--runtime' ? argv[++i] : arg.slice('--runtime='.length);
+        if (!Object.hasOwn(RUNTIMES, value)) throw new Error('Choose a single supported runtime for status.');
+        options.runtimeKeys = [value];
+      } else if (options.command === 'status' && arg.startsWith('--isolated-reviewers')) {
+        options.capabilities = autoInvokeEngine.reviewerCapability(arg, options.capabilities);
       } else if (arg === '--trigger') {
         const value = argv[i + 1];
         if (!value) throw new Error('--trigger requires a value');
@@ -1098,6 +1069,17 @@ function parseArgs(argv) {
     return options;
   }
 
+  function addRuntimeList(value) {
+    for (const key of String(value).split(',').map((item) => item.trim()).filter(Boolean)) {
+      if (!Object.prototype.hasOwnProperty.call(RUNTIMES, key)) {
+        throw new Error(`Unknown runtime "${key}". Expected one of: ${Object.keys(RUNTIMES).join(', ')}`);
+      }
+      if (!options.runtimeKeys.includes(key)) {
+        options.runtimeKeys.push(key);
+      }
+    }
+  }
+
   if (['sync', 'smoke', 'agents', 'routes'].includes(argv[0])) {
     options.command = argv[0];
     for (let i = 1; i < argv.length; i++) {
@@ -1110,13 +1092,32 @@ function parseArgs(argv) {
         options.auditJson = true;
       } else if (arg === '--check' && argv[0] === 'sync') {
         options.syncCheck = true;
-      } else if (arg === '--project') {
-        const value = argv[i + 1];
-        if (!value) throw new Error('--project requires a value');
-        options.statusProjectRoot = value;
-        i++;
-      } else if (arg.startsWith('--project=')) {
-        options.statusProjectRoot = arg.slice('--project='.length);
+      } else if (argv[0] === 'sync' && arg === '--repair') {
+        options.syncRepair = true;
+      } else if (argv[0] === 'sync' && arg === '--apply') {
+        options.syncRepair = true;
+        options.syncRepairApply = true;
+      } else if (argv[0] === 'sync' && arg === '--profile') {
+        const value = argv[++i];
+        if (!value || value.startsWith('-')) throw new Error('--profile requires a value');
+        options.installProfile = normalizeSurfaceProfile(value);
+        options.installProfileExplicit = true;
+      } else if (argv[0] !== 'routes' && arg === '--runtime') {
+        const value = argv[++i];
+        if (!value || value.startsWith('-')) throw new Error('--runtime requires a value');
+        addRuntimeList(value);
+      } else if (argv[0] !== 'routes' && arg.startsWith('--runtime=')) {
+        addRuntimeList(arg.slice('--runtime='.length));
+      } else if (argv[0] !== 'routes' && (arg === '--global' || arg === '--project' || arg.startsWith('--project='))) {
+        const global = arg === '--global';
+        if (options.isGlobal !== null && options.isGlobal !== global) throw new Error('Select only one audit scope');
+        options.isGlobal = global;
+        if (arg.startsWith('--project=')) {
+          options.statusProjectRoot = arg.slice('--project='.length);
+          if (!options.statusProjectRoot) throw new Error('--project requires a value after =');
+        } else if (!global && argv[i + 1] && !argv[i + 1].startsWith('-')) {
+          options.statusProjectRoot = argv[++i];
+        }
       } else if (arg.startsWith('-')) {
         throw new Error(`Unknown ${argv[0]} argument "${arg}"`);
       } else if (argv[0] === 'sync') {
@@ -1125,18 +1126,9 @@ function parseArgs(argv) {
         throw new Error(`Unknown ${argv[0]} argument "${arg}"`);
       }
     }
+    if (options.syncCheck && options.syncRepair) throw new Error('--check cannot be combined with repair');
+    if (options.installProfileExplicit && !options.syncRepair) throw new Error('--profile requires --repair');
     return options;
-  }
-
-  function addRuntimeList(value) {
-    for (const key of String(value).split(',').map((item) => item.trim()).filter(Boolean)) {
-      if (!Object.prototype.hasOwnProperty.call(RUNTIMES, key)) {
-        throw new Error(`Unknown runtime "${key}". Expected one of: ${Object.keys(RUNTIMES).join(', ')}`);
-      }
-      if (!options.runtimeKeys.includes(key)) {
-        options.runtimeKeys.push(key);
-      }
-    }
   }
 
   if (argv[0] === 'surface') {
@@ -1260,19 +1252,19 @@ function parseArgs(argv) {
   return options;
 }
 
-function runStatus({ projectRoot, trigger, json, applySafe }) {
-  const analysis = autoInvokeEngine.analyzeProject(projectRoot);
+function runStatus({ projectRoot, trigger, json, applySafe, runtimeKeys, capabilities }) {
+  const analysis = autoInvokeEngine.analyzeInstalledProject(projectRoot, trigger, { runtimeKeys, capabilities });
   const safeApply = applySafe
     ? autoInvokeEngine.collectSafeApplyActions(projectRoot, { analysis, trigger })
     : null;
   if (json) {
     console.log(JSON.stringify(safeApply ? { analysis, safeApply } : analysis, null, 2));
   } else {
-    console.log(autoInvokeEngine.formatReport(analysis, { trigger }));
     if (safeApply) {
-      console.log('');
       console.log(autoInvokeEngine.formatSafeApplyReport(safeApply));
+      console.log('');
     }
+    console.log(autoInvokeEngine.formatReport(analysis, { trigger }));
   }
   return safeApply ? { analysis, safeApply } : analysis;
 }
@@ -1346,6 +1338,7 @@ function buildFirstRunGuide({ projectRoot }) {
     checks: {
       smokeOk: smoke.ok,
       commandCount: routes.commandCount,
+      installedCommandCount: smoke.runtimes.find(row => row.runtime === activeRuntime)?.commands ?? null,
       expectedAgents: smoke.expectedAgents,
     },
   };
@@ -1383,7 +1376,8 @@ function formatFirstRunGuide(guide) {
     '',
     'Checks:',
     `- runtime smoke: ${guide.checks.smokeOk ? 'ok' : 'needs install refresh'}`,
-    `- command count: ${guide.checks.commandCount}`,
+    `- installed command count: ${guide.checks.installedCommandCount ?? 'unverified'}`,
+    `- catalog command count: ${guide.checks.commandCount}`,
     `- expected agents: ${guide.checks.expectedAgents.join(', ')}`,
     '',
     'Next commands:',
@@ -1403,11 +1397,12 @@ function runFirstRun({ projectRoot, json }) {
   return guide;
 }
 
-function runSyncCheck({ projectRoot, json }) {
-  const analysis = autoInvokeEngine.analyzeProject(projectRoot);
+function runSyncCheck({ projectRoot, json, ...options }) {
+  const auditOptions = { projectRoot, ...options };
+  const analysis = autoInvokeEngine.analyzeInstalledProject(projectRoot, 'scriveno sync --check', auditOptions);
   const safeApply = autoInvokeEngine.collectSafeApplyActions(projectRoot, { analysis, trigger: 'scriveno sync --check' });
-  const agents = autoInvokeEngine.inspectAgentAvailability({ projectRoot });
-  const smoke = autoInvokeEngine.inspectRuntimeSmoke({ projectRoot });
+  const agents = autoInvokeEngine.inspectAgentAvailability(auditOptions);
+  const smoke = autoInvokeEngine.inspectRuntimeSmoke(auditOptions);
   const result = { analysis, safeApply, agents, smoke };
   if (json) {
     console.log(JSON.stringify(result, null, 2));
@@ -1425,8 +1420,8 @@ function runSyncCheck({ projectRoot, json }) {
   return result;
 }
 
-function runRuntimeSmoke({ projectRoot, json }) {
-  const result = autoInvokeEngine.inspectRuntimeSmoke({ projectRoot });
+function runRuntimeSmoke({ json, ...options }) {
+  const result = autoInvokeEngine.inspectRuntimeSmoke(options);
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
@@ -1435,8 +1430,8 @@ function runRuntimeSmoke({ projectRoot, json }) {
   return result;
 }
 
-function runAgentAvailability({ projectRoot, json }) {
-  const result = autoInvokeEngine.inspectAgentAvailability({ projectRoot });
+function runAgentAvailability({ json, ...options }) {
+  const result = autoInvokeEngine.inspectAgentAvailability(options);
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
@@ -1781,7 +1776,7 @@ function resolveInstallRequest(parsed, detectedRuntimeKeys, { isTTY }) {
       developerMode: parsed.developerMode ?? false,
       silent: parsed.silent,
       installMode: 'non-interactive',
-      profile: parsed.installProfile,
+      profile: parsed.installProfileExplicit ? parsed.installProfile : undefined,
       profileExplicit: parsed.installProfileExplicit,
       dryRun: parsed.installDryRun,
       json: parsed.installJson,
@@ -1793,7 +1788,7 @@ function resolveInstallRequest(parsed, detectedRuntimeKeys, { isTTY }) {
     isGlobal: parsed.isGlobal,
     developerMode: parsed.developerMode,
     hasModifierOverrides,
-    profile: parsed.installProfile,
+    profile: parsed.installProfileExplicit ? parsed.installProfile : undefined,
     profileExplicit: parsed.installProfileExplicit,
     dryRun: parsed.installDryRun,
     json: parsed.installJson,
@@ -1896,9 +1891,6 @@ function copyDirWithPreservation(src, dest, options = {}) {
     const destHash = sha256File(destPath);
     const srcHash = crypto.createHash('sha256').update(srcBuf).digest('hex');
     if (srcHash === destHash) {
-      // Identical content -- rewrite atomically so an interrupted run still
-      // leaves a complete file (no partial-write window).
-      atomicWriteFileSync(destPath, srcBuf);
       result.replaced++;
     } else {
       const backupPath = `${destPath}.backup.${timestamp}`;
@@ -1921,14 +1913,14 @@ function readJsonIfExists(filePath) {
 
 // I-01: tag ownership on schema entries and derive INSTALLER_OWNED_FIELDS from
 // the schema so a future contributor cannot forget to classify a new field.
-// `developer_mode` is the only user-owned field today; everything else is
-// installer-owned (matches prior INSTALLER_OWNED_FIELDS list exactly).
+// Presentation preferences are user-owned and survive reinstalling a runtime.
 const SETTINGS_SCHEMA = [
   { name: 'version', type: 'string', required: true, owned_by: 'installer' },
   { name: 'runtime', type: 'string', required: true, allow_empty: true, owned_by: 'installer' },
   { name: 'runtimes', type: 'array-of-string', required: true, owned_by: 'installer' },
   { name: 'scope', type: 'string', required: true, enum: ['global', 'project'], owned_by: 'installer' },
   { name: 'developer_mode', type: 'boolean', required: true, owned_by: 'user' },
+  { name: 'presentation', type: 'string', required: false, enum: ['writer', 'editor', 'developer'], owned_by: 'user', advisory: true },
   { name: 'data_dir', type: 'string', required: true, owned_by: 'installer' },
   { name: 'install_mode', type: 'string', required: true, enum: ['interactive', 'non-interactive'], owned_by: 'installer' },
   { name: 'profile', type: 'string', required: false, enum: Object.keys(SURFACE_PROFILES), owned_by: 'installer' },
@@ -2000,6 +1992,11 @@ function validateSettings(settings) {
     }
     const value = settings[field.name];
     const actual = describeActualType(value);
+
+    if (field.advisory && !field.enum.includes(value)) {
+      errors.push(`${field.name}: expected ${field.enum.join(', ')}. Using legacy mode preference (warning)`);
+      continue;
+    }
 
     if (field.type === 'string') {
       if (typeof value !== 'string') {
@@ -2088,7 +2085,6 @@ function cleanCodexSkillDirs(skillsDir, currentSkillNames) {
   }
 
   let removed = 0;
-  removePathIfExists(path.join(skillsDir, 'scriveno'));
   removePathIfExists(manifestPath);
 
   for (const skillName of knownScrivenoSkillNames) {
@@ -2114,7 +2110,6 @@ function writeCodexSkillManifest(skillsDir, skillNames) {
     installer: 'scriveno',
     version: VERSION,
     skills: skillNames,
-    generated_at: new Date().toISOString(),
   };
   atomicWriteFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 }
@@ -2172,7 +2167,6 @@ function writeCodexAgentManifest(agentsDir, fileNames) {
     installer: 'scriveno',
     version: VERSION,
     files: fileNames,
-    generated_at: new Date().toISOString(),
   };
   atomicWriteFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 }
@@ -2192,6 +2186,8 @@ async function main() {
     runStatus({
       projectRoot: parsed.statusProjectRoot,
       trigger: parsed.statusTrigger,
+      capabilities: parsed.capabilities,
+      runtimeKeys: parsed.runtimeKeys,
       json: parsed.statusJson,
       applySafe: parsed.statusApplySafe,
     });
@@ -2206,21 +2202,33 @@ async function main() {
     return;
   }
 
+  const auditOptions = {
+    projectRoot: parsed.statusProjectRoot,
+    runtimeKeys: parsed.runtimeKeys,
+    scope: parsed.isGlobal === null ? undefined : parsed.isGlobal ? 'global' : 'project',
+    json: parsed.auditJson,
+  };
   if (parsed.command === 'sync') {
-    runSyncCheck({
-      projectRoot: parsed.statusProjectRoot,
-      json: parsed.auditJson,
-    });
+    if (parsed.syncRepair) {
+      const result = runRuntimeRepair({
+        ...auditOptions,
+        apply: parsed.syncRepairApply,
+        profile: parsed.installProfileExplicit ? parsed.installProfile : undefined,
+      });
+      if (result.blocked.length || (result.smoke && !result.smoke.ok)) process.exitCode = 1;
+    } else {
+      runSyncCheck(auditOptions);
+    }
     return;
   }
 
   if (parsed.command === 'smoke') {
-    runRuntimeSmoke({ projectRoot: parsed.statusProjectRoot, json: parsed.auditJson });
+    if (!runRuntimeSmoke(auditOptions).ok) process.exitCode = 1;
     return;
   }
 
   if (parsed.command === 'agents') {
-    runAgentAvailability({ projectRoot: parsed.statusProjectRoot, json: parsed.auditJson });
+    runAgentAvailability(auditOptions);
     return;
   }
 
@@ -2312,29 +2320,13 @@ async function main() {
     developerMode = (modeChoice || '1').trim() === '2';
   }
 
-  let profile = installRequest.profile;
+  const profile = installRequest.profile;
   if (installRequest.profileExplicit) {
     console.log('\n' + c('bold', 'Command profile:'));
     console.log(`  ${c('green', 'OK')} Preset via CLI flag: ${profile}`);
   } else {
-    const profiles = listSurfaceProfiles();
-    const defaultProfileIndex = profiles.findIndex((entry) => entry.profile === DEFAULT_SURFACE_PROFILE);
-    const defaultChoice = defaultProfileIndex >= 0 ? defaultProfileIndex + 1 : profiles.length;
-    console.log('\n' + c('bold', 'Command profile:'));
-    for (const [index, entry] of profiles.entries()) {
-      const note = entry.profile === 'writing' ? ' (good for active drafting)' : '';
-      console.log(`  ${c('cyan', `${index + 1}.`)} ${entry.profile} -- ${entry.commandCount} commands, ${entry.description}${note}`);
-    }
-    console.log(c('dim', '  You can change this later with /scr:surface without deleting project data.'));
-    const profileChoice = await ask(rl, `\n${c('dim', `Choice [${defaultChoice}]: `)}`);
-    const parsedProfileChoice = Number.parseInt((profileChoice || String(defaultChoice)).trim(), 10);
-    const validProfileChoice = Number.isInteger(parsedProfileChoice)
-      && parsedProfileChoice >= 1
-      && parsedProfileChoice <= profiles.length;
-    if ((profileChoice || '').trim() && !validProfileChoice) {
-      console.log(c('yellow', `Invalid choice "${profileChoice.trim()}". Defaulting to ${defaultChoice} (${DEFAULT_SURFACE_PROFILE}).`));
-    }
-    profile = profiles[validProfileChoice ? parsedProfileChoice - 1 : defaultChoice - 1].profile;
+    console.log(c('dim', '\nFresh installs start with core commands. Updates retain their profile.'));
+    console.log(c('dim', 'Use scriveno surface list to see profiles or pass --profile when installing.'));
   }
   rl.close();
 
@@ -2381,7 +2373,7 @@ function installClaudeCommandRuntime(runtime, isGlobal, log, profile = DEFAULT_S
     const sourceContent = fs.readFileSync(sourcePath, 'utf8');
     const fileName = commandEntryToFlatCommandFileName(entry);
     const targetPath = path.join(commandsDir, fileName);
-    const sourceWithContract = commandContracts.ensureNextCommandsContract(sourceContent);
+    const sourceWithContract = commandContracts.prepareInstalledCommand(sourceContent);
     const installedContent = generateClaudeCommandContent(entry, sourceWithContract);
     atomicWriteFileSync(targetPath, installedContent);
   }
@@ -2462,7 +2454,7 @@ function installCodexRuntime(runtime, isGlobal, log, profile = DEFAULT_SURFACE_P
   for (const entry of commandEntries) {
     const skillDir = path.join(skillsDir, entry.skillName);
     fs.mkdirSync(skillDir, { recursive: true });
-    const commandPath = path.join(commandsDir, entry.relativePath);
+    const commandPath = path.relative(skillDir, path.join(commandsDir, entry.relativePath)).split(path.sep).join('/');
     atomicWriteFileSync(path.join(skillDir, 'SKILL.md'), generateCodexSkill(entry, commandPath));
   }
   writeCodexSkillManifest(skillsDir, skillNames);
@@ -2473,12 +2465,12 @@ function installCodexRuntime(runtime, isGlobal, log, profile = DEFAULT_SURFACE_P
   log(`  ${c('green', 'OK')} ${runtime.label}: ${agentInstall.agentCount} agent prompts + ${agentInstall.metadataCount} metadata files -> ${c('dim', agentsDir)}${agentInstall.removed ? c('dim', ` (cleaned ${agentInstall.removed} stale files)`) : ''}`);
 }
 
-function installGuidedRuntime(runtime, isGlobal, dataDir, log, profile = DEFAULT_SURFACE_PROFILE) {
+function installGuidedRuntime(runtime, isGlobal, dataDir, log, profile = DEFAULT_SURFACE_PROFILE, target = {}) {
   const guideDir = isGlobal ? runtime.guide_dir_global : path.resolve(runtime.guide_dir_project);
-  const currentProjectDir = path.resolve('.');
+  const currentProjectDir = target.projectRoot || path.resolve('.');
   const setupGuide = generatePerplexitySetupGuide({
     isGlobal,
-    guideDir,
+    guideDir: target.guide || guideDir,
     dataDir,
     currentProjectDir,
   });
@@ -2498,7 +2490,8 @@ function installGuidedRuntime(runtime, isGlobal, dataDir, log, profile = DEFAULT
   log(`  ${c('green', 'OK')} ${runtime.label}: connector recipe -> ${c('dim', path.join(guideDir, 'connector-command.txt'))}`);
 }
 
-function writeSharedAssets(dataDir, runtimeKeys, isGlobal, developerMode, installMode, log, profile = DEFAULT_SURFACE_PROFILE) {
+function writeSharedAssets(dataDir, runtimeKeys, isGlobal, developerMode, installMode, log, profile = DEFAULT_SURFACE_PROFILE,
+  settingsDataDir = dataDir) {
   fs.mkdirSync(path.join(dataDir, 'templates'), { recursive: true });
   fs.mkdirSync(path.join(dataDir, 'data'), { recursive: true });
   fs.mkdirSync(path.join(dataDir, 'lib'), { recursive: true });
@@ -2545,13 +2538,22 @@ function writeSharedAssets(dataDir, runtimeKeys, isGlobal, developerMode, instal
     runtimes: runtimeKeys,
     scope: isGlobal ? 'global' : 'project',
     developer_mode: developerMode,
-    data_dir: dataDir,
+    data_dir: settingsDataDir,
     install_mode: installMode,
     profile: normalizeSurfaceProfile(profile),
     installed_at: new Date().toISOString(),
   };
   const mergedSettings = mergeSettings(existingSettings, incomingSettings);
-  atomicWriteFileSync(settingsPath, JSON.stringify(mergedSettings, null, 2));
+  const installFieldsUnchanged = existingSettings?.installed_at && INSTALLER_OWNED_FIELDS
+    .filter((key) => key !== 'installed_at')
+    .every((key) => JSON.stringify(mergedSettings[key]) === JSON.stringify(existingSettings[key]));
+  const sharedFilesUnchanged = [templateResult, dataResult, libResult, docsResult]
+    .every(({ fresh, backedUp }) => !fresh && !backedUp);
+  if (installFieldsUnchanged && sharedFilesUnchanged) mergedSettings.installed_at = existingSettings.installed_at;
+  const settingsContent = JSON.stringify(mergedSettings, null, 2);
+  if (!fs.existsSync(settingsPath) || fs.readFileSync(settingsPath, 'utf8') !== settingsContent) {
+    atomicWriteFileSync(settingsPath, settingsContent);
+  }
   log(`  ${c('green', 'OK')} settings.json -> ${c('dim', settingsPath)}`);
 }
 
@@ -2559,13 +2561,13 @@ function printNextSteps(runtimeKeys) {
   console.log('\n' + c('bold', 'Next steps:'));
   let step = 1;
   if (runtimeKeys.includes('codex')) {
-    console.log(`  ${c('cyan', `${step}.`)} In Codex, run ${c('bold', '$scr-help')} to see available commands`);
+    console.log(`  ${c('cyan', `${step}.`)} In Codex, use ${c('bold', '$scriveno')} to describe what you want to do`);
     step++;
     console.log(`  ${c('cyan', `${step}.`)} Start with ${c('bold', '$scr-new-work')} or ${c('bold', '$scr-demo')}`);
     step++;
   }
   if (runtimeKeys.includes('claude-code')) {
-    console.log(`  ${c('cyan', `${step}.`)} In Claude Code, run ${c('bold', '/scr-help')}`);
+    console.log(`  ${c('cyan', `${step}.`)} In Claude Code, use ${c('bold', '/scriveno')} to describe what you want to do`);
     step++;
   }
   if (runtimeKeys.some((key) => key !== 'codex' && key !== 'claude-code' && RUNTIMES[key].type !== 'guided-mcp')) {
@@ -2617,7 +2619,10 @@ function runtimeInstallTargets(runtimeKey, runtime, isGlobal) {
   };
 }
 
-function buildInstallDryRun({ runtimeKeys, isGlobal, developerMode, installMode, profile = DEFAULT_SURFACE_PROFILE }) {
+function buildInstallDryRun({
+  runtimeKeys, isGlobal, developerMode, installMode, profile = DEFAULT_FRESH_INSTALL_PROFILE,
+  profiles = Object.fromEntries(runtimeKeys.map((key) => [key, profile])),
+}) {
   const resolvedProfile = normalizeSurfaceProfile(profile);
   const dataDir = isGlobal ? path.join(os.homedir(), '.scriveno') : path.resolve('.scriveno');
   const commandEntries = collectInstallCommandEntries(resolvedProfile);
@@ -2633,6 +2638,7 @@ function buildInstallDryRun({ runtimeKeys, isGlobal, developerMode, installMode,
   return {
     version: VERSION,
     profile: resolvedProfile,
+    profiles,
     profileLabel: profileSummary.label,
     profileDescription: profileSummary.description,
     registeredCommands: profileSummary.commandCount,
@@ -2668,7 +2674,7 @@ function formatInstallDryRunReport(plan) {
     'Runtime targets:',
   ];
   for (const target of plan.targets) {
-    lines.push(`- ${target.label} (${target.runtime})`);
+    lines.push(`- ${target.label} (${target.runtime}, ${plan.profiles[target.runtime]} profile)`);
     if (target.commandsDir) lines.push(`  commands: ${target.commandsDir}`);
     if (target.skillsDir) lines.push(`  skills: ${target.skillsDir}`);
     if (target.agentsDir) lines.push(`  agents: ${target.agentsDir}`);
@@ -2679,14 +2685,269 @@ function formatInstallDryRunReport(plan) {
   return lines.join('\n');
 }
 
-function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode, profile = DEFAULT_SURFACE_PROFILE, dryRun = false, json = false }) {
-  const resolvedProfile = normalizeSurfaceProfile(profile);
-  const dataDir = isGlobal ? path.join(os.homedir(), '.scriveno') : path.resolve('.scriveno');
-  const log = (silent || json || dryRun) ? () => {} : (message) => console.log(message);
+function renderConversationAlias(entry, runtime) {
+  const codex = runtime === 'codex';
+  const alias = codex ? '$scriveno' : '/scriveno';
+  const router = codex ? '$scr-do' : '/scr-do';
+  const invocation = codex ? 'Forward the arguments following this skill mention.' : 'Forward the arguments from `$ARGUMENTS`.';
+  const commandFile = path.relative(path.dirname(entry.file), entry.target).split(path.sep).join('/');
+  return `---
+${codex ? 'name: "scriveno"\n' : ''}description: Describe what you want to do with Scriveno in ordinary language.
+${codex ? '' : 'argument-hint: "[what you want to do]"\n'}---
 
-  if (!runtimeKeys.length) {
-    throw new Error('No runtimes selected for installation');
+# Scriveno
+
+Execute Scriveno's \`/scr:do\` command by following the installed \`${router}\` instructions.
+
+Installed command file: ${commandFile}
+
+Resolve this path from the directory containing the installed \`${alias}\` entry. ${invocation}
+`;
+}
+
+function renderRuntimeInstall(paths, profile, projectRoot) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scriveno-runtime-stage-'));
+  try {
+    const key = paths.runtimeKey;
+    const stage = runtimeSurfacePaths(key, dir, paths.scope);
+    const runtime = { ...RUNTIMES[key] };
+    for (const role of ['commands', 'agents', 'skills', 'guide']) {
+      if (stage[role]) runtime[`${role}_dir_${paths.scope}`] = stage[role];
+    }
+    const isGlobal = paths.scope === 'global';
+    const discardLog = () => {};
+    if (key === 'codex') installCodexRuntime(runtime, isGlobal, discardLog, profile);
+    else if (runtime.command_layout === 'flat-prefixed') installClaudeCommandRuntime(runtime, isGlobal, discardLog, profile);
+    else if (runtime.type === 'skills') installManifestSkillRuntime(runtime, isGlobal, discardLog, profile);
+    else if (runtime.type === 'guided-mcp') {
+      installGuidedRuntime(runtime, isGlobal, path.join(paths.root, '.scriveno'), discardLog, profile, {
+        guide: paths.guide,
+        projectRoot,
+      });
+    } else installCommandRuntime(runtime, isGlobal, discardLog, profile);
+    const files = new Map();
+    const digests = {};
+    for (const entry of runtimeFileEntries(stage, resolveProfileCommandKeys(profile), AGENT_NAMES)) {
+      if (entry.kind === 'alias') atomicWriteFileSync(entry.file, renderConversationAlias(entry, key));
+      const record = scopedFile(dir, entry.file);
+      if (record.state !== 'present') throw new Error(`Installer did not render ${entry.key}`);
+      files.set(entry.key, record.content);
+      digests[entry.key] = record.digest;
+    }
+    for (const markerDir of paths.markerDirs) {
+      const relative = path.relative(paths.root, path.join(markerDir, PROFILE_MARKER)).split(path.sep).join('/');
+      files.set(relative, Buffer.from(`${profile}\n`));
+    }
+    const manifestKey = path.relative(paths.root, path.join(paths.manifestDir, RUNTIME_MANIFEST)).split(path.sep).join('/');
+    files.set(manifestKey, Buffer.from(JSON.stringify({
+      installer: 'scriveno', schema: 1, runtime: key, profile, files: digests,
+    }, null, 2)));
+    return files;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}) {
+  const desired = renderRuntimeInstall(paths, profile, projectRoot);
+  const { manifest } = autoInvokeEngine.readRuntimeManifest(paths);
+  const known = new Set(runtimeFileEntries(paths, resolveProfileCommandKeys('full'), AGENT_NAMES).map(({ key }) => key));
+  const markers = paths.markerDirs.map((dir) => scopedFile(paths.root, path.join(dir, PROFILE_MARKER), paths.scope));
+  const previousProfiles = new Set();
+  for (const marker of manifest ? [] : markers) {
+    if (marker.state !== 'present') continue;
+    try {
+      const value = marker.content.toString('utf8').trim();
+      if (value) previousProfiles.add(normalizeSurfaceProfile(value));
+    } catch {
+      // An invalid marker can be backed up after an explicit recovery profile is chosen.
+    }
+  }
+  const legacyOwned = new Set([...previousProfiles].flatMap((previous) =>
+    runtimeFileEntries(paths, resolveProfileCommandKeys(previous, undefined, { legacy: true }),
+      AGENT_NAMES.filter(name => !name.startsWith('editorial-') && name !== 'story-director'))
+      .filter(({ kind }) => kind !== 'alias').map(({ key }) => key)));
+  const candidates = new Set([...desired.keys(), ...legacyOwned,
+    ...Object.keys(manifest?.files || {}).filter((key) => known.has(key))]);
+  const operations = [];
+  const inventoryUpdates = [];
+  const blocked = [];
+  for (const key of candidates) {
+    const file = path.join(paths.root, key);
+    const current = scopedFile(paths.root, file, paths.scope);
+    const content = desired.get(key);
+    if (current.state === 'missing' && !content) continue;
+    if (current.state === 'present' && content?.equals(current.content)) continue;
+    if (!['present', 'missing'].includes(current.state)) {
+      blocked.push({ file, reason: current.state });
+      continue;
+    }
+    const controlFile = file === path.join(paths.manifestDir, RUNTIME_MANIFEST)
+      || paths.markerDirs.some((dir) => file === path.join(dir, PROFILE_MARKER));
+    const owned = Object.hasOwn(manifest?.files || {}, key) || legacyOwned.has(key) || controlFile;
+    if (current.state === 'present' && !owned) {
+      blocked.push({ file, reason: 'Existing file has no Scriveno ownership record.' });
+      continue;
+    }
+    const operation = !content ? 'remove' : current.state === 'missing' ? 'add' : 'replace';
+    const trackedDigest = manifest?.files[key];
+    const redundantBackup = current.state === 'present' && known.has(key) && trackedDigest === current.digest;
+    (controlFile ? inventoryUpdates : operations).push({
+      root: paths.root, scope: paths.scope, file, current, content, operation, redundantBackup,
+    });
+  }
+  if (repair) {
+    for (const key of [...autoInvokeEngine.REQUIRED_SHARED_FILES, ...autoInvokeEngine.MODEL_ADAPTATION_DOCS]) {
+      const file = path.join(paths.root, '.scriveno', key);
+      const current = scopedFile(paths.root, file, paths.scope);
+      if (current.state === 'missing') {
+        const content = fs.readFileSync(path.join(PKG_ROOT, key));
+        operations.unshift({ root: paths.root, scope: paths.scope, file, current, content, operation: 'add' });
+      } else if (current.state !== 'present') blocked.push({ file, reason: current.state });
+    }
+  }
+  // Preserve the previous ownership inventory until all file changes succeed.
+  return { operations: [...operations, ...inventoryUpdates], blocked };
+}
+
+function applyRuntimeInstall(operations) {
+  const backupToken = crypto.randomUUID();
+  const changes = [];
+  const redundantBackups = [];
+  for (const { root, scope, file, current, content, operation, redundantBackup } of operations) {
+    const recheck = () => {
+      const now = scopedFile(root, file, scope);
+      if (now.state !== current.state || now.path !== current.path || now.digest !== current.digest) {
+        throw new Error(`Runtime file changed before update. Review and retry: ${file}`);
+      }
+    };
+    recheck();
+    const destination = current.path;
+    const change = { file, operation };
+    if (current.state === 'present') {
+      const backup = `${destination}.backup.${backupToken}`;
+      const logicalBackup = `${file}.backup.${backupToken}`;
+      atomicWriteFileSync(backup, current.content, { noClobber: true, beforePublish: recheck });
+      change.backup = backup;
+      if (redundantBackup) redundantBackups.push({ root, scope, logicalBackup, digest: current.digest, change });
+    }
+    if (content) {
+      atomicWriteFileSync(destination, content, { noClobber: current.state === 'missing', beforePublish: recheck });
+    } else {
+      recheck();
+      fs.unlinkSync(destination);
+    }
+    changes.push(change);
+  }
+  return { changes, redundantBackups };
+}
+
+function disposeRedundantBackups(backups) {
+  for (const { root, scope, logicalBackup, digest, change } of backups) {
+    const current = scopedFile(root, logicalBackup, scope);
+    if (current.state !== 'present' || current.path !== change.backup || current.digest !== digest) continue;
+    try {
+      fs.unlinkSync(current.path);
+      delete change.backup;
+    } catch {
+      // A completed update can leave the rollback copy if cleanup fails.
+    }
+  }
+}
+
+function runRuntimeRepair({ projectRoot, runtimeKeys, scope, json, apply, profile }) {
+  if (!scope || runtimeKeys.length !== 1) {
+    throw new Error('Repair requires exactly one --runtime and an explicit --project or --global scope.');
+  }
+  const options = { projectRoot, runtimeKeys, scope };
+  const before = autoInvokeEngine.inspectRuntimeSmoke(options);
+  const selected = before.runtimes[0];
+  if (selected.profileNeedsSelection && !profile) {
+    throw new Error('Select the intended --profile explicitly to recover missing or conflicting profile records.');
+  }
+  const targetProfile = profile || selected.profile;
+  const plan = planRuntimeInstall(selected.paths, targetProfile, path.resolve(projectRoot), { repair: true });
+  const applied = apply && !plan.blocked.length ? applyRuntimeInstall(plan.operations) : null;
+  const changes = applied?.changes
+    || plan.operations.map(({ file, operation, current, redundantBackup }) => ({
+      file, operation, backup: current.state === 'present' && !redundantBackup,
+    }));
+  const result = {
+    runtime: selected.runtime, scope, profile: targetProfile, blocked: plan.blocked, changes,
+    writes: Boolean(apply && !plan.blocked.length && changes.length),
+  };
+  if (applied) {
+    result.smoke = autoInvokeEngine.inspectRuntimeSmoke(options);
+    if (result.smoke.ok) disposeRedundantBackups(applied.redundantBackups);
+  }
+  if (json) console.log(JSON.stringify(result, null, 2));
+  else {
+    console.log(`Runtime repair ${apply ? 'result' : 'preview'} for ${selected.runtime} (${scope}, ${targetProfile})`);
+    for (const { file, reason } of result.blocked) console.log(`Blocked: ${file} (${reason})`);
+    for (const { file, operation, backup } of changes) console.log(`${operation} ${file}${backup ? ' (backup)' : ''}`);
+    if (result.smoke) console.log(autoInvokeEngine.formatRuntimeSmokeReport(result.smoke));
+    else if (result.blocked.length) console.log('Move or resolve the blocked files and rerun the preview.');
+    else console.log('Review these paths, then repeat with --apply.');
+  }
+  return result;
+}
+
+function resolveInstallProfile(paths, settings) {
+  const profiles = new Set();
+  const invalidProfile = () => new Error(
+    `Conflicting or invalid profile records for ${paths.runtimeKey} in ${paths.scope} scope. Select an explicit --profile.`
+  );
+  function add(value) {
+    if (typeof value !== 'string' || !value.trim() || !Object.hasOwn(SURFACE_PROFILES, value.trim().toLowerCase())) {
+      throw invalidProfile();
+    }
+    profiles.add(normalizeSurfaceProfile(value));
+  }
+  const { manifest, state } = autoInvokeEngine.readRuntimeManifest(paths);
+  if (manifest) add(manifest.profile);
+  else if (state !== 'missing') throw invalidProfile();
+
+  for (const dir of paths.markerDirs) {
+    const marker = scopedFile(paths.root, path.join(dir, PROFILE_MARKER), paths.scope);
+    if (marker.state === 'present') add(marker.content.toString('utf8'));
+    else if (marker.state !== 'missing') throw invalidProfile();
+  }
+  if (profiles.size > 1) throw invalidProfile();
+  if (!profiles.size && (settings?.runtime === paths.runtimeKey
+    || (Array.isArray(settings?.runtimes) && settings.runtimes.includes(paths.runtimeKey)))) {
+    add(settings.profile ?? DEFAULT_SURFACE_PROFILE);
+  }
+  return [...profiles][0] || DEFAULT_FRESH_INSTALL_PROFILE;
+}
+
+function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode, profile, dryRun = false, json = false }) {
+  const log = (silent || json || dryRun) ? () => {} : (message) => console.log(message);
+  if (!runtimeKeys.length) throw new Error('No runtimes selected for installation');
+
+  const scope = isGlobal ? 'global' : 'project';
+  const projectRoot = path.resolve('.');
+  const root = isGlobal ? os.homedir() : projectRoot;
+  const dataDir = path.join(root, '.scriveno');
+  const settingsPath = path.join(dataDir, 'settings.json');
+  const settingsFile = scopedFile(root, settingsPath, scope);
+  if (!['missing', 'present'].includes(settingsFile.state)) {
+    throw new Error(`Unsafe Scriveno settings path: ${settingsPath}`);
+  }
+  let settings;
+  if (settingsFile.state === 'present') {
+    try {
+      settings = JSON.parse(settingsFile.content.toString('utf8'));
+    } catch {
+      // Settings validation and backup still run when the install writes shared assets.
+    }
+  }
+  const targets = runtimeKeys.map((runtimeKey) => {
+    const paths = runtimeSurfacePaths(runtimeKey, root, scope);
+    if (!paths) throw new Error(`Unknown runtime "${runtimeKey}"`);
+    return { paths, profile: profile === undefined ? resolveInstallProfile(paths, settings) : normalizeSurfaceProfile(profile) };
+  });
+  const resolvedProfile = targets[0].profile;
+  const profiles = Object.fromEntries(targets.map((target) => [target.paths.runtimeKey, target.profile]));
 
   if (dryRun) {
     const plan = buildInstallDryRun({
@@ -2695,42 +2956,46 @@ function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode,
       developerMode,
       installMode,
       profile: resolvedProfile,
+      profiles,
     });
     console.log(json ? JSON.stringify(plan, null, 2) : formatInstallDryRunReport(plan));
     return plan;
   }
 
-  let totalOrphansRemoved = 0;
-  for (const dir of collectTargetDirsForSweep(runtimeKeys, isGlobal, dataDir)) {
-    totalOrphansRemoved += cleanOrphanedTempFiles(dir);
+  const dataLocation = scopedDirectory(root, dataDir, scope);
+  if (!['missing', 'present'].includes(dataLocation.state)) {
+    throw new Error(`Unsafe shared asset directory: ${dataDir}`);
   }
-  if (totalOrphansRemoved > 0) {
-    log(c('dim', `  Cleaned ${totalOrphansRemoved} orphaned temp file(s) from prior interrupted install`));
+  const sharedPaths = ['templates', 'data', 'lib', 'docs'].flatMap((directory) => [
+    path.join(dataDir, directory),
+    ...listRelativeFiles(path.join(PKG_ROOT, directory)).map((rel) => path.dirname(path.join(dataDir, directory, rel))),
+  ]);
+  for (const dir of new Set(sharedPaths)) {
+    const probe = scopedDirectory(root, dir, scope);
+    if (!['missing', 'present'].includes(probe.state)) throw new Error(`Unsafe shared asset directory: ${dir}`);
   }
-
-  if (!silent && !json) {
-    console.log('\n' + c('bold', 'Installing...'));
+  const plans = targets.map(({ paths, profile: targetProfile }) => ({
+    runtimeKey: paths.runtimeKey,
+    profile: targetProfile,
+    ...planRuntimeInstall(paths, targetProfile, projectRoot),
+  }));
+  const blocked = plans.flatMap((plan) => plan.blocked);
+  if (blocked.length) {
+    throw new Error(blocked.map(({ file, reason }) => `${file}: ${reason}`).join('\n'));
   }
-
-  for (const runtimeKey of runtimeKeys) {
-    const runtime = RUNTIMES[runtimeKey];
-    if (!runtime) {
-      throw new Error(`Unknown runtime "${runtimeKey}"`);
-    }
-    if (runtimeKey === 'codex') {
-      installCodexRuntime(runtime, isGlobal, log, resolvedProfile);
-    } else if (runtime.command_layout === 'flat-prefixed') {
-      installClaudeCommandRuntime(runtime, isGlobal, log, resolvedProfile);
-    } else if (runtime.type === 'skills') {
-      installManifestSkillRuntime(runtime, isGlobal, log, resolvedProfile);
-    } else if (runtime.type === 'guided-mcp') {
-      installGuidedRuntime(runtime, isGlobal, dataDir, log, resolvedProfile);
-    } else {
-      installCommandRuntime(runtime, isGlobal, log, resolvedProfile);
-    }
+  const redundantBackups = [];
+  for (const { runtimeKey, profile: targetProfile, operations } of plans) {
+    const { changes, redundantBackups: planBackups } = applyRuntimeInstall(operations);
+    redundantBackups.push(...planBackups);
+    log(`  ${c('green', 'OK')} ${RUNTIMES[runtimeKey].label}: ${changes.length} changed runtime files (${targetProfile} profile)`);
   }
 
-  writeSharedAssets(dataDir, runtimeKeys, isGlobal, developerMode, installMode, log, resolvedProfile);
+  const checkedDataLocation = scopedDirectory(root, dataDir, scope);
+  if (checkedDataLocation.path !== dataLocation.path || !['missing', 'present'].includes(checkedDataLocation.state)) {
+    throw new Error(`Shared asset directory changed before update: ${dataDir}`);
+  }
+  writeSharedAssets(dataLocation.path, runtimeKeys, isGlobal, developerMode, installMode, log, resolvedProfile, dataDir);
+  disposeRedundantBackups(redundantBackups);
 
   const summary = {
     version: VERSION,
@@ -2738,6 +3003,7 @@ function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode,
     scope: isGlobal ? 'global' : 'project',
     mode: developerMode ? 'developer' : 'writer',
     profile: resolvedProfile,
+    profiles,
     dataDir,
   };
 
@@ -2747,7 +3013,8 @@ function runInstall({ runtimeKeys, isGlobal, developerMode, silent, installMode,
   }
 
   if (silent) {
-    console.log(`Installed Scriveno ${VERSION} to ${runtimeKeys.join(', ')} (${isGlobal ? 'global' : 'project'}, ${developerMode ? 'developer' : 'writer'} mode, ${resolvedProfile} profile).`);
+    const surfaces = runtimeKeys.map((key) => `${key} (${profiles[key]})`).join(', ');
+    console.log(`Installed Scriveno ${VERSION} to ${surfaces} in ${scope} scope (${developerMode ? 'developer' : 'writer'} mode).`);
     return summary;
   }
 

@@ -146,26 +146,15 @@ RECOMMENDATION
 
 The READS AS HUMAN and CAVEAT blocks are forcing functions, not decoration: naming what you correctly credited as human makes over-flagging visible, and the caveat keeps the score from being read as a verdict.
 
+## Approved exemplar comparison
+
+When the caller requests a comparison, cite a locator and short example from both the passage and the approved exemplar for cadence, register, diction and dialogue wherever applicable. Distinguish an evidence-backed deviation from a deliberate exception or a register or speaker change. Preserve deliberate fragments, dialect, punctuation, repetition and asymmetry. If an approved exemplar is missing, label that dimension unverified. Keep the diagnosis read-only.
+
 ## Scoring
 
 The score is a calibrated heuristic, not a formula and not a verdict. Start from a neutral ~70 (most ordinary prose is neither obviously machine nor obviously fingerprinted) and move from there: down for surviving clustered tells, uniform rhythm, and sharp internal-consistency seams; up for credited human markers and a consistent, earned internal profile. A flag the false-positive audit dropped must not lower the score at all; a false positive it reclassified as a human marker must move it up. Do not over-precisify; "78" and "81" carry the same message.
 
-Map the band to the existing tiers:
-
-- **90-100, Reads human:** Pass. Near-empty flag list, strong human markers, consistent profile. The restraint case lives here; bias here when scrutiny is low.
-- **75-89, Mixed signals (minor):** Warning. Some real tells or one inserted region in otherwise human prose. Flag for writer review, not urgent.
-- **60-74, Mixed signals (notable) / leaning AI:** Fail. Noticeable drift. Offer to re-draft problem sections.
-- **Below 60, Reads AI-generated:** Severe. Clustered dead-giveaways, uniform rhythm, or chat-artifact contamination. Do not proceed. Recommend re-drafting with an updated STYLE-GUIDE.md or running `/scr:voice-test` to recalibrate.
-
-### Normalized drift (for callers that need a 0-1 figure)
-
-Some callers -- `/scr:draft`, `/scr:autopilot`, and the `voice.drift_threshold` config knob -- need drift on a 0-1 scale rather than this 0-100 score. Convert with:
-
-```
-drift = (100 - score) / 100
-```
-
-So a score of 100 is 0.00 drift, 90 is 0.10, 70 is 0.30, 60 is 0.40. The default `drift_threshold` of 0.3 therefore means "pause or offer a re-draft when the voice score falls below 70" -- the FAIL band and worse. This is the single definition of drift; callers reference it rather than inventing their own scale.
+Apply the workflow table in installed `docs/voice-dna.md`, under "Voice decisions". The caller passes the Overall score to `lib/voice-profiles.js` (`assessment`) with the project configuration. Return the score and your evidence. Name a comparison unavailable when you lack a substantive guide or the scoped passage, and omit the score. Leave the rewrite to a separate writer-approved step.
 
 Before finalizing a low score, re-read the strongest human markers you found and ask whether the band is honestly supported. Scoring genuine careful human prose low because it is formal or clean is this check's worst failure.
 

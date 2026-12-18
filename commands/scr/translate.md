@@ -1,6 +1,6 @@
 ---
 description: Translate manuscript to target language with glossary and translation memory support.
-argument-hint: "<language> [--all] [--from <unit>] [--languages] [--add-language <lang>]"
+argument-hint: "<language> [--all] [--from <unit>] [--register <name>] [--languages] [--add-language <lang>]"
 ---
 
 # /scr:translate -- Manuscript Translation
@@ -12,7 +12,8 @@ Translate the manuscript into a target language, one atomic unit at a time, usin
 ```
 /scr:translate <language>           # Translate to a specific language (e.g., fr, ja, ar)
 /scr:translate --all                # Translate to all configured target languages
-/scr:translate --from <unit>        # Resume translation from a specific unit
+/scr:translate <language> --from <unit>        # Resume translation from a specific unit
+/scr:translate <language> --register <name>    # Use this approved target-language profile
 /scr:translate --languages          # List configured target languages
 /scr:translate --add-language <lang> # Add a target language to config
 ```
@@ -100,6 +101,11 @@ Then **stop**.
 
 ### STEP 4: PREPARE TRANSLATION ENVIRONMENT
 
+Resolve the active work and track. Before creating translation files, confirm the source STYLE-GUIDE.md is substantive. For each language and register, read only that work's approved profile with `node <installed-lib>/voice-profiles.js target <lang>/<register>`, starting from the resolved project root. Use the explicitly requested `--register` first. Otherwise use an explicit authorized work register when available, or the profile named `default`. If the writer requested a missing profile, stop and suggest `/scr:translation-glossary <lang> --voice <register>`. If no profile was requested and none resolves in this work, the existing translation path may use the source guide for provisional voice direction. Disclose the missing target guidance and leave target register review unverified. Do not borrow a profile across languages or works. If a guide file is unreadable, stop and surface the error.
+
+Before each affected unit, check for conflicting approved terms in the target glossary, approved target-language renderings in a linked series glossary, and exact matches in approved translation memory. Use the approved terms protocol in `/scr:translation-glossary`. Resolve conflicts with the writer before translating affected text. Pause if an approved voice profile proposes a different rendering from approved terminology. Do not infer approval from previous reuse.
+
+
 1. **Create directory structure** for the target language(s):
 
 ```
@@ -140,12 +146,12 @@ For each unit in OUTLINE.md (or from `--from` position):
 
 Resolve variable context surfaces through `docs/surface-resolution-protocol.md` before extracting adapted cast or themes excerpts.
 
-1. **Source text:** Read `.manuscript/drafts/body/{unit}-DRAFT.md` (or the appropriate draft path from OUTLINE.md)
-2. **STYLE-GUIDE.md:** Read `.manuscript/STYLE-GUIDE.md`
-3. **GLOSSARY-{lang}.md:** Read `.manuscript/translation/GLOSSARY-{lang}.md` (if it exists)
-4. **Translation memory excerpt:** From `translation-memory.json`, extract segments that match content in this unit (if TM exists). Look for source sentences that appear in this unit's text. Include the top 20 most relevant matches.
-5. **Adapted cast excerpt:** Read the adapted cast surface for canonical `CHARACTERS.md`, when applicable, and extract only the entries that appear in this unit's source text. Match names against the source text to determine relevance.
-6. **Previous translated unit tail:** Read the last 200 words of the previously translated unit from `.manuscript/translation/{lang}/drafts/` (if any prior unit exists)
+1. **Voice guidance first:** Read the approved target-language profile for the work, language and register when present, then the original `.manuscript/STYLE-GUIDE.md`. The target profile adapts style to this language; the source guide supplies authorial intent.
+2. **Source text:** Read `.manuscript/drafts/body/{unit}-DRAFT.md` or the matching atomic unit in OUTLINE.md.
+3. **Approved terms:** Provide the target glossary and relevant nonconflicting approved series terms.
+4. **Character voices:** Load the relevant adapted cast entries and explicitly scoped character profiles. Preserve speaker distinctions without turning dialogue into narration.
+5. **Relevant translation memory:** Use only matches for this language and register. Carry at most the top 20 matching entries, keeping approved renderings distinct from proposed wording.
+6. **Previous translated unit tail:** Read the last 200 words of the previous translated unit in this language and register, when available.
 7. **Target language config:** Language code, `name_handling`, `measurement_system` from config.json
 
 **5b. Sacred mode detection:**
@@ -169,7 +175,7 @@ If the work type group is not `sacred`, skip this step -- the translator operate
 
 **5c. Invoke translator agent:**
 
-Invoke the translator agent (`agents/translator.md`) with fresh context, providing all gathered files. For sacred works, include the `sacred_mode` object alongside the standard context. The agent translates the unit and writes to `.manuscript/translation/{lang}/drafts/{unit}-DRAFT.md`.
+Invoke the translator agent (`agents/translator.md`) with fresh context, providing all gathered files. For sacred works, include the `sacred_mode` object alongside the standard context. The agent returns a candidate and terminology notes. Check intent, evidence, quotations, approved names, numbers, units, qualifiers, negation and meaning against the original independently of style. Check target cadence, formality and speaker voice against the approved profile in a separate pass. If either pass cannot run, mark it unverified and surface that status. If substantive changes are unresolved, pause the affected unit. Before writing the candidate, recheck the source, guide, target profile and approved glossary snapshot. Write under `.manuscript/translation/{lang}/drafts/{unit}-DRAFT.md` only. Confirm a diff before overwriting an existing translation and recheck that exact file at apply time. Repeating a translation run must preserve existing work unless the writer explicitly confirms replacement. Record the target profile/register and exact input identity in the run report.
 
 **Fresh context per unit is mandatory.** Each translator invocation is independent -- this prevents translation drift, glossary inconsistency, and register collapse across a long manuscript.
 

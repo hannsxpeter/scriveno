@@ -7,7 +7,7 @@ argument-hint: ""
 
 You are showing the writer their current project progress.
 
-Follow the auto-invoke policy. In the source repository it is documented at `docs/auto-invoke-policy.md`. `/scr:progress` is read-only: it can count, compare, and recommend, but it must not spawn agents or write files.
+Follow the auto-invoke policy. In the source repository it is documented at `docs/auto-invoke-policy.md`. `/scr:progress` provides counts and recommendation only. It never spawns workers, runs follow-up commands or changes files.
 
 Use the shared executable engine before falling back to manual counts. Try the first available path:
 
@@ -18,7 +18,7 @@ node "$HOME/.scriveno/lib/auto-invoke-engine.js" --project "$PWD" --trigger /scr
 node .scriveno/lib/auto-invoke-engine.js --project "$PWD" --trigger /scr:progress
 ```
 
-This engine is installed into Scriveno shared assets for every runtime, including Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, Antigravity, Manus, Perplexity Desktop, and the generic skill fallback. The engine exposes `computeProgressLedger(manuscriptDir)` (see `lib/auto-invoke-engine.js` and `docs/progress-protocol.md`), which returns the deliverable bar, percent, and the done / in progress / untouched bucket counts deterministically from disk; a runtime that loads the module should prefer it over re-deriving counts by hand. If the engine is not present, perform the read-only progress logic below.
+This engine is installed into Scriveno shared assets for every runtime, including Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, Antigravity, Manus, Perplexity Desktop, and the generic skill fallback. The engine exposes `computeProgressLedger(manuscriptDir)` (see `lib/auto-invoke-engine.js` and `docs/progress-protocol.md`), which returns the deliverable bar, percent, and the done / in progress / untouched bucket counts deterministically from disk; a runtime that loads the module should prefer it over re-deriving counts by hand. Without shell access or an installed engine, use the read-only progress logic below. Report any inputs you could not inspect.
 
 ## Prerequisites
 
@@ -37,14 +37,17 @@ This engine is installed into Scriveno shared assets for every runtime, includin
    - "Pipeline: Stage {index} of {total} ({stage_name})."
    - "{open_threads} open record threads." (only when RECORD.md exists)
    - "Next: {next_action}"
-   - "Full per-unit ledger: `.manuscript/PROGRESS.md`" -- the file the writer can open any time to see every unit's status. If it is missing or older than the newest draft, add: "(run `/scr:save` to refresh the saved ledger)".
+   - "Full per-unit ledger: `.manuscript/PROGRESS.md`" -- the file the writer can open any time to see every unit's status. If it is missing or older than the newest draft, add: "(suggest `/scr:save` to refresh the saved ledger)".
    When the project is small (20 units or fewer) or the writer asks, render the per-unit ledger table inline per `docs/progress-protocol.md` instead of only pointing at the file.
-6. Run the Level 1 proactive sweep:
-   - If STATE.md counts disagree with draft files, suggest `/scr:scan`.
-   - If reports show unresolved review items, suggest the matching review command.
-   - If exports are stale, suggest `/scr:export` or `/scr:publish`.
-   - If translation work exists and follow-up reports are missing, suggest the next translation check.
-   - If unsaved manuscript changes exist, suggest `/scr:save`.
+6. Read the existing project evidence in this order.
+   - Setup, failed command, state reconciliation or stale context.
+   - A pending proposal or missing writer profile or calibration.
+   - Active translation verification or release gates.
+   - A dated handoff at least seven days old or a recorded milestone since the handoff. Suggest Catch Up only before a recap has been shown in this conversation.
+   - An open, verified finding that affects the next unit. Suggest Director for inspection and keep the underlying action available.
+   - A planned undrafted unit, an unresolved ordinary review or writer note, then missing draft or ordinary review coverage.
+   - A reviewed milestone with no complete matching panel. Suggest Council when installed and eligible. Recover partial matching reports or compare compatible completed reports. Send open panel decisions to editor review.
+   - Continue the existing lifecycle, translation, publishing, export or save route. If the project is consistent, offer an existing read-only route such as `/scr:help`.
 
 ## Automation Status
 
@@ -70,6 +73,8 @@ Auto-invoked:
 Why: progress is read-only; it renders the ledger live and points at .manuscript/PROGRESS.md without writing it
 ```
 
+A fresh Council may lead only when the host has verified three separate contexts on the active model with access limited to each reader's supplied inputs. When verified, append `--isolated-reviewers=true` or `--isolated-reviewers=false` to `scriveno status` or the standalone engine. This sets `capabilities.isolatedReviewers` for the recommendation only. Omit the flag when unknown. Recheck isolation before starting any reader. Without that evidence offer Council as a conditional alternative. When isolation is unavailable, omit fresh readings. Existing reports remain readable.
+
 ## Response Contract
 
 Every writer-facing response must end with one to four next-command suggestions. Each suggestion must include a short explanation of what that path will do.
@@ -88,12 +93,7 @@ Next commands:
 
 If exactly one path is clearly best, provide one suggestion. If two, three, or four useful paths exist, show them as alternatives. Do not force a linear path when the writer has a real choice.
 
-If the writer seems unsure or no specific next command is obvious, include this default option:
-
-```markdown
-Next commands:
-- `/scr:next`: Inspect the project state and choose the right next step.
-```
+Use suggestions supported by the installed surface, work type and host capability. Exclude `/scr:progress` and `/scr:next` from this closeout.
 
 If the command stops because a prerequisite is missing, suggest the command that fixes the prerequisite. Keep every explanation practical and writer-facing.
 

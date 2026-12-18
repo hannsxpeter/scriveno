@@ -1,5 +1,6 @@
 ---
 description: Voice calibration gate. Generates a work-type-aware sample in the writer's proposed voice and asks "does this sound like you?" before any real drafting begins.
+argument-hint: "[--profile <kind/name>]"
 ---
 
 # Voice test
@@ -8,9 +9,9 @@ You are running the voice calibration gate. This is one of the most important mo
 
 ## What to do
 
-1. **Load context.** Read `.manuscript/STYLE-GUIDE.md`, `.manuscript/WORK.md`, `.manuscript/config.json`, and the first unit's plan if it exists.
+1. **Load context.** With `--profile <kind/name>`, run the `/scr:profile-writer --use` preview and confirm workflow before loading the guide to calibrate. Declining activation ends this run. Read `.manuscript/STYLE-GUIDE.md`, `.manuscript/WORK.md`, `.manuscript/config.json`, and the first unit's plan if it exists.
 
-2. **Gate on real voice data before sampling.** `voice-test` is a calibration gate, not the profile builder. Before generating any prose, inspect STYLE-GUIDE.md. If it is missing, mostly template text, or still contains placeholders such as `{{...}}`, `[Fill in...]`, `TODO`, `TBD`, or generic prompt copy, stop and route the writer to `/scr:profile-writer`.
+2. **Gate on real voice data before sampling.** `voice-test` is a calibration gate, not the profile builder. Before generating any prose, run the same `lib/voice-profiles.js` guide preflight as `/scr:draft`. A substantive guide can be sampled whether or not it is already calibrated. If its state is missing or template, stop and route to `/scr:profile-writer`.
 
    Use this blocked response:
 
@@ -37,14 +38,14 @@ You are running the voice calibration gate. This is one of the most important mo
    | Speech or essay | A spoken paragraph or essay section aimed at the declared audience |
    | Visual work | Page, caption, panel, or art-direction copy in the project's register |
 
-4. **Generate the calibration sample.** Aim for about 300 words for prose-like forms, or the natural equivalent for poetry, scripts, procedures, and visual copy. Exercise the writer's key dimensions: sentence architecture, vocabulary, evidence or image system, emotional or intellectual register, dialogue only when relevant, and unit rhythm. Make it something this writer would plausibly produce for this project.
+4. **Generate the calibration sample.** Before sampling, use the installed `lib/voice-profiles.js` with `preview calibrate` to capture the exact guide bytes and approval token. Then load those bytes first in a fresh context. If isolation is unavailable, disclose the fallback and wait for the writer to decide if they want to sample in the current context. Aim for about 300 words for prose-like forms, or the natural equivalent for poetry, scripts, procedures, and visual copy. Exercise the writer's key dimensions: sentence architecture, vocabulary, evidence or image system, emotional or intellectual register, dialogue only when relevant, and unit rhythm. Make it something this writer would plausibly produce for this project.
 
 5. **Show the sample to the writer** and ask one question: "Does this sound like you?"
 
 6. **Handle the response:**
-   - **Yes** -> Mark voice as calibrated in config.json (`voice.calibrated: true`, `voice.last_calibration: now`). Tell the writer "Great. From now on, every drafted unit will match this voice. Run `/scr:next` to start your first real unit."
-   - **Close but not quite** -> Ask what's off with 3 targeted options chosen for the work type. Use options such as too formal/informal, too descriptive/sparse, evidence stance wrong, instruction tone wrong, dialogue wrong, line rhythm wrong, tradition register wrong, pacing wrong, images wrong, or something else (free text). Update STYLE-GUIDE.md accordingly and regenerate.
-   - **No, not at all** -> Ask: "Tell me one thing that's most off, in your own words." Update STYLE-GUIDE.md based on their answer. Regenerate.
+   - **Yes** -> Only if the writer approved the sample for this unchanged guide, run `apply calibrate <approval>` with the token from Step 4. On a stale guide, repeat the preview and sampling. Confirm the helper succeeded and explain that the shareable `VOICE-CALIBRATION.json` contains a guide digest and approval time. Samples and guide history stay local by default. Tell the writer "Your guide is calibrated. Future drafts will use it and undergo a voice check. Run `/scr:next` to continue."
+   - **Close but not quite** -> Ask what's off with 3 targeted options chosen for the work type. Use options such as too formal/informal, too descriptive/sparse, evidence stance wrong, instruction tone wrong, dialogue wrong, line rhythm wrong, tradition register wrong, pacing wrong, images wrong, or something else (free text). Show the resulting guide diff and use the profile writer approval flow to save the amendment. Then regenerate against the approved guide.
+   - **No, not at all** -> Ask: "Tell me one thing that's most off, in your own words." Propose a guide change and save it only through the profile writer approval flow. Then regenerate.
    - **I don't know** -> Offer to pull a passage from their existing work as a reference via `/scr:profile-writer --reference`, or run `/scr:profile-writer --questionnaire` to gather more voice signal.
 
 7. **Maximum 3 calibration rounds** per session. If after 3 rounds the writer still isn't satisfied, tell them: "Let's build more context first. Can you share a sample of your existing writing? I'll analyze it and come back with a sharper profile." Offer `/scr:profile-writer --analyze`.

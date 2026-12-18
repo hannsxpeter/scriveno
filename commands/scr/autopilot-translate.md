@@ -20,6 +20,10 @@ You are running the full translation pipeline autonomously for one or more targe
 
 ## Instruction
 
+### Editorial evidence
+
+Use the workflow boundary in `docs/workflow-decisions.md`. Read existing Catch Up context, Director warnings and Council dispositions only when relevant and current. Include unresolved risks in the report. Never launch a recap, refresh or panel here. None satisfies the checks below, authorizes an edit, sends content elsewhere or approves release.
+
 ### STEP 0: BOOTSTRAP (context-cost protocol)
 
 Read `.manuscript/CONTEXT.md` first if it exists. If its `Updated` timestamp is newer than `.manuscript/STATE.md` and newer than the newest file in `.manuscript/drafts/body/`, use it as your orientation source for project title, work type, phase, current unit, recent activity, and open items. In STEP 1, skip the raw-file loads for those fields and only load files holding data CONTEXT.md does not surface (translation glossary, language manifest, target-language config).
@@ -83,7 +87,7 @@ Check if `.manuscript/translation/GLOSSARY-{lang}.md` exists:
 
 #### Phase 2: Translate
 
-Run `/scr:translate --language {lang}` for all units in OUTLINE.md.
+Run `/scr:translate {lang} --all` for units in OUTLINE.md. Resolve the writer-approved language and register for each target. Load its guide first in every fresh translator context. Validate an existing glossary as well as a new one. Pause that language on conflicting approved terms or unresolved meaning. Preserve the source guide, other targets and prior work.
 
 Track progress per unit:
 ```

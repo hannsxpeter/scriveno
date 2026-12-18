@@ -116,6 +116,10 @@ This confirms the manuscript is clean and ready to proceed to `/scr:export` or `
 | Merge conflict marker | Line starts with `<<<<<<<`, `=======`, or `>>>>>>>` | Yes |
 | `{{VAR}}` token | Any `{{...}}` pattern | **No -- not scaffold** |
 
+## Optional workflow settings
+
+Read absent blocks using the defaults in `templates/config.json`. Check `catch_up.after_days`, Director mode and authorized refresh events, Council milestone, suggestion switches and autopilot checkpoints against `/scr:settings`. Flag invalid types, unexpected events or unsupported values. Disable affected automatic actions for this run, show the key and suggest settings. Never write missing defaults, delete unknown fields or enable automation during validation.
+
 ## Response Contract
 
 Every writer-facing response must end with one to four next-command suggestions. Each suggestion must include a short explanation of what that path will do.

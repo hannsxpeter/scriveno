@@ -26,14 +26,16 @@ One line per command invocation. UTF-8 text. No trailing whitespace. LF line end
 |-------|----------|--------|-------|
 | `ISO_TIMESTAMP` | yes | `2026-05-10T17:14:33Z` (UTC, second precision) | Use UTC always. Local time loses meaning across collaborators. |
 | `COMMAND` | yes | `scr:save`, `scr:draft`, `scr:export`, etc. | Always prefix with `scr:`. Use the canonical slash-command name without the leading `/`. |
-| Key=value pairs | optional | `unit=12`, `level=balanced`, `format=epub`, `files=12-A-DRAFT.md,12-B-DRAFT.md` | Use lowercase keys. Multiple files comma-separated, no spaces. Quote values containing spaces with double quotes. |
+| Key=value pairs | optional | `unit=12`, `level=balanced`, `format=epub`, `files=12-A-DRAFT.md,12-B-DRAFT.md` | Use lowercase keys. The existing `files` field lists comma-separated filenames with no spaces between items. Quote free-text values containing spaces with double quotes. |
 | `outcome` | yes | `outcome=ok`, `outcome=committed`, `outcome=skipped`, `outcome=failed:<reason>` | Last field on the line. The `outcome=` prefix lets `/scr:scan` parse a tail-of-log status quickly. |
+
+For `scr:draft`, keep `unit` and `files`. After verifying each completed file on disk, append one adjacent `file=<manuscript-relative path> | sha256=<raw lowercase SHA-256>` pair per file in writing order, ahead of `outcome`. The digest covers the final file bytes. If a filename contains a comma or a path contains the literal field separator ` | `, omit the receipt fields and retain the legacy action record. Keep older `files` entries readable. A filename can identify the action's recorded scope while the digest proves which version is still present.
 
 ### Examples
 
 ```
 2026-05-10T17:14:33Z | scr:save | message="Saved after drafting Chapter 12" | files=3 | outcome=committed
-2026-05-10T17:18:02Z | scr:draft | unit=13 | files=13-A-DRAFT.md,13-B-DRAFT.md | outcome=ok
+2026-05-10T17:18:02Z | scr:draft | unit=13 | files=13-A-DRAFT.md,13-B-DRAFT.md | file=drafts/body/13-A-DRAFT.md | sha256=<sha256-A> | file=drafts/body/13-B-DRAFT.md | sha256=<sha256-B> | outcome=ok
 2026-05-10T17:22:45Z | scr:plan | unit=14 | outcome=ok
 2026-05-10T17:30:11Z | scr:export | format=epub | level=- | outcome=ok
 2026-05-10T17:32:08Z | scr:publish | preset=ebook-wide | matter=front:present,back:present | outcome=ok
@@ -78,6 +80,10 @@ touch .manuscript/HISTORY.log
 ```
 
 If the command being recorded is itself a `/scr:save`, the append must happen **before** `git add`. The line is part of the same commit.
+
+## Handoff order
+
+A save, pause or resume can append its bookkeeping entry after composing `CONTEXT.md`. For Catch Up, these entries mark session boundaries. They supply no evidence of a newer manuscript change. Later substantive actions and a mismatch in the recorded draft fingerprint can establish stale context.
 
 ## Reading HISTORY.log
 

@@ -175,3 +175,7 @@ Sacred commands read top-level sacred profile keys in new projects and preserve 
 - `templates/pitfalls/<work_type>.md`: per-work-type pitfall packs that refine `WRITING-RULES.md` for a given work type
 - `AGENTS.md` -- project instructions that shape planning and implementation claims
 - `CLAUDE.md` -- mirrored project instructions and product-plan context
+
+## Editorial and voice workflows
+
+The installer includes `catch-up`, `director` and `council` in core and inherited profiles. The ten packaged prompts include `story-director` and three editorial roles, `editorial-critic`, `editorial-advocate` and `editorial-editor`. Shared assets include the [conversation](conversation.md), [workflow decisions](workflow-decisions.md), [story memory](story-memory.md), [editorial council](editorial-council.md) and [voice](voice-dna.md) instructions, plus local helpers under `lib/`. The installed shared library uses Node built-ins only.

@@ -128,7 +128,13 @@ npx @hxp-tools/scriveno@latest agents --json
 npx @hxp-tools/scriveno@latest routes --json
 ```
 
-`npx @hxp-tools/scriveno@latest smoke` checks the runtimes recorded in the active installer settings (`.scriveno/settings.json` for project installs or `~/.scriveno/settings.json` for global installs). It checks installed command surfaces, Codex skill directories, bundled skill manifests, agent prompt counts, Codex `.toml` metadata, guided Perplexity setup assets, the active shared engine path, and the shared model adaptation docs. It does not grade every supported runtime unless those runtimes were actually installed or explicitly requested by test options.
+Runtime audits use the active project scope when a project installation is present. Select one explicitly with `smoke --runtime codex --project "$PWD"` or `smoke --runtime codex --global`. The report lists recorded and discovered runtimes for the chosen scope. A missing project file fails even when a global copy exists. Codex resolves mirrored commands relative to each installed `SKILL.md`, so moving a project or isolated home preserves those links.
+
+On POSIX systems, global installs accept one symlink at a runtime base such as `~/.claude`, `~/.codex`, or `~/.scriveno` when the current user owns both the link and the destination directory. OpenCode can use a single link at either `~/.config` or `~/.config/opencode`. A linked base must point directly to a directory. Project install paths and paths below the linked base require ordinary directories and files.
+
+Smoke verifies the selected profile's command IDs, owned-file manifest, linked skills, expected agent prompts and matching Codex metadata. Guided setup checks cover the Perplexity guide and connector recipes. Shared engine files and model adaptation docs are checked in the same scope. Unrelated files do not contribute to pass counts. Smoke returns exit status 1 when any selected installation needs attention.
+
+To repair a scoped installation with the current local package, run `scriveno sync --repair --runtime codex --project "$PWD"` and review the reported changes. Run the same command with `--apply` to apply the repair and check the result. Installs and repairs retain backups of edited managed files and older files whose original contents cannot be verified. Once a change succeeds, redundant rollback copies that match the prior installed manifest are removed. Supply `--profile <key>` explicitly to recover unknown or conflicting profile markers. Repair preserves settings, other runtimes and scopes, and custom files. Existing files without ownership evidence block repair at that path.
 
 `npx @hxp-tools/scriveno@latest agents` checks whether each installed runtime has the expected Scriveno agent prompts and reports the correct fallback: prompt-run fallback for Claude Code and standard command runtimes, metadata-ready for Codex when `.toml` files are present, guided setup for Perplexity Desktop, and bundled skill prompts for Manus or generic skill installs. The report also includes the shared model policy: host-owned model, Scriveno-owned prompts, context boundaries, fallback behavior, and merge rules.
 
@@ -155,13 +161,13 @@ That distinction is intentional. Installer-path coverage and guided setup assets
 
 ## Host Capture Queue
 
-The first host-capture targets are queued in [capture-status.json](../data/proof/runtime-parity/capture-status.json):
+Follow [capture status](../data/proof/runtime-parity/capture-status.json) for three host scenarios.
 
 1. Claude Code, because it is the primary reference runtime.
 2. Codex, because it uses the generated `$scr-*` skills and agent metadata path.
 3. One standard command-directory runtime, because Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, and Antigravity share the `/scr:*` command shape.
 
-Those targets are `host-capture-ready`, not `host-captured`. They become host-captured only when a real transcript or screenshot artifact is committed under the matching runtime directory.
+Claude Code, Codex and OpenCode have partial prompt exercises. Full host parity requires dispatch, isolated work, editorial review and checkpoint evidence. Read each transcript for the tested version and limitations.
 
 ## See Also
 

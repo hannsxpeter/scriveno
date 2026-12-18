@@ -32,13 +32,21 @@ You are running the Scriveno pipeline autonomously. Your job is to execute the d
 
 8. **Enter the main loop** (see below).
 
+## Editorial checkpoints in every profile
+
+Apply the ordered event table in `docs/workflow-decisions.md` and the installed `lib/workflow-decisions.js` planner before advancing the loop. Check `autopilot.catch_up_on_resume` once at resume for `/scr:catch-up`, `autopilot.director_before_plan` for `/scr:director` and `autopilot.council_at` for `/scr:council N` after ordinary review or `/scr:council book` after complete review before matter. All default off. Do not expand a partial run. Dispatch the Director monitoring event after changed drafts, revisions, reviews, explicit saves and completion. Only the enabled Assisted events may refresh indexes.
+
+Report run, skip or pause with evidence and scope at each enabled checkpoint. Never execute recommendations. An unresolved writer decision, a missing authorized capability, a partial panel or a blocking contradiction pauses even full-auto before the next stage. Recheck the current snapshot and resume the pending checkpoint without repeating completed work. No review grants consent to revise.
+
 ## Main loop
 
 ```
 FOR each unit in OUTLINE.md (starting from current position):
   FOR each stage in [discuss, plan, draft, review, submit]:
+    Before plan, evaluate the before-plan checkpoint and clear any pause
     Execute the canonical stage command (/scr:discuss, /scr:plan, etc.) with the unit number as an argument
     Update STATE.md with: timestamp, command name, unit, outcome
+    Check mandatory gates, then monitoring and the reviewed checkpoint after ordinary review
     Check pause conditions (see Profile rules below)
     If paused: show review prompt, wait for writer input
     If writer says "stop": exit loop, save state to STATE.md, then end with a literal `Next commands:` block
@@ -104,10 +112,10 @@ The writer reviews at structural boundaries. Less interruption, still provides o
 
 The writer trusts the pipeline. Autopilot runs until the entire manuscript is complete.
 
-**Pause behavior:** Run until ALL units are complete. Pause ONLY on these conditions:
+**Pause behavior:** Run until ALL units are complete. Pause at the mandatory editorial checkpoints above and on these conditions:
 
 1. **Continuity contradiction** the agent cannot resolve (e.g., a character is in two places at once, a previously established fact is contradicted)
-2. **Voice drift** exceeding `config.voice.drift_threshold` (default 0.3). After each unit, run the voice-checker agent against STYLE-GUIDE.md to get an Overall score (0-100). Compute normalized drift as `drift = (100 - score) / 100` (see the "Normalized drift" section of `voice-checker.md`) and pause when `drift` exceeds the threshold -- at the default 0.3 that means a voice score below 70, the voice-checker's FAIL band.
+2. **Voice drift or unavailable comparison.** In every profile, use the canonical `/scr:draft` preflight and its returned voice decision (`docs/voice-dna.md`). Pause on a blocked calibration, an unverified comparison, a score below 75, or drift above the configured threshold. Report every condition that fired. Apply this before any later stage or autosave. Resume with a fresh comparison if the draft or guide changed or the result is missing. A prior pause survives resumption until the writer makes an explicit decision or a fresh result clears it.
 3. **Plot hole** with no clear resolution path (e.g., a setup with no payoff, a character motivation gap)
 4. **Missing critical information** that prevents drafting (character motivation gap, setting inconsistency, unresolved plot dependency)
 5. **Record drift** against `.manuscript/RECORD.md` that the agent cannot resolve safely (e.g., a promised payoff is contradicted, an open thread is closed without being recorded, or a next-unit obligation is skipped)
@@ -270,7 +278,7 @@ Every few units, show a one-line manuscript bar pulled from the deliverable prog
 
 - **NEVER** run without updating STATE.md -- resume depends on accurate state
 - **NEVER** show raw git output in writer mode (when `developer_mode` is `false`)
-- **NEVER** skip the voice comparison after drafting -- run the voice-checker agent against STYLE-GUIDE.md; if the host runtime cannot spawn it, fall back to the drafter's built-in self-check (Step 4 in drafter.md)
+- **NEVER** skip the voice comparison after drafting -- run the voice-checker agent against STYLE-GUIDE.md; if the host runtime cannot spawn it, try the same comparison prompt in an isolated fresh context. If unavailable, disclose the drafter's self-check and record the result as unverified
 - **NEVER** re-draft a unit that STATE.md shows as already submitted -- submitted means the writer approved it
 - **NEVER** skip stages in the chain (discuss-plan-draft-review-submit) unless the writer explicitly says "skip"
 - **NEVER** continue past a quality gate pause in full-auto without writer input -- the whole point is that these are conditions the pipeline cannot resolve alone

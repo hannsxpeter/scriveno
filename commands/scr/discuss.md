@@ -86,9 +86,11 @@ Load `.manuscript/config.json` to get the `command_unit` (chapter, act, section,
    - any RECORD.md updates the draft or review should make after the unit lands
    - any canonical terminology, source-of-truth, or adapted source-file updates resolved by domain grilling
 
-5. **Update STATE.md** to mark discuss phase complete for this unit.
+5. **Record explicit decisions when requested.** When the writer explicitly confirms a durable choice for the work, offer to record it with the source, scope and their own reason if supplied. Treat silence, defaults and tentative language as discussion. If the writer wants the decision recorded, capture the exact unique source anchor from the just-confirmed context artifact or applicable source. Use `node <data-dir>/lib/editorial-memory.js record-decision` with JSON on stdin. Supply the SHA-256 of the anchor as `digest`, a stable `findingId`, `source`, `anchor`, `unit`, `command` set to `discuss`, the confirmed `disposition` and writer-authorized options. Use a prior decision ID in `supersedes` for a correction. Keep an unstated reason unknown. Refer to a collaboration decision by its proposal slug and passage rather than duplicating the original. See `docs/story-memory.md`.
 
-6. **Suggest next step:** "Ready to plan this {unit}? Run `/scr:plan N` or `/scr:next` and I'll handle it."
+6. **Update STATE.md** to mark discuss phase complete for this unit.
+
+7. **Suggest next step:** "Ready to plan this {unit}? Run `/scr:plan N` or `/scr:next` and I'll handle it."
 
 ## Response Contract
 

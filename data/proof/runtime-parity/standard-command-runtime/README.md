@@ -1,10 +1,10 @@
 # Standard Command Runtime Host Capture
 
-Status: queued.
+Status: partial.
 
-Evidence level: host-capture-ready.
+Evidence level: host-partial.
 
-This directory is reserved for a real host-runtime transcript from one standard command-directory runtime, such as Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, or Antigravity. It is not marked verified until `TRANSCRIPT.md` or an equivalent screenshot artifact is committed from an actual host run that follows [HOST-CAPTURE-PROTOCOL.md](../HOST-CAPTURE-PROTOCOL.md).
+[OpenCode transcript](TRANSCRIPT.md) covers a read-only recommendation in a prepared demo. For the full scenario, follow the [capture protocol](../HOST-CAPTURE-PROTOCOL.md).
 
 Required command shape:
 

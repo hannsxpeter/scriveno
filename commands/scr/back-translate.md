@@ -1,6 +1,6 @@
 ---
 description: Translate the translation back to source language and show side-by-side comparison with drift annotations.
-argument-hint: "<language> [--unit <unit>] [--report]"
+argument-hint: "<language> [--unit <unit>] [--report] [--register <name>]"
 ---
 
 # /scr:back-translate -- Back-Translation Verification
@@ -10,7 +10,7 @@ Translate the translation back to the source language and show a side-by-side co
 ## Usage
 
 ```
-/scr:back-translate <language> [--unit <unit>] [--report]
+/scr:back-translate <language> [--unit <unit>] [--report] [--register <name>]
 ```
 
 - `<language>` -- Target language code to verify (e.g., `fr`, `de`, `ja`, `ar`)
@@ -52,6 +52,10 @@ If a source file exists but its translation does not (or vice versa), note the m
 ---
 
 ### STEP 3: PERFORM BACK-TRANSLATION
+
+Confirm the target profile used for each unit from the translation's run report. Use `--register <name>` for an explicit comparison when that run evidence is missing, and disclose the historical gap. Read the approved profile for this work, language and register through `voice-profiles.js target <lang>/<register>`. Supply it first to the fresh target-language style comparison, followed by approved terms, speaker cues and the translated text. Keep the meaning pass blind to style prompts and to the source until the back-translation is complete. Then compare source meaning, evidence, names, numbers, units, quotations, negation and qualifications. Material errors require a decision even when a high share of segments match. Reuse the glossary conflict protocol from `/scr:translation-glossary` and require a writer decision for any unresolved approved terms.
+
+Show independent findings for meaning and target register. Discuss target cadence and intentional exceptions with quoted evidence. Mark either review unverified if its required inputs or reviewer capability are missing. A qualified reader's target-register and meaning review is evidence only when that reader actually reviewed these inputs. Do not log this check as writer approval.
 
 For each translated unit:
 
@@ -118,7 +122,7 @@ Overall fidelity: [percentage]% of segments preserved meaning
 **Fidelity assessment:**
 - **90%+ OK** -- Excellent translation fidelity. Minor drifts are expected and acceptable.
 - **75-89% OK** -- Good fidelity with notable drift areas. Review flagged segments.
-- **Below 75% OK** -- Significant drift detected. Consider re-translating problem units with `/scr:translate <language> --unit <unit>`.
+- **Below 75% OK** -- Significant drift detected. Consider re-translating problem units using the existing `/scr:translate` workflow for the affected language.
 
 ---
 

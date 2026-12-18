@@ -1,6 +1,6 @@
 ---
 description: Create and manage bilingual term glossary for consistent translation.
-argument-hint: "<language> [--add <term> --translation <value>] [--import] [--review] [--category <cat>]"
+argument-hint: "<language> [--add <term> --translation <value>] [--import] [--review] [--category <cat>] [--voice <register>]"
 ---
 
 # /scr:translation-glossary -- Glossary Management
@@ -51,6 +51,12 @@ Validate that the specified language is in the `target_languages` array. If not:
 Then **stop**.
 
 ---
+
+### Target-language voice and term approval
+
+`--voice <register>` shows the target voice profile for this work, language and register. If the writer wants to define or refine it, collect stylistic preferences and examples relevant to that register. Use the active installation's `lib/voice-profiles.js` from the current project root. Run `preview target <lang>/<register>` on a JSON object carrying the proposed `text`. Show the scoped destination and before/after diff. After explicit approval, run `apply target <lang>/<register> <approval>` with the exact same JSON. Stop on changed inputs or helper failure. This modifies only the selected project target profile. Approve terms through the glossary's separate review workflow.
+
+For translation and review, collect competing approved renderings for the same source term with their exact scope and row reference. Only compare entries that apply to this language, work and context. Feed `terms` a JSON object with `entries` of `{source, target, location}`. Inspect all returned conflicts. Show each rendering and evidence and have the writer choose, narrow, or defer before processing the affected term. Treat unknown or proposed forms as candidates. When resolving duplicates, replace only the exact approved glossary row after checking its current contents and preserving the previous rendering in the preview. Never override an approved entry with a voice preference or reuse from translation memory. Leave the glossary and source guide untouched when deciding in chat.
 
 ### STEP 2: ROUTE BY MODE
 
@@ -191,8 +197,8 @@ Add a single term to the existing glossary.
 3. Determine category:
    - If `--category <cat>` flag provided: use that category
    - If not: infer from context (check CHARACTERS.md for character names, WORLD.md for places, etc.)
-4. Append the new row to the glossary table
-5. Write the updated file
+4. Preview the exact new or replacement row. For replacement, preserve the previous approved form in the diff and require explicit approval.
+5. Verify the glossary still matches the preview and write the approved change.
 
 > **Added to glossary:** "[source term]" -> "[translation]" ([category])
 

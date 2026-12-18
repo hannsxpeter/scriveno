@@ -221,7 +221,7 @@ Codex:
 $scr-next
 ```
 
-`/scr-next` reads your project state and runs the right next step automatically. A writer who only ever types `/scr-next` in Claude Code can complete an entire manuscript from start to finish.
+`/scr-next` reads the project and explains one recommended action. Run it when you want advice. Choose the proposed command to proceed or request `/scr-autopilot` for a longer run. You can enable Catch Up on resume, Director before planning and Council at selected milestones in `/scr-settings`.
 
 For a terminal-readable version of the same project-state reasoning, run `npx @hxp-tools/scriveno@latest status --project .`.
 

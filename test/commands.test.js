@@ -123,11 +123,16 @@ describe('Command file structure', () => {
           /Do not force a linear path when the writer has a real choice\./,
           `"${file}" must preserve non-linear next-command guidance`
         );
-        assert.match(
-          content,
-          /Next commands:\n- `\/scr:next`: Inspect the project state and choose the right next step\./,
-          `"${file}" must provide the /scr:next fallback explanation`
-        );
+        if (['next.md', 'progress.md', 'catch-up.md', 'director.md', 'council.md'].includes(file)) {
+          assert.match(content, /Exclude (?:the triggering command|`\/scr:progress`)/);
+          assert.doesNotMatch(content, /Next commands:\n- `\/scr:next`/);
+        } else {
+          assert.match(
+            content,
+            /Next commands:\n- `\/scr:next`: Inspect the project state and choose the right next step\./,
+            `"${file}" must provide the /scr:next fallback explanation`
+          );
+        }
         assert.doesNotMatch(
           content,
           /\nNext Steps:\n/,

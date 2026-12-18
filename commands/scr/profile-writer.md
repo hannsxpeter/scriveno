@@ -1,11 +1,23 @@
 ---
 description: Build or refine the writer's Voice DNA profile through questionnaire, sample analysis, or reference authors.
-argument-hint: "[--questionnaire] [--analyze <file>] [--reference] [--all] [--refine] [--refresh] [--export] [--import]"
+argument-hint: "[--questionnaire] [--analyze <file>] [--reference] [--all] [--refine] [--refresh] [--export] [--import] [--profile <kind/name>] [--profiles] [--use <kind/name>] [--versions] [--restore <version>] [--proposal <id>]"
 ---
 
 # Profile writer
 
 You are building the writer's Voice DNA profile. This feeds into STYLE-GUIDE.md and every drafter agent invocation.
+
+## Named profiles and guide history
+
+Resolve the current work and track first. Use the active installation's `lib/voice-profiles.js` from the selected project root, with the operation table in `docs/voice-dna.md`. Keep the legacy `~/.scriveno/profile.json` import and export available. Named profiles stay under the work's `.manuscript/voice/profiles/`; use explicit export and import to carry an active named profile to another work.
+
+- `--profiles` lists the project's profiles. `--profile <kind/name>` alone shows the profile if it exists. Paired with a profiling mode, it creates or refines that named profile. Kinds are `personal`, `professional`, `academic`, `fiction`, `narrator`, and `character`. Use lower-case names with digits and hyphens allowed. Treat a character profile as guidance for that speaker only unless the writer explicitly activates it as the project guide.
+- `--use <kind/name>` previews the proposed change to the active STYLE-GUIDE.md. Show the actual before/after diff and confirm the writer's intent before applying. Named profile storage alone does not activate a profile.
+- `--versions` lists restorable guide versions and whether each has a calibration. `--restore <version>` shows the diff first and applies only after confirmation. A restored exact calibration is usable immediately. Otherwise offer `/scr:voice-test`.
+- `--proposal <id>` examines a writer-selected learning proposal. Resolve it using the existing learning records and verify its cited snapshots, approvals, scope and disposition. Show supporting and contrary examples and explain the proposed effect on the guide. A proposal cannot change the guide, chapter or character voice on its own. If the writer authorizes an amendment, show the exact guide diff for separate approval. Affects only the scoped guide or profile.
+- For analysis and questionnaires, preserve intentional fragments, punctuation, repetition, dialect and unusual cadence. Mark inferred rules as candidates and show the evidence. Copy writer-approved passages verbatim only when authorized for the project history. Otherwise use traits and source references without raw samples.
+
+**Applies to every mode that changes the guide or a named profile.** Build or revise a candidate in conversation. Use the documented `preview` operation to freeze the change. When changing the active guide, explain the accompanying `VOICE-CALIBRATION.json` digest and whether its approval carries over. Show the scoped path, before/after diff, effect on calibration, and any source examples that would become part of the project history. Wait for explicit approval of that diff. Call `apply` with the exact preview token and unchanged inputs. If the helper sees changed bytes, a mismatched token, or errors, stop and get a new preview. Never treat the flag, the generation request, or silence as approval. Use the installed helper for the write. If it is unavailable, leave the proposed change in chat and surface the missing helper.
 
 ## Modes
 
@@ -42,7 +54,7 @@ Before asking, load `.manuscript/config.json` when present. Adapt vocabulary to 
 - What's one thing you always want?
 - Any verbal tics or crutches to avoid?
 
-After each batch, show what you've captured and let them adjust. Save progressively -- every answer updates STYLE-GUIDE.md.
+After each batch, show what you've captured and let them adjust. Update the candidate as the writer answers. Save it only after approving the diff.
 
 Cap at 15 questions total. If they seem bored or give short answers, stop and mark the profile as "quick start" -- it can be refined later.
 
@@ -58,7 +70,7 @@ Read the provided file (the writer's existing work -- it can be fiction, nonfict
 6. **Description or specificity.** Sensory density, evidence density, operational precision, doctrinal precision, or image specificity.
 7. **Pacing.** Scene-to-summary ratio, argument movement, procedure cadence, stanza movement, transition style, or proof rhythm.
 
-Populate STYLE-GUIDE.md with detected values. Include a "reference passages" block with 500 words of the writer's own text as a voice anchor the drafter can load.
+Propose the detected values for the chosen guide. Offer a reference passages block when the writer has approved the excerpts and their storage. Cite the source when the excerpt stays outside the project.
 
 Show the writer what you detected and ask them to confirm or adjust. Some things you'll get wrong -- that's fine, let them correct you.
 
@@ -80,11 +92,11 @@ Run all three modes in sequence. Questionnaire first, then analyze (ask for a sa
 
 ### --refine
 
-For existing profiles. Ask 2-3 new questions that dig into dimensions the current profile hasn't captured well. Review what's sparse in STYLE-GUIDE.md and ask about those areas. Add to the existing profile without resetting it. This is meant to be run periodically -- a writer's voice sharpens with every session.
+For existing profiles. Ask 2-3 new questions that dig into dimensions the current profile hasn't captured well. Review what's sparse in STYLE-GUIDE.md and ask about those areas. Propose additions to the existing profile without resetting it. This is meant to be run periodically -- a writer's voice sharpens with every session.
 
 ### --refresh
 
-Rebuild the profile from scratch. Ask: "This will replace your current voice profile. Are you sure?" On yes, clear STYLE-GUIDE.md and run the questionnaire. Use when the writer's style has evolved significantly.
+Build a new candidate from the questionnaire. Keep the current guide while gathering input and show the complete diff before replacing it.
 
 ### --export
 
@@ -101,7 +113,7 @@ Save the current project's voice profile to `~/.scriveno/profile.json` for use i
      "projects": ["project-name-1", "project-name-2"]
    }
    ```
-4. If profile.json already exists, merge the current project name into the `projects` array (don't duplicate)
+4. If profile.json already exists, merge the current project name into the `projects` array without duplication. Preserve unknown keys. Before writing, show the absolute destination and the fields and examples it would contain, request explicit approval, then verify the file still matches the preview.
 5. Confirm: "Voice profile exported to ~/.scriveno/profile.json"
 
 ### --import
@@ -110,7 +122,7 @@ Load a previously exported voice profile into the current project.
 
 1. Check if `~/.scriveno/profile.json` exists. If not: "No saved voice profile found. Run `--export` in a project with a STYLE-GUIDE.md first."
 2. Read the profile and show a summary of the voice dimensions
-3. Pre-populate STYLE-GUIDE.md with the imported dimensions
+3. Preview importing those dimensions into STYLE-GUIDE.md and confirm the diff before applying it.
 4. Offer: "Want to refine this profile for your current project? (yes/no)" -- if yes, run `--refine` flow
 
 ## Profile Persistence
@@ -122,7 +134,7 @@ When running `--all` or `--questionnaire` in a project with no existing STYLE-GU
 
 > "I found your voice profile from a previous project. Use it as a starting point? (yes/no)"
 
-- **If yes:** Pre-populate STYLE-GUIDE.md with the persisted dimensions, then offer `--refine` to adjust for this specific work
+- **If yes:** Preview a candidate based on the persisted dimensions and confirm before saving it, then offer `--refine` to adjust for this specific work
 - **If no:** Continue with fresh profiling from scratch
 
 **Profile format:**

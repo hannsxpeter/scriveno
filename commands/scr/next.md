@@ -1,12 +1,12 @@
 ---
-description: Auto-detect what to do next in your workflow and run it. The one command a writer can always use.
+description: Recommend the next action in the writing workflow.
 ---
 
 # Next
 
-You are routing the writer to the right next step in their workflow. This command is the universal interface -- a writer who only ever types `/scr:next` should be able to complete an entire novel.
+Help the writer choose the next action in their workflow.
 
-Follow the auto-invoke policy. In the source repository it is documented at `docs/auto-invoke-policy.md`. `/scr:next` is Level 1 only by default: it may inspect disk state and suggest the safest next command, but it does not spawn agents or mutate files unless autopilot mode explicitly routes into another command.
+Follow the auto-invoke policy. In the source repository it is documented at `docs/auto-invoke-policy.md`. `/scr:next` is Level 1 and recommendation only. Read existing evidence without spawning workers, running follow-up commands, starting autopilot or changing files.
 
 Use the shared executable engine before falling back to manual inspection. Try the first available path:
 
@@ -17,13 +17,13 @@ node "$HOME/.scriveno/lib/auto-invoke-engine.js" --project "$PWD" --trigger /scr
 node .scriveno/lib/auto-invoke-engine.js --project "$PWD" --trigger /scr:next
 ```
 
-This engine is installed into Scriveno shared assets for every runtime, including Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, Antigravity, Manus, Perplexity Desktop, and the generic skill fallback. If the engine is not present, perform the read-only sweep below.
+This engine is installed into Scriveno shared assets for every runtime, including Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, Antigravity, Manus, Perplexity Desktop, and the generic skill fallback. Without shell access or an installed engine, perform the read-only sweep below. Report any evidence you could not inspect.
 
 ## What to do
 
-1. **Check for `.manuscript/` directory.** If none, the writer has no project. Run `/scr:new-work` to start one (or tell them to).
+1. **Check for `.manuscript/` directory.** If none, recommend `/scr:new-work` first.
 
-2. **Read `.manuscript/CONTEXT.md` first if it exists.** This is the auto-regenerated bootstrap file written by `/scr:save`, `/scr:pause-work`, and `/scr:resume-work`. It already contains the suggested next step. If CONTEXT.md is present and its `Updated` timestamp is newer than STATE.md, you can route directly off its `Suggested next step` field without re-deriving from raw files. If CONTEXT.md is missing or stale (older than STATE.md, or older than the newest file in `.manuscript/drafts/body/`), continue with step 3 -- treat STATE.md as authoritative and silently note that CONTEXT.md should be regenerated on the next `/scr:save`. If CONTEXT.md and STATE.md disagree, trust STATE.md and warn the writer in one sentence so they can decide whether to run `/scr:scan`.
+2. **Read `.manuscript/CONTEXT.md` first if it exists.** This is the auto-regenerated bootstrap file written by `/scr:save`, `/scr:pause-work`, and `/scr:resume-work`. It already contains the suggested next step. If CONTEXT.md is present and its `Updated` timestamp is newer than STATE.md, use its `Suggested next step` field as context and verify it against current evidence. If CONTEXT.md is missing or stale (older than STATE.md, or older than the newest file in `.manuscript/drafts/body/`), continue with step 3 -- treat STATE.md as authoritative and silently note that CONTEXT.md should be regenerated on the next `/scr:save`. If CONTEXT.md and STATE.md disagree, trust STATE.md and warn the writer in one sentence so they can decide whether to run `/scr:scan`.
 
 3. **Read `.manuscript/STATE.md`** to figure out the current workflow position. STATE.md tracks: current unit, current stage (discuss/plan/draft/review/submit), last command run, pending revisions, unresolved notes.
 
@@ -55,12 +55,7 @@ This engine is installed into Scriveno shared assets for every runtime, includin
    - surface -> `/scr:surface`
    If the field is missing in an older install, keep using `command_intents` and the route logic below.
 
-8. **Explain what you're about to do in ONE plain-language sentence**, then run it. Examples:
-   - "You just finished drafting Chapter 3 -- running editor review now."
-   - "Chapter 4 has a plan but no draft yet -- drafting it."
-   - "You haven't discussed the next chapter -- shaping Chapter 5."
-
-9. **Run the proactive sweep before choosing the final route.** This is read-only unless autopilot mode has already taken over:
+8. **Run the read-only sweep before choosing a recommendation.**
    - Check whether `CONTEXT.md` is missing, stale, or older than STATE.md or the newest draft.
    - Check whether `HISTORY.log` is missing or the last command failed.
    - Check whether voice, continuity, editor-review, beta-reader, or translation reports contain unresolved items.
@@ -86,23 +81,19 @@ Use the core writing lifecycle as the default map:
 
 `seed -> voice -> outline -> discuss -> plan -> draft -> review -> revise -> publish -> translate`
 
-Walk the core chain in order and run the first incomplete step:
+Choose the first eligible recommendation in this order.
 
-1. **No OUTLINE.md** -> `/scr:discuss` (high-level discussion about the whole project)
-2. **No CHARACTERS.md / FIGURES.md and work type supports them** -> `/scr:new-character` loop
-   - When characters exist but no people is defined and the work type supports peoples (`PEOPLES.md` applicable per `surface_applicability`), surface `/scr:new-people` as an option; when peoples already exist, offer `/scr:relationship-map --peoples` to view how they stand.
-3. **No usable STYLE-GUIDE.md profile** -> `/scr:profile-writer`
-   - Treat STYLE-GUIDE.md as unusable when it is missing, mostly template text, or still contains placeholders such as `{{...}}`, `[Fill in...]`, `TODO`, `TBD`, or generic prompt copy.
-   - If STYLE-GUIDE.md is populated but `.manuscript/config.json` has `voice.calibrated: false`, route to `/scr:voice-test`.
-4. **No {unit} discussed** -> `/scr:discuss N` (next pending unit)
-5. **No {unit} planned** -> `/scr:plan N`
-6. **No {unit} drafted** -> `/scr:draft N`
-7. **No editor review** -> `/scr:editor-review N`
-8. **Not submitted** -> `/scr:submit N`
-9. **All units submitted** -> `/scr:complete-draft` or start next unit
-10. **Draft complete, no revisions** -> suggest revision, beta reader, or publishing path
-11. **Revisions pending** -> run the next revision step
-12. **Everything done** -> suggest publishing: "Your draft is complete. You could start revisions, run a beta reader pass, or begin the publishing pipeline."
+1. Missing project, missing or damaged state, failed command or stale context. Suggest setup, troubleshooting, scan or save according to the evidence.
+2. A pending revision proposal, missing usable STYLE-GUIDE.md or missing calibration. Suggest proposal review, writer profiling or voice calibration, respectively.
+3. Active translation verification or release gates. Suggest the appropriate verification, editorial, compliance or export action from existing evidence.
+4. A dated handoff at least seven days old, or a recorded draft milestone since that handoff. Suggest `/scr:catch-up` once per conversation. An older file timestamp alone does not establish a return. On a short return, offer the recap as an alternative.
+5. An open, sourced contradiction or revision impact that affects the upcoming unit. Suggest `/scr:director` when the source digest and anchor still match. Offer a verified non-blocking observation as an alternative. Leave resolved, deferred, rejected and protected findings quiet while their evidence stays the same.
+6. An ordinary draft or review task. Suggest `/scr:draft N`, `/scr:editor-review N`, `/scr:check-notes` or `/scr:plan` as applicable.
+7. After ordinary review, suggest `/scr:council` for the smallest reviewed milestone that has no complete panel on the current revision. Offer recovery for a partial matching panel, or a comparison only when compatible completed reports exist. Ask for a decision through editor review when there is an open finding. Offer Council for a marked major revision or review disagreement. A typo or Council report cannot establish ordinary review coverage or a new milestone.
+8. Continue the existing lifecycle, translation, publishing, export, save or progress route.
+
+
+For supported work types, offer `/scr:new-people` when characters exist and no people are defined, or `/scr:relationship-map --peoples` to inspect existing relationships.
 
 ## Recommendation shape
 
@@ -157,12 +148,12 @@ Use this hub-first map for specialist requests:
 - **Stuck state** -- If a command failed recently (logged in STATE.md), offer `/scr:troubleshoot` instead of retrying blindly.
 - **Blocking craft question** -- If a context or plan file contains `QUESTION: Blocking`, route to `/scr:discuss N` before drafting.
 - **Non-blocking craft question or watchpoint** -- If only `QUESTION: Non-blocking`, `HUNCH`, or `WATCHPOINT` items remain, allow the next draft or review step and mention the watchpoint in one sentence.
-- **Autopilot mode** -- If config has `autopilot.enabled: true`, run multiple steps in sequence without asking, pausing only per the profile's rules (guided, supervised, full-auto).
+- **Autopilot**. Present it as a separate workflow when the writer asks for it. Its settings grant no follow-up execution in `/scr:next`.
 - **Whole-unit run** -- If the writer wants to take a single unit all the way through in one move (discuss, plan, draft, editor-review, line-edit, submit, save), offer `/scr:cycle N`. It is the single-unit, guided-by-default counterpart to autopilot and ends with a save.
 
 ## Agent and Automation Status
 
-Every `/scr:next` response must include a short status block when it inspected proactive signals or handed off to another command:
+Every `/scr:next` response must include a short status block when it inspected proactive signals:
 
 ```text
 Automation status:
@@ -179,15 +170,16 @@ Candidate local helpers:
 Manual gates:
 - <writer-owned route or none>
 Auto-invoked:
-- <recommended command>: yes/no
-Why: /scr:next routes from disk state; it only runs follow-up commands under autopilot or explicit writer intent
+- none
+Why: /scr:next recommends an action based on disk state
 ```
 
-If autopilot causes `/scr:next` to run another command, the follow-up command must provide its own agent or automation status block.
 
 ## Adaptive naming
 
-Use canonical runnable commands, and adapt the terminology in prompts/output for the current work type. If `command_unit` is `surah`, run `/scr:draft` and frame the work as drafting a surah; keep the command id stable and treat unit labels as presentation only.
+Use canonical runnable commands, and adapt the terminology in prompts/output for the current work type. If `command_unit` is `surah`, suggest `/scr:draft` and frame the work as drafting a surah; keep the command id stable and treat unit labels as presentation only.
+
+A fresh Council may lead only when the host has verified three separate contexts on the active model with access limited to each reader's supplied inputs. When verified, append `--isolated-reviewers=true` or `--isolated-reviewers=false` to `scriveno status` or the standalone engine. This sets `capabilities.isolatedReviewers` for the recommendation only. Omit the flag when unknown. Recheck isolation before starting any reader. Without that evidence offer Council as a conditional alternative. When isolation is unavailable, omit fresh readings. Existing reports remain readable.
 
 ## Response Contract
 
@@ -207,15 +199,10 @@ Next commands:
 
 If exactly one path is clearly best, provide one suggestion. If two, three, or four useful paths exist, show them as alternatives. Do not force a linear path when the writer has a real choice.
 
-If the writer seems unsure or no specific next command is obvious, include this default option:
-
-```markdown
-Next commands:
-- `/scr:next`: Inspect the project state and choose the right next step.
-```
+Filter each recommendation by installed surface, work type and host capability before ranking. Exclude the triggering command and `/scr:next` itself. If the host lacks reviewer isolation, use an available ordinary review or help route. In a guided host, give instructions for opening the command file using the local files connector.
 
 If the command stops because a prerequisite is missing, suggest the command that fixes the prerequisite. Keep every explanation practical and writer-facing.
 
 ## Tone
 
-Brief. Decisive. Don't explain the routing logic to the user -- just tell them what you're doing and do it. They're trusting you to know.
+Give the concrete reason for the recommendation in one sentence.

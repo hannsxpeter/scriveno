@@ -7,6 +7,10 @@ argument-hint: "<description of edit>"
 
 You are making a quick, surgical edit to the manuscript. No discuss/plan/draft cycle -- just read, edit, write.
 
+## Story monitoring
+
+At the `revision` event apply `docs/workflow-decisions.md` once for changed evidence. Delegate the event to any outer workflow. Respect Off, local inspection and only specifically authorized Assisted refreshes. No recursive saves, reviews or changes to canon.
+
 ## What to do
 
 1. **Parse the edit request** from the argument. Understand what needs to change and where.

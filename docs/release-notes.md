@@ -2,6 +2,27 @@
 
 This document is the public-facing summary of what changed between package releases. For package history, see the root [CHANGELOG](../CHANGELOG.md).
 
+## 5.0.0 - 2026-12-18 (unreleased candidate)
+
+### A writing session across revisions
+
+Run `/scr:catch-up` to recover the writing, `/scr:director --impact 2` to trace a change and `/scr:council 5-10` to get three separate readings on the active model. Ordinary editorial review remains separate. An explicit finding disposition can protect a passage or schedule a revision. The writer approves the actual edit separately.
+
+Autopilot and Cycle use the [event rules](workflow-decisions.md). Default installations schedule no panel, refresh or learning. A reader can inspect a recommendation without starting a session. Guided, supervised and full-auto preserve their pauses. Existing publication and translation checks still apply.
+
+### Upgrade and rollback
+
+In 5.0, `/scr:next` only recommends actions, even if you enabled Autopilot in 4.0. Start `/scr:autopilot` explicitly to continue working automatically. Enable a recap on resume, a Director check before planning or an editorial panel at your chosen milestones in `/scr:settings`.
+
+1. Keep the current installer and back up the project, hidden files and private guide history. Use the checked-out installer for this candidate. Inspect `node bin/install.js --project --runtime codex --dry-run` from the checkout or use its absolute path from the target project. Choose the actual runtime and scope. Fresh installs start with core. Explicitly select `--profile full` for the complete set. Upgrades retain existing selections.
+2. Run `scriveno smoke --json`. Preview a broken target with `scriveno sync --repair --runtime codex --project`. Add `--apply` only after reviewing the file list. Unrecognized files stay in place. Inspect the local handoff and confirm the installed profile before continuing.
+3. Old manuscripts need no mandatory conversion. Missing optional settings are disabled. Scores 70 through 74 now pause automatic drafting too. A stricter drift setting remains effective. Recalibrate a changed guide. See [Voice DNA](voice-dna.md) for version history, language-specific registers and restoration.
+4. To roll back, stop the run, disable checkpoints and monitoring, and preserve new writing, decisions, local profiles and reports separately. Restore the previous owned installation from backup or install the recorded 4.0 package in a fresh scope. Compare draft digests and restore only the intended approved guide. Never replace newer writing with the original backup. Review any staged private material before a shared save.
+
+### Evidence
+
+See [5.0 evaluation](../data/proof/voice-dna/EVALUATION.md), [replay fixtures](../data/proof/replay/golden-workflows.json) and [host captures](../data/proof/runtime-parity/capture-status.json). The demonstrations establish routing, record handling and control behavior. Human preferences, long-form quality and bilingual accuracy require separate reader evidence.
+
 ## 4.0.0 - 2026-11-23
 
 ### What changed

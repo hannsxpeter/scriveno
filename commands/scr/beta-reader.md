@@ -1,6 +1,6 @@
 ---
 description: Simulate a beta reader's experience of the manuscript using a fresh-context reader persona.
-argument-hint: "[N] [--focus <area>]"
+argument-hint: "[N] [--focus <area>] [--perspective <reader>]"
 ---
 
 # /scr:beta-reader -- Reader-Perspective Review
@@ -11,7 +11,7 @@ This command simulates an independent reader in a fresh context using the same m
 
 ## Usage
 ```
-/scr:beta-reader [N] [--focus <area>]
+/scr:beta-reader [N] [--focus <area>] [--perspective <reader>]
 ```
 
 **Focus areas:** `pacing`, `character`, `dialogue`, `plot`, `voice`, `worldbuilding`, `emotional-impact`
@@ -21,6 +21,8 @@ This command simulates an independent reader in a fresh context using the same m
 Spawn a beta reader agent that reads the act/manuscript as a *reader*, not an editor. The goal is experiential feedback -- what was it like to read this?
 
 Load `.manuscript/config.json` to get `work_type`. Load Scriveno's installed/shared `CONSTRAINTS.json` (global `~/.scriveno/data/CONSTRAINTS.json` or project `.scriveno/data/CONSTRAINTS.json`) to check adapted names. Use adapted terminology throughout: for sacred work types this command is called 'theological-review', for academic it is 'reviewer-simulation', and for technical work types it is 'usability-review'. Adapt your persona and focus areas accordingly -- a theological reviewer focuses on doctrinal coherence, a reviewer-simulation focuses on argument strength and methodology, and a usability review focuses on task completion, missing prerequisites, ambiguity, and whether a real reader could follow the instructions safely.
+
+**Audience perspective.** With `--perspective <reader>`, use the requested audience role and its plausible prior knowledge. Example readers include a first-time visitor, a new operator, or a knowledgeable genre reader. Keep the existing work-type adaptation and experiential questions. Reject an empty audience or a scope without drafted material. Use the installed `lib/council.js` `perspective` operation documented in `docs/editorial-council.md` to obtain the ordered snapshot. Use a fresh worker whose tools cannot read the manuscript or future excerpts. Give it one drafted file at a time under an opaque reference label. Supply only the audience role, immediate reader-facing context, focus, and current text. Keep the next draft, outline, plans, record, private facts, style instructions, synopsis and other editorial reports outside the reader's context. In the same isolated context, log when attention, expectations, confusion, surprise or emotional engagement change. Record those observations before the next file arrives. After the last file, distinguish the first impression from any hindsight and cite the point in the sequence where it changed. A changed digest requires a fresh reading of the changed scope.
 
 <beta_reader_agent>
   <role>Beta Reader (Reader Perspective)</role>
@@ -72,6 +74,8 @@ Load `.manuscript/config.json` to get `work_type`. Load Scriveno's installed/sha
 
 If the host runtime cannot spawn a beta reader worker, run the beta reader persona in an isolated fresh context. Report that fallback in the status block.
 
+When the host cannot isolate an audience-specific reader from the manuscript filesystem and future excerpts, report that mode as unavailable. Offer the writer an ordinary review or a manual reader handoff through an installed command.
+
 ### OUTPUT
 
 Save to `.manuscript/{act_num}-BETA-READER-NOTES.md`
@@ -90,6 +94,7 @@ Spawned agents:
 Local operations:
 - drafted files checked: {count}
 - focus area applied: yes/no
+- audience perspective: {reader and actual coverage or none}
 - report written: yes/no
 Auto-invoked:
 - none

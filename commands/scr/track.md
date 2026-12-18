@@ -237,6 +237,10 @@ Show passage-by-passage tracked changes in writer-friendly format:
 
 ---
 
+## Checkpoint scope
+
+Before any track operation that creates a commit, review the exact staged paths with `git diff --cached --name-only -z`. If unrelated or private files are already staged, stop and preserve the writer's index. Track creation stages only its named configuration paths. A proposal stages only its named proposal and track metadata paths. Use the save and undo exclusions below for merge staging. Keep raw personal samples, private evaluations, local voice profiles and versions, unshared preferences, unfinished Council runs, first-reading checkpoints and backups outside the default checkpoint.
+
 ## Subcommand: track merge
 
 **Purpose:** Merge a revision track into the canon manuscript, with writer-friendly continuity conflict resolution.
@@ -246,26 +250,25 @@ Show passage-by-passage tracked changes in writer-friendly format:
 1. Resolve `<name>` to a branch via `tracks.json`. If not found: "No revision track called '[name]' found."
 2. Check if the track has any changes ahead of canon. If not: "Nothing to merge. '[name]' has no changes that differ from canon."
 3. Resolve the canon branch using the Canon Branch Resolution rules above.
-4. If not currently on canon, switch to canon first: `git checkout {canon_branch}`. Inform the writer: "Switching to the canon manuscript to accept the revisions."
-5. Attempt the merge without creating the final commit yet: `git merge {branch} --no-ff --no-commit`.
-   This must explicitly block fast-forward merges so `tracks.json` can be updated before the final merge checkpoint is created.
+4. Verify the staged paths are clear of unrelated or private content before switching branches. If not currently on canon, switch to canon first. Inform the writer with “Switching to the canon manuscript to accept the revisions.”
+5. Resolve the verified merge base and compare it with the incoming track tip. If incoming changes include excluded private paths or artifacts from a Council run whose manifest is partial, unreadable or missing, stop before the merge and show the affected paths for review. Git can stage incoming changes as part of the merge. The staging exclusions below apply to the later staging step.
+6. Run `git merge {branch} --no-ff --no-commit` using the verified track branch. Review the staged and unmerged paths before making edits. If unrelated or private files are already staged or involved in the merge, stop with the writer's index and files intact.
+7. Handle versioned state and generated files before any prose conflicts.
+   - For `.manuscript/director/DECISIONS.md`, read the complete base, canon and incoming blobs from the verified Git stages or commits, including for a clean merge. Use `node <data-dir>/lib/editorial-memory.js merge-decisions` with JSON fields `base`, `canon` and `incoming` on stdin. Pass `null` only for a verified absent blob. The helper returns a verified `ledger` or an error. Its union preserves the sequence within each work, track and finding. With conflicting amendments to the same decision chain, leave the original blobs intact and pause for a specific writer resolution. Apply the verified ledger to its exact path after confirming that the index stages still match the inputs. Stage only the validated version.
+   - Treat `.manuscript/director/attention.json` and Director snapshot files as derived caches. If the attention pointer conflicts, retain the verified canon version if one exists, or resolve it as absent when canon has no pointer. Keep known snapshot files intact and stop for an unexpected conflict or a modified generated file. After the merge, the old attention pointer is valid only if its source fingerprint still matches. Rebuild with a separately authorized `/scr:director --refresh` when requested.
+   - For private ledgers, metadata, or unfamiliar file types, stop for scoped reconciliation. Use the prose resolution options for prose passages.
 
-**If clean merge (no conflicts):**
+**Finalize the merge**
 
-```
-Revision track '<name>' merged into the canon manuscript. All changes accepted.
-
-Tip: Run `/scr:continuity-check` to verify everything reads smoothly after merging.
-```
-
-Update `tracks.json`: set the track's `status` to `"merged"` and `merged_at` to the current ISO timestamp, then create the final merge commit:
+Update `tracks.json` with `status` set to `"merged"` and `merged_at` set to the current ISO timestamp. Stage the manuscript and metadata with the following exclusions, then inspect the exact staged paths and check for any unresolved paths again. If unrelated files, private paths or artifacts of an incomplete Council run are staged, stop and preserve the index. Commit only after these checks pass.
 
 ```
-git add .manuscript/
+git add .manuscript/ ':!.manuscript/voice/**' ':!.manuscript/director/PREFERENCES.md' ':!.manuscript/evaluations/**' ':!.manuscript/**/.pending*' ':!.manuscript/**/.first-readings.json' ':!.manuscript/**/*.bak'
+git diff --cached --name-only -z
 git commit -m "Merged revision track: track/{slug}"
 ```
 
-Never interpolate the raw writer-provided label directly into a shell command. Use the sanitized slug or another shell-safe identifier in git commit messages.
+Use verified shell-safe identifiers when constructing Git arguments. Report the successful merge to the writer and suggest `/scr:continuity-check` when useful.
 
 **If continuity conflicts arise (D-02):**
 
@@ -292,11 +295,8 @@ How would you like to resolve this?
 After the writer chooses for each conflict:
 - Apply the resolution by editing the conflicted file (remove conflict markers, keep the chosen content).
 - For "Keep both": concatenate both versions separated by `---` (scene break / horizontal rule).
-- Stage the resolved file: `git add <file>`.
-- After all conflicts are resolved, update `tracks.json`: set `status` to `"merged"`, `merged_at` to current timestamp.
-- Then stage the manuscript and metadata together and create the final merge commit:
-  `git add .manuscript/ && git commit -m "Merged revision track: track/{slug} (conflicts resolved)"`
-- Never interpolate the raw writer-provided label directly into a shell command. Use the sanitized slug or another shell-safe identifier in git commit messages.
+- Verify each resolved prose path is in scope before staging it.
+- Complete the same merge finalization steps and staging exclusions above after the prose conflicts are resolved. Use `git commit -m "Merged revision track: track/{slug} (conflicts resolved)"` for that single final commit.
 
 ```
 All continuity conflicts resolved. Revision track '<name>' is now merged into canon.

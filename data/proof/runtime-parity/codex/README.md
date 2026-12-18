@@ -1,10 +1,12 @@
 # Codex Host Capture
 
-Status: queued.
+Status: partial.
 
-Evidence level: host-capture-ready.
+Evidence level: host-partial.
 
-This directory is reserved for a real Codex host-runtime transcript. It is not marked verified until `TRANSCRIPT.md` or an equivalent screenshot artifact is committed from an actual Codex run that follows [HOST-CAPTURE-PROTOCOL.md](../HOST-CAPTURE-PROTOCOL.md).
+On 2026-12-18 the automated acceptance exercise ran Codex CLI 0.171.0 with GPT-6.2 Sol at high effort, local 4.0.0 from `b375700`, project scope, full profile. The [transcript](TRANSCRIPT.md) shows the installed prompt, demo and next step checks. The writing sample used the current session. Native command dispatch, isolated drafting, review and a save remain unverified. Context use per skill is unknown.
+
+The 5.0 candidate run used a separate project-scope core install on the same host and model. The transcript includes a read-only briefing, a Director inspection and a test with reviewer isolation unavailable. Use the [installation evidence](../../first-run/README.md) for the final candidate inventory.
 
 Required command shape:
 
@@ -24,3 +26,5 @@ Minimum result:
 - The next command points at drafting or reviewing the expected unit.
 - The save step produces a checkpoint or states why local save is unavailable.
 - The transcript states whether native agent spawning, prompt-run fallback, or no worker ran.
+
+[Three fresh same-model readings](COUNCIL.md) records a separate coordinator-led test.

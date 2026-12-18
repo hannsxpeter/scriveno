@@ -6,6 +6,10 @@ Each set is intentionally small. Use `/scr-next`, `/scr:next`, or `$scr-next` wh
 
 The flagship starter path is still longform voice preservation: set up the work, profile the writer, draft one unit, review it, then ask next. The other sets show range without making every feature compete for attention at first run. See [Versatility Paths](versatility-paths.md) when you want a curated showcase across technical, sacred, visual, translation, and publishing workflows.
 
+## Return to a manuscript
+
+Try `/scr:catch-up`, then `/scr:director --impact 2` for a proposed change or `/scr:council 1-4` for competing editorial readings. The book stays unchanged. Ask `/scr:settings` to explain optional checkpoints for future runs.
+
 ## First 10 Minutes
 
 - `/scr:first-run` runs the guided proof path and shows runtime-specific command shapes.

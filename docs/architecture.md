@@ -435,7 +435,7 @@ The voice-checker agent (`agents/voice-checker.md`) compares drafted prose again
 - Specific issues organized by category (structural voice, lexical voice, character voice, AI-slop indicators)
 - Severity ratings (drift vs critical violation)
 
-The voice-checker is invoked after every drafted unit and returns an Overall score (0-100). Normalized drift is `drift = (100 - score) / 100`, so the default `config.json` threshold of 0.3 means the writer is offered a re-draft when the voice score falls below 70. See the "Normalized drift" section of `agents/voice-checker.md` for the single definition callers share.
+Each drafted unit gets a [voice comparison](voice-dna.md). Automation pauses below 75, for an unverified comparison or when drift exceeds the configured threshold. Guide history and calibration follow the exact approved bytes.
 
 ### Calibration
 
@@ -449,7 +449,7 @@ Scriveno's `package.json` has no runtime dependencies. The installer and support
 
 ### Plan is canonical
 
-The product plan is the source of truth. If a command file contradicts the plan, the command file is wrong. This ensures consistency across 127 commands and prevents drift as multiple contributors work on the system.
+The product plan is the source of truth. If a command file contradicts the plan, the command file is wrong. This ensures consistency across 130 commands and prevents drift as multiple contributors work on the system.
 
 ### Backward compatibility
 

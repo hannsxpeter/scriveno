@@ -27,6 +27,10 @@ You are showing or modifying the project settings.
    - **Pitfalls enabled** (on/off -- whether the drafter loads the per-work-type pitfall pack)
    - Export defaults
 3. If the writer wants to change a setting, update `config.json` accordingly. For the `autopilot`, `authenticity`, and `draft` blocks, accept these values:
+   - `presentation` accepts `writer`, `editor` and `developer`. Resolve project presentation, then installer presentation, then the project and installer `developer_mode` booleans, then writer. Skip invalid values with a warning. Never change an existing setting on read. See `docs/conversation.md`.
+   - `autopilot.catch_up_on_resume` and `autopilot.director_before_plan` are separate booleans, both default false. `autopilot.council_at` accepts `off` (default), `unit`, `book` or `both`. Explain the number of readings and confirm scope before saving an authorization.
+   - `catch_up.after_days` is a positive integer, default 7. `catch_up.suggestions`, `director.suggestions` and `council.suggestions` default true. `council.milestone` can mark a book, unit or range for recommendation only. Clear with null.
+   - `director.mode` accepts `off` (default), `observer`, `learning` or `assisted`. `director.refresh_on` defaults to an empty array. Confirm each event from `draft`, `revision`, `review`, `save` and `completion`. Leaving Assisted clears standing refresh grants. Turning off monitoring preserves history. Explain `docs/workflow-decisions.md` before opt-in. Preserve unknown keys.
    - `autopilot.profile`: `guided`, `supervised`, or `full-auto`
    - `autopilot.include_matter`: `true` or `false`
    - `autopilot.matter_level`: `minimum`, `balanced`, or `maximum`

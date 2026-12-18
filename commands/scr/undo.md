@@ -72,6 +72,7 @@ You are reverting the writer's work to the last save point. Your job is to do th
    - Include word count or change summary if available
 
 7. **If the writer says "yes":**
+   - Inspect the existing index and the target change first. Stop on unrelated staged content, private material, unfinished Council runs or a calibration mismatch. Exclude every incomplete run directory when staging and verify the staged paths before committing.
    - Run: `git revert {target hash} --no-commit` so the revert is applied but not committed yet
    - If the revert exits with a conflict, or if any `.manuscript/` file now contains a line starting with `<<<<<<<`, `=======`, or `>>>>>>>`, do not commit. Run `git revert --abort` when available, report that the undo was blocked by a merge conflict, and list the conflicted files. If abort is not available, leave the worktree uncommitted and tell the writer to ask for developer-mode help before saving.
    - Update STATE.md to reflect the reverted position:
@@ -79,7 +80,8 @@ You are reverting the writer's work to the last save point. Your job is to do th
      - Update current unit / stage if the undo changes the workflow position
    - Stage the reverted manuscript plus the updated state and create one final undo commit:
      ```
-     git add .manuscript/
+     git add .manuscript/ ':!.manuscript/voice/**' ':!.manuscript/director/PREFERENCES.md' ':!.manuscript/evaluations/**' ':!.manuscript/**/.pending*' ':!.manuscript/**/*.bak' ':!.manuscript/**/.first-readings.json'
+     git diff --cached --name-only
      git commit -m "Undid save {target hash}: {writer-friendly description}"
      ```
      This final commit must include both the reverted manuscript files and the `STATE.md` update so the worktree is clean after undo succeeds.

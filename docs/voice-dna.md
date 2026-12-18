@@ -251,6 +251,54 @@ The same rule layer also has a diagnostic side. When you ask "is this AI" or "do
 
 See [docs/drafter-quality.md](drafter-quality.md) for the full system, including model-tier recommendations. See [Authenticity And AI Detectors](authenticity-and-detectors.md) for the external-detector policy.
 
+## Voice decisions
+
+| Available comparison | Band | Progression |
+| --- | --- | --- |
+| Score below 75 | Attention | Pause, regardless of the drift threshold |
+| Score 75 up to 90 | Warning | Continue with the warning unless drift exceeds the threshold |
+| Score 90 or above | Pass | Continue unless drift exceeds the threshold |
+| Comparison unavailable | Unverified | Pause automatic progression and show what verification is missing |
+
+Only a fresh comparison supplies a score. Where the host supports an isolated prompt but no native worker, run the comparison in that context and disclose the fallback. Where only the drafter's self-check is available, disclose it and report unverified. Neither path promises a perfect match.
+
+All scored rows use `drift = (100 - score) / 100`. Pause when drift **exceeds** the threshold. Equality is permitted. The default stays at 0.3. Keep the existing `voice.drift_threshold` value and report all reasons that fired. On upgrade, scores 70 through 74 now pause under the below-75 rule even when the stored threshold permits them. A tighter threshold can pause a result in any scored band. A warning from 75 through 89 remains visible.
+
+Use `lib/voice-profiles.js` from the active installation with `node <helper> assessment <score|unverified>` in the resolved project root. Results include `band`, `pause`, and `reasons`. Before direct, chained or retried drafting, use `node <helper> guide`. A missing or template guide routes to `/scr:profile-writer`. The shared template check looks for template placeholders or fewer than eight substantive, non-heading lines. An uncalibrated guide routes to `/scr:voice-test`. Older guides marked calibrated remain readable. A profile remains a prerequisite even when the writer skips unit planning. `quick-write` uses the current conversation and discloses whether it verified the new passage with `--full`.
+
+The comparison cites evidence for cadence, register, diction and dialogue. Pass those findings and the relevant passages to a separate, writer-approved rewrite. Keep the score out of the rewrite prompt. Recheck the changed text in a fresh context.
+
+## Profiles and guide history
+
+`/scr:profile-writer --profile fiction/watchmaker --analyze Sample.md` creates a named profile proposal. The six kinds are personal, professional, academic, fiction, narrator and character. `--profiles` lists stored profiles. A named profile remains separate from the active guide until the writer approves the diff from `--use <kind/name>`. An explicitly selected character profile guides that speaker independently of narration. The project guide is always loaded first, and the series guide remains an optional baseline.
+
+`/scr:voice-test` binds the sample approval to the guide bytes used for it. Sample approval uses the exact preview. Later checks tolerate line-ending differences, trailing spaces and final blank lines. A change to the words or indentation requires calibration. `/scr:profile-writer --versions` lists stored snapshots. `--restore <version>` previews a snapshot, then restores it after confirmation. An exact restored guide uses its matching calibration if available. Legacy projects without version history still read the existing calibration flag. The first confirmed guide change begins a version history. An unsnapshotted version can be calibrated after it is restored.
+
+Profiles and versions live in `.manuscript/voice/`. Only explicit import or export uses the legacy home-directory profile. An ordinary save includes the active guide and `.manuscript/VOICE-CALIBRATION.json`. This record contains a guide digest, format version, command and approval time. A null time means the current guide needs calibration. Private snapshots and named profiles stay local by default. Review the diff before approving work history and cite private samples instead of copying them. A learning proposal that affects voice stays a proposal until the writer approves the actual guide diff.
+
+### Installed helper
+
+Use the installed `lib/voice-profiles.js` from the selected work's project root. The helper returns JSON. Read-only previews do not write project state. Show the complete intended diff before asking for approval. Add the preview's exact `approval` as the final argument to the corresponding `apply` call and resend the same payload when there is one. If the input paths or bytes change, generate a fresh preview and seek approval again. A write lock serializes helper operations. If a run was interrupted and left `.manuscript/.voice-write.lock`, stop and establish whether its owner still has a write in progress before any cleanup or retry.
+
+| Read or preview command | Input or purpose |
+| --- | --- |
+| `profiles`, `profile <kind/name>`, `versions` | Read project records |
+| `inputs [character/<name> ...]` | Retrieve the source guide first, then scoped speaker overlays |
+| `preview profile <kind/name>`, `preview guide` | JSON object on stdin with proposed `text` |
+| `preview activate <kind/name>`, `preview restore <version>` | Resolve the stored profile or snapshot, then show the active guide diff |
+| `preview calibrate` | Capture the exact guide before showing a sample. Apply only after sample approval |
+| `preview selection <draft-filename>` | JSON object with exact `edits` and `protected` strings |
+| `target <lang>/<register>`, `preview target <lang>/<register>` | Read a target profile, or propose one using JSON with `text` |
+| `terms` | Read JSON with `entries` of `{source, target, location}`. Return conflicts for a writer decision |
+
+`/scr:voice-check --compare` compares passages to approved exemplars and cites cadence, register, diction, dialogue and intentional exceptions. `/scr:line-edit --selection` previews exact spans against unique anchors. Check meaning and voice before approval. Any unselected prose, formatting and line endings stay byte-identical. A protected overlap, duplicate anchor or changed file cancels the edit.
+
+### Translated voices
+
+Set up target guidance with `/scr:translation-glossary ja --voice formal`, then use `/scr:translate ja --register formal`. Profiles are scoped to the work, language and register. An explicitly requested missing profile pauses the run. Without a selected target profile, the existing source-guide workflow can produce a provisional translation and reports the missing target guidance. Each fresh translator reads voice guidance before source text, then approved terms, speaker guidance, relevant memory and the prior translated tail. Conflicting approved terms require a decision. Target-language preferences never modify the source guide.
+
+Use `/scr:back-translate <language>` to compare meaning and target register independently. Check evidence, names, numbers, units, qualifiers, negation and omissions separately from style. A translation and a model comparison remain distinct from a qualified target-language reader's review.
+
 ## Evaluation Harness
 
 Scriveno now ships a small deterministic Voice DNA replay harness:
@@ -305,5 +353,5 @@ This is not a fake objective prose score. It is a regression guard for Scriveno'
 - [Drafter Quality](drafter-quality.md) -- the three rule layers, the `draft` config block, and model-tier recommendations
 - [Authenticity And AI Detectors](authenticity-and-detectors.md) -- external detector scores, process evidence, and detector-aware authenticity
 - [Proof Badges](proof-badges.md) -- evidence levels for major product claims
-- [Command Reference](command-reference.md) -- Full list of all 127 commands with usage and examples
+- [Command Reference](command-reference.md) -- Full list of all 130 commands with usage and examples
 - [Work Types Guide](work-types.md) -- How work types adapt Scriveno's vocabulary and commands

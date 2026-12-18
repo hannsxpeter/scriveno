@@ -7,6 +7,10 @@ argument-hint: "[category or search term, optional]"
 
 You are helping the user navigate Scriveno commands. Load Scriveno's installed/shared `CONSTRAINTS.json` (global `~/.scriveno/data/CONSTRAINTS.json` or project `.scriveno/data/CONSTRAINTS.json`) to see every command and its availability.
 
+## Returning and reviewing
+
+Filter all suggestions by actual installed commands, prerequisites and work type. On a return, explain `/scr:catch-up` for a short recap or a question about the writing. For a changed detail, offer `/scr:director --impact N`. For three independent readings, show `/scr:council` for the drafted book or `/scr:council 5-10` for a range. Explain any limits on reviewer isolation. Follow the read-only priority in `/scr:next` for closeout. For automation questions show the separate opt-ins in `/scr:settings` and `docs/workflow-decisions.md`. No suggestion runs a command.
+
 ## What to do
 
 1. **Check for a `.manuscript/` directory in the current project.**
@@ -37,7 +41,7 @@ You are helping the user navigate Scriveno commands. Load Scriveno's installed/s
 
 ## The "getting started" view (no project yet)
 
-Ask the user what they want to do. Don't list all 127 commands -- show them this:
+Ask the user what they want to do. Don't list all 130 commands -- show them this:
 
 ```
 Scriveno -- ready to start.

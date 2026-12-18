@@ -1,6 +1,6 @@
 ---
 description: Perform a line-level prose quality pass with inline annotations.
-argument-hint: "[N]"
+argument-hint: "[N] [--selection]"
 ---
 
 # /scr:line-edit -- Line-Level Prose Quality Pass
@@ -9,10 +9,18 @@ Perform a line-level editing pass on drafted prose, presenting inline annotation
 
 ## Usage
 ```
-/scr:line-edit [N]
+/scr:line-edit [N] [--selection]
 ```
 
 - `N` -- Scope to a specific unit (act, chapter, surah, etc. per work type). Omit for full manuscript.
+
+## Selection mode
+
+With `--selection`, ask for the exact current passage or use the selection supplied by the writer. Resolve it to one current `.manuscript/drafts/body/*-DRAFT.md` file per preview. If a quote repeats, request more surrounding text but keep any protected fragment out of the replacement span. Use the existing approved protected passages that intersect the file and any additional protection the writer supplied. Unresolved or moved protection needs a writer decision. Preserve protected spans as literal anchors, including punctuation and whitespace. For multiple files, produce separate previews and approvals.
+
+Follow the normal meaning and voice checks on the selected lines. Compare proposed output to the original for facts, timing, modality and implied meaning. Check cadence, intentional fragments, register, names and evidence with the guide and existing exceptions. Show both the narrow before/after diff and any unresolved meaning or voice issue. Keep voice-check scores outside this prompt.
+
+Use the installed `lib/voice-profiles.js` from the resolved project root. Run `preview selection <draft-filename>` with a JSON object on stdin containing `edits` (each has an exact `anchor` and exact `replacement`) and `protected` (exact strings). The helper checks that anchors are unique and disjoint and computes the candidate from original bytes outside the edits. Require explicit approval for the diff and named file. Run `apply selection <draft-filename> <approval>` with the exact same JSON. A stale or ambiguous anchor, protected overlap, changed input, or helper failure cancels the write. Show a fresh preview if needed. On success, review the changed span again for voice and meaning. In selection mode, skip the general report and autosave; present the preview or result in chat. If the helper is unavailable, present suggestions only.
 
 ## Instruction
 

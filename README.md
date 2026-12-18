@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/hannsxpeter/scriveno/main/assets/hero.svg" alt="Scriveno 4.0.0. Drafted prose that sounds like the writer, not like AI. A status board lists 50 work types, 127 commands, 11 installer targets, 15 plus Voice DNA dimensions, and 9 work type groups." width="100%">
+  <img src="https://raw.githubusercontent.com/hannsxpeter/scriveno/main/assets/hero.svg" alt="Scriveno 5.0.0. Drafted prose that sounds like the writer, not like AI. A status board lists 50 work types, 130 commands, 11 installer targets, 15 plus Voice DNA dimensions, and 9 work type groups." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/hannsxpeter/scriveno/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hannsxpeter/scriveno/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/@hxp-tools/scriveno"><img alt="npm" src="https://img.shields.io/npm/v/@hxp-tools/scriveno.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/version-4.0.0-blue"></a>
+  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/version-5.0.0-blue"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
   <a href="docs/runtime-support.md"><img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen"></a>
   <a href="https://www.npmjs.com/package/@hxp-tools/scriveno"><img alt="Downloads" src="https://img.shields.io/npm/dm/@hxp-tools/scriveno.svg"></a>
@@ -50,7 +50,7 @@ That installs Scriveno into your agent. Then, inside the agent, run the narrow p
 | Codex | `$scr-first-run` | `$scr-demo`, `cd scriveno-demo`, `$scr-next`, `$scr-draft 5`, `$scr-editor-review 5`, `$scr-save` |
 | Other slash-command hosts | `/scr:first-run` | `/scr:demo`, `cd scriveno-demo`, `/scr:next`, `/scr:draft 5`, `/scr:editor-review 5`, `/scr:save` |
 
-When you are ready for your own manuscript, run `/scr-new-work` (or `/scr:new-work`, `$scr-new-work`). If you only ever type `/scr-next` in Claude Code, you can complete an entire novel. It always knows what's next.
+When you are ready for your own manuscript, run `/scr-new-work` (or `/scr:new-work`, `$scr-new-work`). In Claude Code, `/scr-next` suggests one action and explains why. Run the suggested command when ready, or choose `/scr-autopilot` for a longer run with checkpoints.
 
 Optional zero-install terminal checks:
 
@@ -166,7 +166,7 @@ Each work type has its own structural hierarchy and **industry-standard word cou
 
 ## What is in the box
 
-Scriveno profiles the writer, loads that voice into every drafting step, and keeps each unit on fresh context so the prose stays specific to the project. From there, it expands into 127 writing commands covering the rest of the pipeline:
+Scriveno profiles the writer, loads that voice into every drafting step, and keeps each unit on fresh context so the prose stays specific to the project. From there, it expands into 130 writing commands covering the rest of the pipeline:
 
 - **Create** -- Set up a project with tailored context files. Progressive onboarding, never overwhelming.
 - **Write** -- Discuss, plan, draft, and revise one unit at a time. The drafter agent loads your Voice DNA and writes in *your* voice, not generic AI prose.
@@ -176,11 +176,26 @@ Scriveno profiles the writer, loads that voice into every drafting step, and kee
 - **Translate** -- Deep translation with glossary management, cultural adaptation, back-translation verification, multi-language simultaneous publishing.
 - **Collaborate** -- Parallel revision tracks, co-writing workflows, continuity merge checking.
 
-All 127 commands are listed with usage, flags, and examples in the [Command Reference](docs/command-reference.md).
+All 130 commands are listed with usage, flags, and examples in the [Command Reference](docs/command-reference.md).
 
 ---
 
+## Return to a book
+
+In Codex, try `$scriveno Catch me up on Petra`. In Claude Code use `/scr-do`, or use `/scr:do` in a standard command host. Each direct command still works. A fresh install starts with the core workflow. Choose `--profile full` for every specialist tool. Upgrades keep the installed profile.
+
+| What you want to know | Command | Result |
+| --- | --- | --- |
+| Where did I leave off? | `/scr:catch-up` | A short, read-only account of drafted events, plans and open choices |
+| What breaks if the workshop stays locked? | `/scr:director --impact 2` | The affected passages and what still needs checking |
+| How would three editors read this book? | `/scr:council` | Strict, lenient and moderate readings of one draft, with dissent and coverage visible |
+| What should I do next? | `/scr:next` | One recommendation, the reason and any useful alternatives |
+
+Use the [story records](docs/story-memory.md) to protect a deliberate choice. The [Council](docs/editorial-council.md) uses the active model and host. Missing reviewer isolation is disclosed. A review never edits prose. Use `/scr:line-edit --selection` to inspect and approve a specific change.
+
 ## Autopilot mode
+
+For a supervised run, ask settings to enable a recap at resume, check story consequences before planning and call the three editors once at book completion. These [optional checkpoints](docs/workflow-decisions.md) default off for every profile. Full-auto still stops at required decisions. Suggestions alone never start work.
 
 Run the full pipeline autonomously. Three profiles:
 
@@ -256,6 +271,8 @@ Scriveno currently ships installer targets for these AI tooling environments:
 
 ## Writer mode and developer mode
 
+Choose writer for a short handoff, editor for evidence and disagreements, or developer for inputs and worker status. Every [presentation mode](docs/conversation.md) shows approvals and missing coverage.
+
 Scriveno detects non-technical writers and hides git terminology. Instead of `commit`, `branch`, `merge`, `diff` -- you see `save`, `version`, `compare`, `accept changes`. All the power, none of the coding jargon. Technical writers can enable developer mode in settings for full git access and verbose output.
 
 <details>
@@ -269,7 +286,7 @@ Scriveno detects non-technical writers and hides git terminology. Instead of `co
 
 4. **Tradition-native vocabulary.** A Quran commentary uses surahs and ayahs. A Bible study uses books and verses. A screenplay uses acts and scenes. The tool adapts to the tradition -- the writer never adapts to the tool.
 
-5. **`/scr-next` always works in Claude Code.** The universal interface. A writer who only ever types `/scr-next` can complete an entire novel, from blank page to KDP package.
+5. **Choose how far to go.** Ask `/scr-next` for advice, `/scr-cycle` for a unit, or `/scr-autopilot` for a longer run. The [checkpoint settings](docs/workflow-decisions.md) control when the three new skills join in.
 
 </details>
 
@@ -283,7 +300,7 @@ Start here:
 - [Getting Started](docs/getting-started.md) -- Install to first draft in 10 minutes
 - [Starter Sets](docs/starter-sets.md) -- Small command paths for drafting, world and research, polishing, publishing, translation, sacred commentary, and repair
 - [Proof Artifacts](docs/proof-artifacts.md) -- Canonical proof hub for the watchmaker sample flow and Voice DNA before/after bundle
-- [Command Reference](docs/command-reference.md) -- All 127 commands with usage, flags, and examples
+- [Command Reference](docs/command-reference.md) -- All 130 commands with usage, flags, and examples
 
 <details>
 <summary>All documentation</summary>
@@ -316,9 +333,9 @@ Start here:
 
 ## Status
 
-**Version:** 4.0.0
+**Version:** 5.0.0
 
-Scriveno's core command surface is stable across 127 commands, 50 work types, and 11 installer targets. Version 4.0.0 is the relaunch under the scoped package name `@hxp-tools/scriveno`, so the current install command is `npx @hxp-tools/scriveno@latest` and the `scriveno` command it installs is unchanged. There are no command, work-type, or Voice DNA changes in this release. The earlier unscoped `scriveno` package was unpublished, and the older `scriveno-cli` and `scriven-cli` names are historical only. Do not treat any legacy package name as active.
+Scriveno 5.0.0 is an unreleased candidate with 130 commands, 50 work types and 11 installer targets. Use the checked-out installer for this candidate. The published package remains `@hxp-tools/scriveno`. See [release notes](docs/release-notes.md) and [test evidence](docs/proof-badges.md) for coverage and limitations.
 
 Version 3.8.0 made provenance hygiene executable from the installed package (`scriveno provenance-check` and `scriveno provenance-clean`), with dry-run-first cleaning and an opt-in watermarks-remover provider with local fallback. See [CHANGELOG](CHANGELOG.md) for the full package history and [docs/release-notes.md](docs/release-notes.md) for the public-facing summary. See [Quick Proof](docs/quick-proof.md) for the fastest proof path, [Shipped Assets](docs/shipped-assets.md) for the canonical asset inventory, and [Runtime Support](docs/runtime-support.md) for the runtime compatibility matrix.
 

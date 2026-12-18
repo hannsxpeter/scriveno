@@ -1,6 +1,6 @@
 # Command Reference
 
-Scriveno has **127 commands** organized into **14 categories**. Commands adapt automatically to your work type -- for example, `/scr:draft` talks about drafting a surah for Quranic commentary, an act for screenplays, and a section for research papers.
+Scriveno has **130 commands** organized into **14 categories**. Commands adapt automatically to your work type -- for example, `/scr:draft` talks about drafting a surah for Quranic commentary, an act for screenplays, and a section for research papers.
 
 Commands marked with **adaptive terminology** change how Scriveno talks about your work type's `command_unit` in `.manuscript/config.json`, while keeping the runnable command id stable. Commands marked with **group adaptation** have different labels for specific work type groups (academic, sacred, etc.).
 
@@ -107,7 +107,7 @@ Draft all scenes in Chapter 5. Each scene gets fresh context with STYLE-GUIDE.md
 
 **Description:** Walk the writer through editorial review, manage editor-writer collaboration workflow with proposal reviews, notes, and decision tracking.
 
-**Usage:** `/scr:editor-review [N] [--proposal <name> | --notes | --respond <name>]`
+**Usage:** `/scr:editor-review [N | --developmental [N-M] | --finding <id> | --proposal <name> | --notes [unit] | --respond <name>]`
 
 **Prerequisites:** Draft files must exist in `.manuscript/drafts/body/` (`{N}-*-DRAFT.md`)
 
@@ -272,6 +272,24 @@ Start a series bible for a trilogy. Track characters, world details, and timelin
 
 Commands for finding your way through the workflow and understanding your manuscript.
 
+### `/scr:director`
+
+**Description:** Inspect source-linked story continuity, reader knowledge, obligations, and revision impact on the active manuscript
+
+**Usage:** `/scr:director [--focus <topic>|--impact <unit>|--deep|--refresh]`
+
+**Available for:** All work types
+
+**Prerequisites:** A manuscript with relevant evidence
+
+**Example:**
+```
+/scr:director --impact 2
+```
+Trace consequences of a proposed change without altering the draft. `--refresh` writes only explicitly authorized indexes and the action log.
+
+---
+
 ### `/scr:first-run`
 
 **Description:** Run the guided first-run path through install checks, demo proof, starter choices, and next commands.
@@ -290,7 +308,7 @@ Show the proof-first path, runtime command shapes, demo sequence, proof artifact
 
 ### `/scr:next`
 
-**Description:** Auto-detect what to do next in your workflow and run it. The one command a writer can always use.
+**Description:** Recommend the next action in the writing workflow.
 
 **Usage:** `/scr:next`
 
@@ -442,6 +460,24 @@ See word counts per chapter, total pages, progress against targets, and estimate
 ## Session
 
 Writer-friendly git abstractions. Save your work, compare versions, and undo mistakes -- no git knowledge required.
+
+### `/scr:catch-up`
+
+**Description:** Reorient yourself in a manuscript with a read-only recap of the draft, decisions, and next step
+
+**Usage:** `/scr:catch-up [--deep|--story|--characters|--threads|--decisions|--changes|--editorial|--series] [topic] [--as-of N]`
+
+**Available for:** All work types
+
+**Prerequisites:** None. A missing handoff limits the available history.
+
+**Example:**
+```
+/scr:catch-up --characters Petra --as-of 4
+```
+Show only what a reader could know about Petra through Scene 4. Use the [story memory guide](story-memory.md) for focused questions.
+
+---
 
 ### `/scr:save`
 
@@ -1090,7 +1126,7 @@ Commands for calibrating voice and polishing prose.
 
 **Description:** Voice calibration gate. Generates a work-type-aware sample in the writer's proposed voice and asks "does this sound like you?" before any real drafting begins.
 
-**Usage:** `/scr:voice-test`
+**Usage:** `/scr:voice-test [--profile <kind/name>]`
 
 **Prerequisites:** None
 
@@ -1108,7 +1144,7 @@ Scriveno drafts a work-type-aware sample using your voice profile. If it doesn't
 
 **Description:** Perform a line-level prose quality pass with inline annotations.
 
-**Usage:** `/scr:line-edit [N]`
+**Usage:** `/scr:line-edit [N] [--selection]`
 
 **Prerequisites:** Draft must exist
 
@@ -1184,6 +1220,24 @@ Skip the plan-then-draft workflow and just write. Good for inspiration strikes o
 
 Commands for reviewing your manuscript from different angles -- continuity, voice, sensitivity, pacing, dialogue, and reader experience.
 
+### `/scr:council`
+
+**Description:** Review a draft through three isolated editorial readings and preserve agreement, dissent, and verified evidence.
+
+**Usage:** `/scr:council [book | N | N-M] [--focus <area>] [--debate] [--compare | --final]`
+
+**Available for:** All work types
+
+**Prerequisites:** Drafted text in the requested scope
+
+**Example:**
+```
+/scr:council 5-10 --focus pacing
+```
+The [three editors](editorial-council.md) read the same revision independently. For the entire drafted book omit the range. Use `--compare` to inspect existing reports without starting another review.
+
+---
+
 ### `/scr:continuity-check`
 
 **Description:** Automated continuity verification to scan for narrative contradictions across the manuscript.
@@ -1209,7 +1263,7 @@ Find contradictions: "In Chapter 3 Maria has brown eyes, but in Chapter 7 they'r
 
 **Description:** Compare drafted prose against STYLE-GUIDE.md to detect voice drift.
 
-**Usage:** `/scr:voice-check [N]`
+**Usage:** `/scr:voice-check [N] [--compare]`
 
 **Prerequisites:** Draft and STYLE-GUIDE.md must exist
 
@@ -1317,7 +1371,7 @@ Check that each character sounds distinct, dialogue tags are clear, and scenes a
 
 **Description:** Simulate a beta reader's experience of the manuscript using a fresh-context reader persona.
 
-**Usage:** `/scr:beta-reader [N] [--focus <area>]`
+**Usage:** `/scr:beta-reader [N] [--focus <area>] [--perspective <reader>]`
 
 **Prerequisites:** Draft must exist
 
@@ -1991,7 +2045,7 @@ Commands for translating your manuscript into other languages with consistency a
 
 **Description:** Translate manuscript to target language with glossary and translation memory support.
 
-**Usage:** `/scr:translate <language> [--all] [--from <unit>] [--languages] [--add-language <lang>]`
+**Usage:** `/scr:translate <language> [--all] [--from <unit>] [--register <name>] [--languages] [--add-language <lang>]`
 
 **Prerequisites:** Complete draft must exist
 
@@ -2015,7 +2069,7 @@ Translate the entire manuscript to French, unit by unit, using your glossary and
 
 **Description:** Create and manage bilingual term glossary for consistent translation.
 
-**Usage:** `/scr:translation-glossary <language> [--add <term> --translation <value>] [--import] [--review] [--category <cat>]`
+**Usage:** `/scr:translation-glossary <language> [--add <term> --translation <value>] [--import] [--review] [--category <cat>] [--voice <register>]`
 
 **Prerequisites:** None
 
@@ -2086,7 +2140,7 @@ Generate a report of cultural references that need adaptation for Japanese reade
 
 **Description:** Translate the translation back to source language and show side-by-side comparison with drift annotations.
 
-**Usage:** `/scr:back-translate <language> [--unit <unit>] [--report]`
+**Usage:** `/scr:back-translate <language> [--unit <unit>] [--report] [--register <name>]`
 
 **Prerequisites:** Translation must exist for the language
 
@@ -2285,25 +2339,15 @@ Complements `/scr:health` (structural fixer) by interrogating whether the *recor
 
 **Description:** Synchronize installed Scriveno runtime commands, skills, and agents with the current source.
 
-**Usage:** `/scr:sync [--check] [--apply] [--runtime <key>] [--detected] [--global|--project] [--writer|--developer]`
+**Usage:** `/scr:sync [--check|--repair [--apply]] [--runtime <key>] [--global|--project [path]] [--profile <key>]`
 
-**Prerequisites:** Node.js >=20.0.0 and a Scriveno package or repo checkout with `bin/install.js`
-
-**Flags:**
-- `--check` -- Report stale installed runtime files without writing changes
-- `--apply` -- Re-run the installer for stale or selected runtimes
-- `--runtime <key>` -- Sync one runtime such as `codex` or `claude-code`
-- `--detected` -- Sync every runtime the installer detects
-- `--global` / `--project` -- Choose the installed runtime scope
-- `--writer` / `--developer` -- Choose the installed output mode
-
-**Available for:** All work types
+**Prerequisites:** A local Scriveno installation or checked-out installer.
 
 **Example:**
 ```
-/scr:sync --apply --runtime codex --global --developer
+/scr:sync --repair --runtime codex --project
 ```
-Refresh Codex `$scr-*` skills, command mirrors, and agent prompts from the current Scriveno source tree.
+Preview one scoped repair. Add `--apply` to apply the reviewed changes.
 
 ---
 
@@ -2512,7 +2556,7 @@ See [Drafter Quality](drafter-quality.md) for the full system and model-tier rec
 
 **Description:** Build or refine the writer's Voice DNA profile through questionnaire, sample analysis, or reference authors.
 
-**Usage:** `/scr:profile-writer [--questionnaire] [--analyze <file>] [--reference] [--all] [--refine] [--refresh] [--export] [--import]`
+**Usage:** `/scr:profile-writer [--questionnaire] [--analyze <file>] [--reference] [--all] [--refine] [--refresh] [--export] [--import] [--profile <kind/name>] [--profiles] [--use <kind/name>] [--versions] [--restore <version>] [--proposal <id>]`
 
 **Prerequisites:** None
 

@@ -37,7 +37,9 @@ function touch(filePath, secondsAgo = null) {
 describe('golden workflow replay proofs', () => {
   it('replays saved workflow states into expected route decisions', () => {
     const data = readJson('data/proof/replay/golden-workflows.json');
-    assert.equal(data.fixtures.length, 3);
+    assert.equal(data.fixtures.length, 6);
+    assert.deepEqual(data.fixtures.slice(3).map(entry => entry.expected.command),
+      ['/scr:catch-up', '/scr:director', '/scr:council']);
 
     for (const fixture of data.fixtures) {
       const project = fs.mkdtempSync(path.join(os.tmpdir(), `scriveno-replay-${fixture.id}-`));
@@ -48,7 +50,24 @@ describe('golden workflow replay proofs', () => {
           touch(target, file.seconds_ago);
         }
 
-        const analysis = analyzeProject(project);
+        const snapshot = () => fixture.files.map(({ path: file }) => {
+          const target = path.join(project, file);
+          return [file, fs.statSync(target).mtimeMs, fs.readFileSync(target, 'utf8')];
+        });
+        const before = snapshot();
+        const analysis = analyzeProject(project, { now: fixture.now, capabilities: fixture.capabilities });
+        if (fixture.id === 'panel') {
+          const unverified = analyzeProject(project, { now: fixture.now });
+          assert.notEqual(unverified.recommendation.command, '/scr:council');
+          assert.ok(unverified.recommendation.alternatives.includes('/scr:council'));
+        }
+        assert.equal(analysis.automation.execution, 'recommendation-only');
+        assert.deepEqual(snapshot(), before);
+        if (fixture.expected.reasonCode) {
+          assert.equal(analysis.recommendation.reasonCode, fixture.expected.reasonCode);
+          assert.deepEqual(analysis.recommendation.alternatives, fixture.expected.alternatives);
+          assert.ok(!analysis.recommendation.alternatives.includes(analysis.recommendation.command));
+        }
         assert.equal(analysis.recommendation.command, fixture.expected.command, `${fixture.id} command`);
         assert.equal(analysis.automation.mode, fixture.expected.automation_mode, `${fixture.id} automation mode`);
 
@@ -99,14 +118,25 @@ describe('proof badges and host capture queue', () => {
     }
   });
 
-  it('queues the first host captures without marking them verified', () => {
+  // check-tests: allow renamed from queues the first host captures without marking them verified
+  it('requires real evidence before promoting partial or queued hosts', () => {
     const status = readJson('data/proof/runtime-parity/capture-status.json');
 
     assert.deepEqual(status.priority_order, ['claude-code', 'codex', 'standard-command-runtime']);
     for (const runtime of status.runtimes) {
-      assert.equal(runtime.status, 'queued');
-      assert.equal(runtime.evidence_level, 'host-capture-ready');
-      assert.ok(read(path.join(runtime.capture_dir, 'README.md')).includes('Status: queued.'));
+      const levels = { queued: 'host-capture-ready', partial: 'host-partial', captured: 'host-captured' };
+      assert.ok(Object.hasOwn(levels, runtime.status));
+      assert.equal(runtime.evidence_level, levels[runtime.status]);
+      assert.ok(read(path.join(runtime.capture_dir, 'README.md')).includes('Status: ' + runtime.status + '.'));
+      if (runtime.status !== 'queued') {
+        const transcript = read(path.join(runtime.capture_dir, 'TRANSCRIPT.md'));
+        for (const term of ['demo', 'smoke', 'next', 'draft', 'save']) assert.ok(transcript.toLowerCase().includes(term));
+        if (runtime.status === 'captured') {
+          assert.equal(runtime.native_dispatch, true);
+          assert.equal(runtime.review_and_save, true);
+          assert.ok(runtime.required_artifacts.every(name => fs.existsSync(path.join(ROOT, runtime.capture_dir, name))));
+        }
+      }
     }
   });
 });

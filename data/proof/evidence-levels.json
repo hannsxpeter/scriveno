@@ -6,6 +6,7 @@
     "artifact-proven": "Committed proof artifacts can be inspected in data/proof.",
     "replay-tested": "Automated tests replay saved project states or proof fixtures.",
     "host-capture-ready": "A capture protocol and target are defined, but no host transcript is committed.",
+    "host-partial": "A real host ran part of the workflow. Read the transcript for the remaining gaps.",
     "host-captured": "A transcript or screenshot from the real host runtime is committed.",
     "external-tool-dependent": "The workflow requires user-installed external tools."
   },
@@ -45,8 +46,8 @@
       ]
     },
     {
-      "claim": "Host-runtime parity",
-      "level": "host-capture-ready",
+      "claim": "Claude Code and Codex prompt exercises",
+      "level": "host-partial",
       "evidence": [
         "data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md",
         "data/proof/runtime-parity/capture-status.json"

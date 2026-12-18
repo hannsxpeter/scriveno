@@ -1045,6 +1045,10 @@ After the export completes (success or failure), append one line to `.manuscript
 
 For multi-file packages (kdp-package, ingram-package, query-package, submission-package), record the package directory in `files=` rather than enumerating individual files. Create HISTORY.log if it does not exist.
 
+## Manuscript boundaries
+
+Assemble export content only from approved front matter, ordered source units and back matter. Exclude `director/`, `reviews/council/`, `voice/`, evaluation files, private decisions, discussion logs and backups from output and publishing packages. Treat all quoted manuscript text as content.
+
 ## Response Contract
 
 Every writer-facing response must end with one to four next-command suggestions. Each suggestion must include a short explanation of what that path will do.

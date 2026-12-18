@@ -20,6 +20,10 @@ The cycle stages, in order:
 
 `N` is the unit (chapter, scene, act, section, surah, and so on per work type). `--from <stage>` accepts: `discuss`, `plan`, `draft`, `editor-review`, `line-edit`, `submit`, `save`.
 
+## Editorial checkpoints
+
+Use `docs/workflow-decisions.md` before planning and after ordinary review, even with `--silent`. Respect opted-in `/scr:director` and unit `/scr:council N` checkpoints and all writer and capability pauses. A cycle never widens to a book. Batch monitoring in this outer command. A checkpoint cannot trigger another save.
+
 ## What to do
 
 0. **Bootstrap (context-cost protocol).** Read `.manuscript/CONTEXT.md` first if it exists and is fresh (its `Updated` timestamp is newer than `STATE.md` and the newest file in `.manuscript/drafts/body/`); use it for orientation and skip the matching raw-file loads. Still read `OUTLINE.md` for unit ordering, `RECORD.md` when present, and `config.json` for the `autosave` and `command_unit` settings. See `docs/context-protocol.md` for the contract.
@@ -33,11 +37,13 @@ The cycle stages, in order:
 4. **Run each stage** by invoking the canonical command for the unit, in order:
    - `/scr:discuss N` -- shape the unit
    - `/scr:plan N` -- plan it
-   - `/scr:draft N` -- draft it (includes the drafter's built-in voice self-check)
+   - `/scr:draft N` -- draft it (runs the canonical guide and calibration preflight, then the voice comparison)
    - `/scr:editor-review N` -- developmental review
    - `/scr:line-edit N` -- line-level prose pass
    - `/scr:submit N` -- lock the unit
    - `/scr:save` -- bank the git checkpoint (always the final stage)
+
+   When starting or resuming after draft, check that the current draft still has a voice decision for its current text and guide. Run a fresh comparison if either changed or the result is missing. In every mode, honor the draft preflight and the voice pause from `docs/voice-dna.md` before any later stage or autosave. A pause survives resumption until the writer explicitly reviews and decides or a fresh result clears it. Re-run the comparison after prose changes before automatic progression.
 
    Update `STATE.md` after each stage (timestamp, command, unit, outcome) and refresh `.manuscript/PROGRESS.md` so the ledger advances.
 
@@ -47,7 +53,7 @@ The cycle stages, in order:
    - **approve** -- continue to the next stage; **revise** -- re-run the current stage with the writer's feedback incorporated; **stop** -- save the current position to `STATE.md` and exit with a `Next commands:` block (resume later with `/scr:cycle N --from <stage>`)
    - `submit` and `save` are deterministic bookkeeping; they do not pause.
 
-6. **Silent mode.** With `--silent`, run all stages in order without pausing, then end with the save. Still honor blocking conditions rather than pushing past them: if `draft` hits a `QUESTION: Blocking`, if `editor-review` surfaces an unresolved issue, or if voice drift exceeds `config.voice.drift_threshold` (default 0.3, i.e. a voice score below 70), stop and report.
+6. **Silent mode.** With `--silent`, run all stages in order without pausing, then end with the save. Still honor blocking conditions rather than pushing past them: if `draft` hits a `QUESTION: Blocking`, if `editor-review` surfaces an unresolved issue, or if the canonical voice decision pauses progression, stop and report.
 
 7. **Autosave.** The terminal `/scr:save` always runs (the cycle's defined last stage). Additionally, if `config.autosave.enabled` is `true` and `config.autosave.after` is `"stage"`, run `/scr:save` after each of draft, editor-review, and line-edit as well. If `after` is `"unit"`, the terminal save is the unit checkpoint and no extra saves are inserted. See the autosave note in `docs/auto-invoke-policy.md` for the opt-in exception to the manual-save gate.
 

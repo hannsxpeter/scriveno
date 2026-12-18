@@ -85,7 +85,8 @@ describe('v1.6 hardening integration', () => {
     }
   });
 
-  it('user-set developer_mode survives reinstall; version + installed_at refreshed (PRES-01, SCHEMA-01/02)', async () => {
+  // check-tests: allow renamed from user-set developer_mode survives reinstall; version + installed_at refreshed (PRES-01, SCHEMA-01/02)
+  it('user-set developer_mode survives upgrade; version + installed_at refreshed (PRES-01, SCHEMA-01/02)', () => {
     const tmp = mkTmp('pres');
     const origCwd = process.cwd();
     try {
@@ -95,7 +96,6 @@ describe('v1.6 hardening integration', () => {
       // First install (developer_mode=false)
       writeSharedAssets(dataDir, ['codex'], false, false, 'interactive', () => {});
       const first = readSettings(dataDir);
-      const firstInstalledAt = first.installed_at;
       assert.equal(first.developer_mode, false);
       assert.equal(first.version, PKG_VERSION);
 
@@ -105,10 +105,9 @@ describe('v1.6 hardening integration', () => {
       const settingsPath = path.join(dataDir, 'settings.json');
       const raw = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
       raw.developer_mode = true;
+      raw.installed_at = '2020-01-01T00:00:00.000Z';
+      raw.version = '0.0.0';
       fs.writeFileSync(settingsPath, JSON.stringify(raw, null, 2));
-
-      // Ensure second install's ISO timestamp differs (ms resolution).
-      await new Promise((r) => setTimeout(r, 15));
 
       // Second install -- still passes developerMode=false, but user's true must win
       writeSharedAssets(dataDir, ['codex'], false, false, 'interactive', () => {});
@@ -116,7 +115,10 @@ describe('v1.6 hardening integration', () => {
 
       assert.equal(second.developer_mode, true, 'user developer_mode must be preserved');
       assert.equal(second.version, PKG_VERSION, 'version is installer-owned and must be current');
-      assert.notEqual(second.installed_at, firstInstalledAt, 'installed_at must be refreshed on re-install');
+      assert.notEqual(second.installed_at, raw.installed_at, 'installed_at must be refreshed on upgrade');
+      const settingsBefore = fs.readFileSync(settingsPath);
+      writeSharedAssets(dataDir, ['codex'], false, false, 'interactive', () => {});
+      assert.deepEqual(fs.readFileSync(settingsPath), settingsBefore, 'an identical reinstall preserves settings');
       // SCHEMA-01/02: readSettings would have thrown if migrate-then-validate failed
       assert.equal(second.scope, 'project');
       assert.equal(second.install_mode, 'interactive');

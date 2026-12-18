@@ -19,7 +19,7 @@ Write a scene, passage, or chapter outside the full planning workflow.
 
 ## Instruction
 
-Quick write is the fast path. It loads STYLE-GUIDE.md, drafts in the current conversation context (not a fresh per-unit context), and commits atomically. It runs continuity and voice checks only when you pass `--full`. For voice-critical work, prefer `/scr:draft`, which drafts each unit in a fresh context and always runs a voice-check.
+Quick write is the fast path. It loads STYLE-GUIDE.md, drafts in the current conversation context (not a fresh per-unit context), and commits atomically. It runs continuity and voice checks only when you pass `--full`. For voice-critical work, prefer `/scr:draft`, which requires a calibrated guide and drafts each unit in a fresh context before verification. If this quick run uses an uncalibrated guide, say so.
 
 ### STEP 1: GATHER INTENT
 
@@ -54,7 +54,7 @@ Quick-write drafts in the current conversation context rather than spawning the 
 
 ### STEP 4: VERIFY (if --full)
 
-Run continuity and voice checks against existing manuscript.
+Run continuity checks and run the canonical voice comparison on the new passage using the project guide. Apply the voice decision from `docs/voice-dna.md` and disclose whether the comparison ran in isolation. Label ordinary quick writes unverified, and disclose a self-check if used.
 
 ### OUTPUT
 

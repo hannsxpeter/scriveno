@@ -1,10 +1,12 @@
 # Claude Code Host Capture
 
-Status: queued.
+Status: partial.
 
-Evidence level: host-capture-ready.
+Evidence level: host-partial.
 
-This directory is reserved for the first real Claude Code host-runtime transcript. It is not marked verified until `TRANSCRIPT.md` or an equivalent screenshot artifact is committed from an actual Claude Code run that follows [HOST-CAPTURE-PROTOCOL.md](../HOST-CAPTURE-PROTOCOL.md).
+On 2026-12-18 the automated acceptance exercise ran Claude Code 2.1.348 with Sonnet 5.5 at high effort, local 4.0.0 from `b375700`, project scope, full profile. The [transcript](TRANSCRIPT.md) shows the installed prompt, demo and next step checks. The writing sample used the current session. Native command dispatch, isolated drafting, review and a save remain unverified. Context use per skill is unknown.
+
+The 5.0 candidate run used a separate project-scope core install on the same host and model. The transcript includes a read-only briefing, a Director inspection and a test with reviewer isolation unavailable. Use the [installation evidence](../../first-run/README.md) for the final candidate inventory.
 
 Required command shape:
 

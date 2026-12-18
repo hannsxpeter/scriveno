@@ -123,7 +123,7 @@ Rough guidance for matching settings to model class. The writer's experience wit
 | Mid-tier (Sonnet 4.x, GPT-4 mini, Haiku 4.x) | Day-to-day drafting, most novels and screenplays | `standard` | `standard` |
 | Budget (Haiku, GPT-3.5, local 7-13B) | Bulk drafting of short scenes, repetitive structural work | `strict` | `minimal` |
 
-If voice fidelity drops below the writer's `voice.drift_threshold` (a voice-checker score below 70 at the default 0.3, where drift is `(100 - score) / 100`), the first lever is `rigor: strict`. The second is to step up a model tier. The third is to recalibrate STYLE-GUIDE.md via `/scr:voice-test`.
+Follow the [voice decision table](voice-dna.md). Pause below 75, on an unverified comparison or when drift exceeds the configured limit. Discuss whether a stricter prompt or recalibration would address the observed mismatch before requesting another draft.
 
 ## Token economy
 

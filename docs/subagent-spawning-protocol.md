@@ -127,3 +127,7 @@ Why: <one sentence tied to the command and disk state>
 ```
 
 If a host does not support native workers, say `prompt-run fallback used` or `parallel unavailable; sequential isolated analysis used`.
+
+## Editorial workers
+
+Catch Up and ordinary monitoring use zero workers. On explicit deep Director inspection use the installed `story-director` role read-only with only relevant sources. For [Council](editorial-council.md) freeze the same brief and source snapshot for `editorial-critic`, `editorial-advocate` and `editorial-editor`. Use isolated contexts with the active model and host. Sequential isolation is sufficient. Withhold other reports until all first readings are sealed. Report partial or unavailable isolation and preserve missing scores. Only the coordinator writes a review. A [checkpoint](workflow-decisions.md) can schedule these readings only within its authorized scope.

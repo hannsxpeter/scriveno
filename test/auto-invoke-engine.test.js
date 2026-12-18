@@ -33,7 +33,8 @@ const ROOT = path.resolve(__dirname, '..');
 it('discovers only executable agent prompts from the package agent directory', () => {
   assert.deepStrictEqual(
     getExpectedAgentNames({ agentsRoot: path.join(ROOT, 'agents') }),
-    ['continuity-checker', 'drafter', 'plan-checker', 'researcher', 'translator', 'voice-checker']
+    ['continuity-checker', 'drafter', 'editorial-advocate', 'editorial-critic', 'editorial-editor',
+      'plan-checker', 'researcher', 'story-director', 'translator', 'voice-checker']
   );
 });
 
@@ -426,95 +427,69 @@ describe('auto-invoke engine', () => {
     }
   });
 
-  it('checks agent availability and runtime smoke across runtime surfaces', () => {
+  // check-tests: allow renamed from checks agent availability and runtime smoke across runtime surfaces
+  it('checks agent identities and runtime smoke across installed global surfaces', () => {
     const homeDir = mkProject('runtime-home');
     try {
-      const agentNames = ['drafter', 'voice-checker'];
-      for (const name of agentNames) {
-        write(path.join(homeDir, '.claude', 'agents', `${name}.md`), `# ${name}\n`);
-        write(path.join(homeDir, '.codex', 'agents', `${name}.md`), `# ${name}\n`);
-        write(path.join(homeDir, '.codex', 'agents', `${name}.toml`), `name = "${name}"\n`);
-      }
-      for (const command of ['scr-next.md', 'scr-sync.md']) {
-        write(path.join(homeDir, '.claude', 'commands', command), '# command\n');
-      }
-      for (const command of ['next.md', 'sync.md']) {
-        write(path.join(homeDir, '.codex', 'commands', 'scr', command), '# command\n');
-      }
-      for (const skill of ['scr-next', 'scr-sync']) {
-        write(path.join(homeDir, '.codex', 'skills', skill, 'SKILL.md'), '# skill\n');
-      }
-      write(path.join(homeDir, '.scriveno', 'lib', 'auto-invoke-engine.js'), 'module.exports = {};\n');
-      for (const docPath of MODEL_ADAPTATION_DOCS) {
-        write(path.join(homeDir, '.scriveno', docPath), `# ${docPath}\n`);
-      }
-
-      const availability = inspectAgentAvailability({
-        homeDir,
-        agentNames,
-        runtimeKeys: ['claude-code', 'codex'],
+      execFileSync(process.execPath, [path.join(ROOT, 'bin/install.js'), '--runtime', 'claude-code,codex',
+        '--global', '--writer', '--silent', '--profile', 'core'], {
+        cwd: homeDir,
+        env: { ...process.env, HOME: homeDir, USERPROFILE: homeDir },
+        timeout: 30000,
       });
-      const smoke = inspectRuntimeSmoke({
-        homeDir,
-        agentNames,
-        expectedCommands: 2,
-        runtimeKeys: ['claude-code', 'codex'],
-      });
+      write(path.join(homeDir, '.codex', 'agents', 'unrelated.md'), '# A custom prompt');
+      const options = { homeDir, scope: 'global' };
+      const availability = inspectAgentAvailability(options);
+      const smoke = inspectRuntimeSmoke(options);
 
       assert.equal(availability.runtimes.find((runtime) => runtime.runtime === 'claude-code').status, 'prompt-fallback-ready');
       assert.equal(availability.runtimes.find((runtime) => runtime.runtime === 'codex').status, 'metadata-ready');
       assert.equal(availability.runtimes.find((runtime) => runtime.runtime === 'codex').modelPolicy, DEFAULT_MODEL_POLICY);
       assert.equal(smoke.ok, true);
-      assert.equal(smoke.runtimes.find((runtime) => runtime.runtime === 'codex').modelDocsReady, true);
+      const codex = smoke.runtimes.find((runtime) => runtime.runtime === 'codex');
+      assert.equal(codex.modelDocsReady, true);
+      assert.equal(codex.agents, getExpectedAgentNames().length);
       assert.match(formatAgentAvailabilityReport(availability), /Model policy: host-owned model/);
       assert.match(formatRuntimeSmokeReport(smoke), /Runtime smoke status:/);
-      assert.match(formatRuntimeSmokeReport(smoke), /Model docs: 3\/3/);
+      assert.match(formatRuntimeSmokeReport(smoke), /Model docs: 5\/5/);
     } finally {
       fs.rmSync(homeDir, { recursive: true, force: true });
     }
   });
 
-  it('scopes runtime smoke to installed project runtimes', () => {
+  // check-tests: allow renamed from scopes runtime smoke to installed project runtimes
+  it('scopes installed engine audits to project files and requires the owned command', () => {
     const project = mkProject('runtime-project');
+    const homeDir = mkProject('unrelated-global-runtime');
     try {
-      const agentNames = ['drafter', 'voice-checker'];
-      write(path.join(project, '.scriveno', 'settings.json'), JSON.stringify({
-        runtimes: ['codex'],
-        scope: 'project',
-      }, null, 2));
-      for (const name of agentNames) {
-        write(path.join(project, '.codex', 'agents', `${name}.md`), `# ${name}\n`);
-        write(path.join(project, '.codex', 'agents', `${name}.toml`), `name = "${name}"\n`);
+      const install = path.join(ROOT, 'bin/install.js');
+      const env = { ...process.env, HOME: homeDir, USERPROFILE: homeDir };
+      for (const scope of ['project', 'global']) {
+        execFileSync(process.execPath, [install, '--runtime', 'codex', `--${scope}`,
+          '--writer', '--silent', '--profile', 'core'], { cwd: project, env, timeout: 30000 });
       }
-      for (const command of ['next.md', 'sync.md']) {
-        write(path.join(project, '.codex', 'commands', 'scr', command), '# command\n');
-      }
-      for (const skill of ['scr-next', 'scr-sync']) {
-        write(path.join(project, '.codex', 'skills', skill, 'SKILL.md'), '# skill\n');
-      }
-      write(path.join(project, '.scriveno', 'lib', 'auto-invoke-engine.js'), 'module.exports = {};\n');
-      for (const docPath of MODEL_ADAPTATION_DOCS) {
-        write(path.join(project, '.scriveno', docPath), `# ${docPath}\n`);
-      }
-
-      const smoke = inspectRuntimeSmoke({
-        projectRoot: project,
-        agentNames,
-        expectedCommands: 2,
-      });
-      const availability = inspectAgentAvailability({
-        projectRoot: project,
-        agentNames,
-      });
-
+      const engine = require(path.join(project, '.scriveno/lib/auto-invoke-engine.js'));
+      const options = { projectRoot: project, homeDir };
+      const smoke = engine.inspectRuntimeSmoke(options);
+      const availability = engine.inspectAgentAvailability(options);
       assert.equal(smoke.runtimes.length, 1);
       assert.equal(smoke.runtimes[0].runtime, 'codex');
       assert.equal(smoke.runtimes[0].scope, 'project');
       assert.equal(smoke.ok, true);
       assert.equal(availability.runtimes.length, 1);
       assert.equal(availability.runtimes[0].status, 'metadata-ready');
+
+      const missing = path.join(project, '.codex/commands/scr/plan.md');
+      fs.unlinkSync(missing);
+      write(path.join(path.dirname(missing), 'unrelated.md'), '# Unrelated command');
+      const broken = engine.inspectRuntimeSmoke({ ...options, scope: 'project', runtimeKeys: ['codex'] });
+      assert.equal(broken.ok, false);
+      assert.equal(broken.runtimes[0].commands, smoke.runtimes[0].commands - 1);
+      assert.ok(broken.runtimes[0].issues.some(({ kind, file }) => kind === 'missing' && file === missing));
+      assert.equal(engine.inspectRuntimeSmoke({ ...options, scope: 'global', runtimeKeys: ['codex'] }).ok, true);
     } finally {
       fs.rmSync(project, { recursive: true, force: true });
+      fs.rmSync(homeDir, { recursive: true, force: true });
     }
   });
 

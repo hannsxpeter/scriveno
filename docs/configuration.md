@@ -64,7 +64,7 @@ When a writer runs `/scr:new-work`, Scriveno creates `.manuscript/config.json`. 
 
 ```json
 {
-  "scriveno_version": "4.0.0",
+  "scriveno_version": "5.0.0",
   "work_type": "<chosen>",
   "group": "<group>",
   "command_unit": "<unit>",
@@ -76,8 +76,14 @@ When a writer runs `/scr:new-work`, Scriveno creates `.manuscript/config.json`. 
     "profile": "guided",
     "include_matter": true,
     "matter_level": "balanced",
-    "custom_checkpoints": []
+    "custom_checkpoints": [],
+    "catch_up_on_resume": false,
+    "director_before_plan": false,
+    "council_at": "off"
   },
+  "catch_up": { "after_days": 7, "suggestions": true },
+  "director": { "mode": "off", "suggestions": true, "refresh_on": [] },
+  "council": { "suggestions": true, "milestone": null },
   "voice": {
     "calibrated": false,
     "last_calibration": null,
@@ -111,7 +117,7 @@ When a writer runs `/scr:new-work`, Scriveno creates `.manuscript/config.json`. 
 
 That `scriveno_version` value should track the current package release and the live `/scr:new-work` contract, not an older milestone snapshot.
 
-Every project gets those core keys and shared blocks (`autopilot`, `voice`, `authenticity`, `draft`, `export`, `translation`, `collaboration`, `autosave`). The `autosave` block (`enabled`, `after`) is off by default; when enabled, the pipeline auto-runs the deterministic `/scr:save` after each `unit` or each `stage` (see `/scr:cycle`, `/scr:autopilot`, and the autosave note in [Auto-Invoke Policy](auto-invoke-policy.md)). It replaces the retired `git.auto_commit` stub. The `autopilot.include_matter` and `autopilot.matter_level` settings control whether a full `/scr:autopilot` run prepares missing front and back matter through the dedicated matter commands after every unit is submitted. They do not make `/scr:export` or `/scr:autopilot-publish` draft matter. The `voice.drift_threshold` default of 0.3 is the voice-drift gate: drift is `(100 - score) / 100`, so 0.3 offers a re-draft when the voice score falls below 70 (see [Drafter Quality](drafter-quality.md) and `agents/voice-checker.md`). The `authenticity` block makes detector policy explicit: outside detector scores are context only, process evidence stays preserved, and Scriveno never optimizes prose to hit a detector target. Additional blocks are added only when the work type requires them: a `technical` block for technical writing, top-level sacred profile keys for sacred work types, and `platform` for work types with an inferred publishing target.
+Every project gets those core keys and shared blocks (`autopilot`, `voice`, `authenticity`, `draft`, `export`, `translation`, `collaboration`, `autosave`). The `autosave` block (`enabled`, `after`) is off by default; when enabled, the pipeline auto-runs the deterministic `/scr:save` after each `unit` or each `stage` (see `/scr:cycle`, `/scr:autopilot`, and the autosave note in [Auto-Invoke Policy](auto-invoke-policy.md)). It replaces the retired `git.auto_commit` stub. The `autopilot.include_matter` and `autopilot.matter_level` settings control whether a full `/scr:autopilot` run prepares missing front and back matter through the dedicated matter commands after every unit is submitted. They do not make `/scr:export` or `/scr:autopilot-publish` draft matter. The [voice check](voice-dna.md) pauses automation below 75, when a comparison is unavailable or when drift exceeds `voice.drift_threshold`. The default drift limit is 0.3. The `authenticity` block makes detector policy explicit: outside detector scores are context only, process evidence stays preserved, and Scriveno never optimizes prose to hit a detector target. Additional blocks are added only when the work type requires them: a `technical` block for technical writing, top-level sacred profile keys for sacred work types, and `platform` for work types with an inferred publishing target.
 
 ### Technical writing projects
 
@@ -292,3 +298,13 @@ scriveno routes --json
 - [Voice DNA](voice-dna.md)
 - [Runtime Support](runtime-support.md)
 - [Publishing](publishing.md)
+
+## Return, editorial decisions and automation
+
+Old projects need no migration. Missing settings use the defaults above. Optional `presentation` can be `writer`, `editor` or `developer`. See [conversation settings](conversation.md) for compatibility with `developer_mode`.
+
+Use `/scr:settings` to change the return interval in whole days. The three `suggestions` switches control discoverability. `council.milestone` can nominate `book`, a unit string such as `"5"`, or an inclusive range such as `"5-10"`. For a later major revision or disagreement use an object with `scope`, `kind` (`major-revision` or `disagreement`) and the ordered current draft `sources` from the [Council manifest](editorial-council.md). A milestone gives no execution permission.
+
+Enable `autopilot.catch_up_on_resume` for a recap and `autopilot.director_before_plan` for a read-only preflight. Choose `off`, `unit`, `book` or `both` for `autopilot.council_at`. A book panel requires a whole-work run. Read the [checkpoint rules](workflow-decisions.md) before enabling a standing review.
+
+Director starts `off`. Use `observer` for local checks, `learning` to propose lessons and `assisted` with an explicit `refresh_on` list for index updates. The event names are `draft`, `revision`, `review`, `save` and `completion`. Clearing grants preserves existing [story records](story-memory.md). Each new lesson needs the writer's decision.

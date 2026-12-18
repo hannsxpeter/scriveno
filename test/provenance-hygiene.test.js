@@ -87,7 +87,7 @@ describe('provenance hygiene command surface', () => {
       assert.ok(reference.includes(`### \`/scr:${name}\``));
       assert.match(help, new RegExp(`/scr:${name}`));
     }
-    assert.match(reference, /Scriveno has \*\*127 commands\*\*/);
+    assert.match(reference, /Scriveno has \*\*130 commands\*\*/);
   });
 
   it('keeps the package dependency-free', () => {
@@ -205,12 +205,13 @@ describe('provenance hygiene command surface', () => {
     assert.match(authenticity, /\/scr:provenance-clean/);
     assert.match(authenticity, /detector scores?.*context, not proof/is);
     assert.match(readme, /Provenance hygiene/i);
-    assert.match(readme, /All 127 commands/);
+    assert.match(readme, /All 130 commands/);
     assert.match(changelog, /provenance-check/);
     assert.match(changelog, /provenance-clean/);
   });
 
-  it('documents the 4.0.0 installed-package and release contract', () => {
+  // check-tests: allow renamed from documents the 4.0.0 installed-package and release contract
+  it('documents the 5.0.0 installed-package and release contract', () => {
     const guide = read('docs/provenance-hygiene.md');
     const readme = read('README.md');
     const releaseNotes = read('docs/release-notes.md');
@@ -220,7 +221,7 @@ describe('provenance hygiene command surface', () => {
     const testing = read('docs/testing.md');
     const combined = `${guide}\n${readme}\n${releaseNotes}`;
 
-    assert.match(readme, /version-4\.0\.0/);
+    assert.match(readme, /version-5\.0\.0/);
     for (const token of ['opt-in', 'privacy', 'fallback', 'Markdown', 'JSON', 'SARIF 2.1.0']) {
       assert.ok(combined.includes(token), `${token} is missing from release documentation`);
     }

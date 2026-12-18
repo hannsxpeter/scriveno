@@ -11,6 +11,10 @@ Follow the auto-invoke policy. In the source repository it is documented at `doc
 
 Resolve all variable context surfaces through `docs/surface-resolution-protocol.md` before reading, writing, or regenerating adapted files.
 
+## Story monitoring
+
+At the `save` event apply `docs/workflow-decisions.md` once for changed evidence. Delegate the event to any outer workflow. Respect Off, local inspection and only specifically authorized Assisted refreshes. No recursive saves, reviews or changes to canon.
+
 ## What to do
 
 1. **Check for `.manuscript/` directory.** If missing: "No manuscript found. Start with `/scr:new-work`."
@@ -56,6 +60,7 @@ Resolve all variable context surfaces through `docs/surface-resolution-protocol.
    - `{{RECORD_HIGHLIGHTS}}` -- a compact 3-5 line summary from RECORD.md: open threads, promises needing payoff, and next-unit obligations. If RECORD.md is missing, use `No RECORD.md found yet.`
    - `{{NEXT_STEP}}` -- the same suggestion `/scr:next` would emit
    - `{{LAST_SCAN}}`, `{{LAST_SCAN_VERDICT}}` -- from STATE.md if recorded; otherwise `never run` and `unknown`
+   - From the work root run `node <data-dir>/lib/catch-up.js draft-fingerprint </dev/null` with the installed data directory. When the helper returns a verified 64-character SHA-256 digest, include `**Draft fingerprint:** <digest>` in the handoff. Omit the field if the helper is unavailable, exits with an error, returns null, or the drafts change before the save. Never infer the last edit from the copy time.
    Save to `.manuscript/CONTEXT.md`. This file is committed alongside STATE.md.
 
 8. **Regenerate `.manuscript/PROGRESS.md`** before staging. This is the openable per-unit progress ledger. Use the `templates/PROGRESS.md` scaffold and derive per-unit status from disk per `docs/progress-protocol.md` (plan, draft, and review files reconciled with STATE.md). Fill the unit ledger, the deliverable progress bar, the pipeline position, and the bucket counts (done / in progress / untouched). Save to `.manuscript/PROGRESS.md`; it is committed alongside STATE.md and CONTEXT.md.
@@ -75,11 +80,15 @@ Resolve all variable context surfaces through `docs/surface-resolution-protocol.
    If HISTORY.log does not exist, create it. Do not stage it as a separate operation -- step 9 picks it up.
 
 10. **Execute the save:**
+
+   Review the exact staged paths first. A shared checkpoint normally includes the active guide, `VOICE-CALIBRATION.json`, project decisions and completed review artifacts. Keep raw personal samples, private evaluations, `voice/profiles/`, `voice/versions/` and unshared preferences out of Git unless the writer explicitly selects them. Use the scoped command below for default saves. If unrelated or private files were already staged, stop and preserve the writer's index. Never stage backup files or unfinished review runs. Add an exclusion for each incomplete Council run directory. If its status is unverifiable, pause the save. Check the complete staged path list again before committing. Disclose to collaborators when personal calibration history is local only.
+
    ```
-   git add .manuscript/
+   git add .manuscript/ ':!.manuscript/voice/**' ':!.manuscript/director/PREFERENCES.md' ':!.manuscript/evaluations/**' ':!.manuscript/**/.pending*' ':!.manuscript/**/*.bak' ':!.manuscript/**/.first-readings.json'
+   git diff --cached --name-only
    git commit -m "{generated message}"
    ```
-   This commit must include the `STATE.md`, `CONTEXT.md`, `PROGRESS.md`, and `HISTORY.log` updates from steps 6 through 9 so the worktree is clean immediately after a successful save.
+   This commit must include the `STATE.md`, `CONTEXT.md`, `PROGRESS.md`, and `HISTORY.log` updates from steps 6 through 9 so the worktree is clean immediately after a successful save except for excluded private material or unrelated writer changes.
 
 11. **Tell the writer** the result (see output section below).
 

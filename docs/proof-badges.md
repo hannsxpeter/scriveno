@@ -11,6 +11,7 @@ Scriveno uses proof badges for claims, not feature badges. A feature can exist w
 | artifact-proven | Committed proof artifacts can be inspected in `data/proof/`. |
 | replay-tested | Automated tests replay saved project states or proof fixtures. |
 | host-capture-ready | A capture protocol and target are defined, but no host transcript is committed. |
+| host-partial | A real host ran part of a scenario. The transcript identifies the unverified steps. |
 | host-captured | A transcript or screenshot from the real host runtime is committed. |
 | external-tool-dependent | The workflow requires user-installed external tools. |
 
@@ -22,9 +23,9 @@ Scriveno uses proof badges for claims, not feature badges. A feature can exist w
 | Voice DNA changes draft behavior | replay-tested | `data/proof/voice-dna/eval-fixtures.json`, `lib/voice-dna-eval.js` |
 | Route decisions for key workflows | replay-tested | `data/proof/replay/golden-workflows.json`, `test/proof-replay.test.js` |
 | Runtime install surfaces | install-tested | installer tests and `docs/runtime-support.md` |
-| Host-runtime parity | host-capture-ready | `data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md`, `capture-status.json` |
+| Claude Code, Codex and OpenCode prompt exercises | host-partial | `data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md`, `capture-status.json` |
 | Publishing export packages | external-tool-dependent | export templates plus user-installed Pandoc, Typst, and platform tools |
 
 ## Rule
 
-Do not upgrade a claim's evidence level in docs unless the matching artifact or test exists. In particular, host-runtime parity stays `host-capture-ready` until a real host transcript or screenshot is committed.
+A partial session supports only the observed steps. Native dispatch and completion require evidence from the full host protocol.

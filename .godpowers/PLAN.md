@@ -4,7 +4,7 @@
 
 A writer returns after three weeks, asks "Where was I?", recognizes the story, and sees one useful next move. When they request a review, three editors can disagree without erasing the writer's voice. On the next visit, Scriveno remembers which decisions the writer made and why.
 
-This is a proposal against [4.0.0](../package.json) at `b375700`. Every unchecked slice is future work. The current installer, commands and manuscript format remain in effect until the corresponding release ships.
+The baseline is 4.0.0 at `b375700`. This branch integrates 4.1 through 4.5 as development milestones in one unpublished [5.0 candidate](../package.json). The writer also requested automation support for all three new skills. [Checkpoint rules](../docs/workflow-decisions.md) cover authorization, scope, retries, gates and fallbacks. The two open items require reader evidence. See [evaluation and limits](../data/proof/voice-dna/EVALUATION.md).
 
 [Recommendations](#recommended-commands) | [Catch Up](#42-catch-up) | [Director](#43-story-director) | [Council](#44-editorial-council) | [Learning](#45-editorial-memory-and-learning) | [Voice DNA](#50-voice-dna-and-conversation) | [Build order](#slices) | [Verification](#verification)
 
@@ -19,7 +19,7 @@ This is a proposal against [4.0.0](../package.json) at `b375700`. Every unchecke
 | 4.5 | Scriveno remembers approved decisions and learns from corrections. | Council findings and Director history | Rejected advice stays quiet, scope is enforced and reversal works. |
 | 5.0 | One conversation carries the writer through drafting, editing and translation in their chosen voice. | All earlier contracts plus a 4.1 quality baseline | Upgrade and downgrade rehearsal, blind comparisons, long-form evaluation and witnessed host sessions. |
 
-Ship each row independently. Introduce each new command together with its recommendation rules, documentation and tests. Use these as planning targets. Follow the [release checklist](../docs/release-checklist.md) for actual versions and publication.
+Each row is a development target with recommendation rules, documentation and tests. The integrated candidate has no intermediate release tags. Follow the [release checklist](../docs/release-checklist.md) for actual versions and publication.
 
 ## Requirements
 
@@ -243,52 +243,58 @@ Measure repeated instructions and context estimates before extracting common pro
 
 ## Slices
 
-Work in order within each release unless the stated dependency permits an independent change. Use a separate change for each checkbox. Keep all commands runnable between changes. Each behavior slice includes its own focused tests, command help, affected profile and inventory updates, and evidence for the relevant release check.
+The slices were built by concern and integrated in dependency order. A check marks implemented behavior on the candidate. It makes no release or quality claim. Each behavior slice includes its own focused tests, command help, affected profile and inventory updates, and evidence for the relevant release check.
 
 ### 4.1 Foundation
 
-- [ ] 1. (behavior) Make Codex command references portable in `bin/install.js` (R2). Install full in a temporary project, rename it, resolve every skill from an unrelated directory and open `draft` plus a nested sacred command. Repeat with an isolated moved home. Verify no old path remains.
-- [ ] 2. (refactor) Share `resolveProfileCommandKeys` between installer and installed library (R2). Compare selected IDs for all six profiles before and after extraction, including category inheritance.
-- [ ] 3. (behavior) Audit profile, runtime, scope, command pointers and agent identity (R2). A clean core passes. A missing command substituted with an unrelated file fails. Preview and repeat a scoped repair without touching custom assets.
-- [ ] 4. (behavior) Unify recommendation-only behavior across `next`, status, progress and closeouts (R3). Snapshot disk and worker calls, check the no-shell fallback and run the priority matrix below.
-- [ ] 5. (behavior) Align voice preconditions and thresholds (R9). Check 69, 70, 74, 75, 89, 90, a stricter threshold, a missing check and a placeholder guide across manual and automated routes.
-- [ ] 6. (behavior) Establish the quality and host baseline (R1, R11, R12). Capture the unmodified 4.0 comparison inputs first. Replay the moved install and demo from a packed 4.1 candidate. Replace tests that permanently require a queued host with evidence-aware assertions.
+- [x] 1. (behavior) Make Codex command references portable in `bin/install.js` (R2). Install full in a temporary project, rename it, resolve every skill from an unrelated directory and open `draft` plus a nested sacred command. Repeat with an isolated moved home. Verify no old path remains.
+- [x] 2. (refactor) Share `resolveProfileCommandKeys` between installer and installed library (R2). Compare selected IDs for all six profiles before and after extraction, including category inheritance.
+- [x] 3. (behavior) Audit profile, runtime, scope, command pointers and agent identity (R2). A clean core passes. A missing command substituted with an unrelated file fails. Preview and repeat a scoped repair without touching custom assets.
+- [x] 4. (behavior) Unify recommendation-only behavior across `next`, status, progress and closeouts (R3). Snapshot disk and worker calls, check the no-shell fallback and run the priority matrix below.
+- [x] 5. (behavior) Align voice preconditions and thresholds (R9). Check 69, 70, 74, 75, 89, 90, a stricter threshold, a missing check and a placeholder guide across manual and automated routes.
+- [x] 6. (behavior) Establish the quality and host baseline (R1, R11, R12). Capture the unmodified 4.0 comparison inputs first. Replay the moved install and demo from a packed 4.1 candidate. Replace tests that permanently require a queued host with evidence-aware assertions.
 
 ### 4.2 Return to the book
 
-- [ ] 7. (behavior) Record explicit creative decisions during discussion and review (R4, R7). Replay approval, correction, supersession and a missing reason. Confirm old collaboration records still resolve.
-- [ ] 8. (behavior) Ship the short read-only Catch Up with its recommendation path (R3, R4). Test a new project, a long absence, a recently active draft, hand-edited files and a missing handoff. Compare all project state before and after.
-- [ ] 9. (behavior) Add focused and deep recaps (R4). Exercise every flag, passage citations, spoiler cutoffs and an unavailable linked book. Confirm no plan is presented as an event.
+- [x] 7. (behavior) Record explicit creative decisions during discussion and review (R4, R7). Replay approval, correction, supersession and a missing reason. Confirm old collaboration records still resolve.
+- [x] 8. (behavior) Ship the short read-only Catch Up with its recommendation path (R3, R4). Test a new project, a long absence, a recently active draft, hand-edited files and a missing handoff. Compare all project state before and after.
+- [x] 9. (behavior) Add focused and deep recaps (R4). Exercise every flag, passage citations, spoiler cutoffs and an unavailable linked book. Confirm no plan is presented as an event.
 
 ### 4.3 Story management
 
-- [ ] 10. (behavior) Add an explicit Director inspection, evidence index and recommendations (R3, R5). Catch the workshop discrepancy without writing a fix. Show a useful result on a runbook and skip unsupported fiction advice for poetry.
-- [ ] 11. (behavior) Add character, reader and timeline reasoning (R5). Test an inference, a private conversation, a later flashback and an intentional secret. Verify what each person could know at a specified scene.
-- [ ] 12. (behavior) Add revision impact and promise tracking (R5). Move a date, change an age and split a scene. Verify references, unresolved anchors, payoff windows, linked series and a deliberately abandoned subplot.
-- [ ] 13. (behavior) Add Off and Observer modes to supported events (R5, R12). Repeated saves, unchanged chapters and a read-only visit trigger zero extra worker calls and no recursion.
+- [x] 10. (behavior) Add an explicit Director inspection, evidence index and recommendations (R3, R5). Catch the workshop discrepancy without writing a fix. Show a useful result on a runbook and skip unsupported fiction advice for poetry.
+- [x] 11. (behavior) Add character, reader and timeline reasoning (R5). Test an inference, a private conversation, a later flashback and an intentional secret. Verify what each person could know at a specified scene.
+- [x] 12. (behavior) Add revision impact and promise tracking (R5). Move a date, change an age and split a scene. Verify references, unresolved anchors, payoff windows, linked series and a deliberately abandoned subplot.
+- [x] 13. (behavior) Add Off and Observer modes to supported events (R5, R12). Repeated saves, unchanged chapters and a read-only visit trigger zero extra worker calls and no recursion.
 
 ### 4.4 Editorial readings
 
-- [ ] 14. (behavior) Ship a unit Council with three role prompts, manifest, synthesis and route (R3, R6). Verify identical input IDs and separate first reads. A missing reviewer yields a partial report. A non-panel install offers a real alternative.
-- [ ] 15. (behavior) Extend Council to ranges and books (R6, R12). Run a 20-chapter fixture under a constrained context budget. Resume interruption and invalidate changed sections. Show coverage per editor and the final cross-book pass.
-- [ ] 16. (behavior) Add focus, debate, comparison and final review (R6, R7). Preserve a minority finding and missing scores. Confirm final mode cannot approve a manuscript and reports cannot count as ordinary editor coverage.
+- [x] 14. (behavior) Ship a unit Council with three role prompts, manifest, synthesis and route (R3, R6). Verify identical input IDs and separate first reads. A missing reviewer yields a partial report. A non-panel install offers a real alternative.
+- [x] 15. (behavior) Extend Council to ranges and books (R6, R12). Run a 20-chapter fixture under a constrained context budget. Resume interruption and invalidate changed sections. Show coverage per editor and the final cross-book pass.
+- [x] 16. (behavior) Add focus, debate, comparison and final review (R6, R7). Preserve a minority finding and missing scores. Confirm final mode cannot approve a manuscript and reports cannot count as ordinary editor coverage.
 
 ### 4.5 Learning and editing
 
-- [ ] 17. (behavior) Connect Council dispositions to Director and Catch Up (R7). Accept, decline, defer and protect a passage, then compare results after unrelated and relevant changes.
-- [ ] 18. (behavior) Introduce Learning and scoped preferences (R8). Compare author revisions, present supporting and contrary examples and test rejection, narrowing, disable, restoration and project isolation.
-- [ ] 19. (behavior) Add opt-in Assisted refresh (R8, R12). Check authorized events, stale revisions, interrupted writes and a return to Off. Verify all original prose and decisions survive.
-- [ ] 20. (behavior) Add developmental and audience-specific readings (R5, R7). Trace a structural weakness across chapters and test a first-time reader without access to the hidden reveal.
-- [ ] 21. (behavior) Add voice comparison and targeted rewriting (R7, R9). Protect a deliberate fragment, compare pre/post meaning and verify unselected bytes and a stale selection guard.
+- [x] 17. (behavior) Connect Council dispositions to Director and Catch Up (R7). Accept, decline, defer and protect a passage, then compare results after unrelated and relevant changes.
+- [x] 18. (behavior) Introduce Learning and scoped preferences (R8). Compare author revisions, present supporting and contrary examples and test rejection, narrowing, disable, restoration and project isolation.
+- [x] 19. (behavior) Add opt-in Assisted refresh (R8, R12). Check authorized events, stale revisions, interrupted writes and a return to Off. Verify all original prose and decisions survive.
+- [x] 20. (behavior) Add developmental and audience-specific readings (R5, R7). Trace a structural weakness across chapters and test a first-time reader without access to the hidden reveal.
+- [x] 21. (behavior) Add voice comparison and targeted rewriting (R7, R9). Protect a deliberate fragment, compare pre/post meaning and verify unselected bytes and a stale selection guard.
 
 ### 5.0 Integration
 
-- [ ] 22. (behavior) Ship named profiles, guide history, calibration identity and learned voice proposals (R8, R9). Switch registers and character speakers, restore an earlier guide and verify each isolated drafter received it first.
+- [x] 22. (behavior) Ship named profiles, guide history, calibration identity and learned voice proposals (R8, R9). Switch registers and character speakers, restore an earlier guide and verify each isolated drafter received it first.
 - [ ] 23. (behavior) Support target-language voice profiles (R9). Check two target languages with different sentence structures, reuse approved terms and have a qualified reader evaluate meaning and register.
-- [ ] 24. (refactor) Extract duplicated instructions and load specialist references on demand (R12). Compare installed contracts, required inputs and context estimates for the same tasks before and after.
-- [ ] 25. (behavior) Ship the conversational entry point and three presentation modes (R3, R10). Replay the intent table through direct commands, `do` and the alias on supported hosts. Confirm every mode retains approvals and errors.
-- [ ] 26. (behavior) Introduce the lighter fresh-install default (R1, R10). Verify first run, demo, import, settings, `do`, core writing, all three new skills and profile expansion. Leave an upgraded full install full.
+- [x] 24. (refactor) Extract duplicated instructions and load specialist references on demand (R12). Compare installed contracts, required inputs and context estimates for the same tasks before and after.
+- [x] 25. (behavior) Ship the conversational entry point and three presentation modes (R3, R10). Replay the intent table through direct commands, `do` and the alias on supported hosts. Confirm every mode retains approvals and errors.
+- [x] 26. (behavior) Introduce the lighter fresh-install default (R1, R10). Verify first run, demo, import, settings, `do`, core writing, all three new skills and profile expansion. Leave an upgraded full install full.
 - [ ] 27. (behavior) Validate the complete 5.0 experience (R1 through R12). Rehearse upgrade, interruption, return, Council, writer correction, a new draft, translation, export and rollback. Publish evidence with limitations before making new quality claims.
+
+### Evidence still outstanding
+
+- Slice 23 has working language and register selection, term conflict checks and source-guide isolation. French and Japanese examples still require qualified readers.
+- Slice 27 has a [demo and rollback exercise](../data/proof/first-run/README.md), interruptible review fixtures, [three separate readings](../data/proof/runtime-parity/codex/COUNCIL.md) and [partial host transcripts](../data/proof/runtime-parity/README.md). The 20-unit synthetic coverage test does not measure voice over 20 chapters. Blind held-out judgment, a sustained writing exercise and complete native host capture remain open.
+- The early packed relocation exercise used a 4.1 development tree that retained the 4.0.0 package version. The 5.0 tarball receives its own fresh install and relocation check.
 
 ## Verification
 
@@ -302,7 +308,7 @@ Use the existing files below as starting points. Add new behavioral tests to the
 | Routing | `node --test test/auto-invoke-engine.test.js test/adaptive-concierge.test.js test/command-surface-coherence.test.js test/agent-automation-status.test.js` | Gate order, trigger suppression, all host forms, direct versus recommended execution |
 | Voice and first run | `node --test test/drafter-quality-aware.test.js test/proof-replay.test.js test/first-run-proof-surface.test.js test/phase2-autopilot.test.js test/cycle-autosave.test.js` | Thresholds, changed guides, blind samples and selective edit integrity |
 | Project state | `node --test test/phase46-record-store.test.js test/phase48-progress-ledger.test.js test/history-version-contract.test.js test/surface-resolution-workflows.test.js` | `test/catch-up.test.js`, `test/director.test.js` and `test/editorial-memory.test.js` |
-| Editorial and translation | `node --test test/collaboration-trust-surface.test.js test/phase7-translation-localization.test.js test/phase4-quality-publishing.test.js` | `test/council.test.js` and `test/voice-profiles.test.js` with isolation, refusal, incomplete and revision cases |
+| Editorial and translation | `node --test test/collaboration-trust-surface.test.js test/phase7-translation-localization.test.js test/phase4-quality-publishing.test.js` | `test/council.test.js` and `test/voice-workflows.test.js` with isolation, refusal, incomplete and revision cases |
 
 **Recommendation fixtures.** Extend `data/proof/replay/golden-workflows.json` and `test/proof-replay.test.js` beyond the three current workflows. Inject a fixed clock. For every row below assert primary command and argument, reason, ordered alternatives, exclusions, automation policy, invocation spelling and zero unrequested writes or spawns.
 
@@ -338,4 +344,4 @@ Use the existing files below as starting points. Add new behavioral tests to the
 
 ## Open questions
 
-No decision blocks slice 1. The seven-day return interval, minimum pause at 75, small fresh-install profile and presentation defaults are proposed product choices. Test them with writers before changing defaults. The release maintainer decides which host and quality claims the collected evidence supports.
+The candidate uses a seven-day return interval, a minimum pause at 75 and a 36-command fresh core. Test these defaults and presentation modes with writers. The release maintainer decides which host and quality claims the collected evidence supports.

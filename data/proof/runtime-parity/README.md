@@ -52,6 +52,6 @@ Use the command shape from [docs/runtime-support.md](../../../docs/runtime-suppo
 
 ## Capture Status
 
-The first queued captures are listed in [capture-status.json](capture-status.json): Claude Code, Codex, then one standard command-directory runtime. Each target has a reserved directory with the expected command shape.
+[Capture status](capture-status.json) links partial exercises in Claude Code, Codex and OpenCode. Read the transcripts for the exact observed steps.
 
 No host capture folder is marked verified until its transcript or screenshot artifact is committed under `data/proof/runtime-parity/<runtime>/`. Until then, Scriveno's verified claim remains install-surface proof plus capture-ready protocol.
