@@ -33,3 +33,7 @@ Integrate the successive 4.1 through 4.5 changes into the 5.0 candidate on this 
 ## 2026-12-18: Host selection and checkpoint permissions
 
 Resolve T3 Code to its selected provider and store one installation per concrete runtime. Keep host syntax at the display boundary and command IDs stable for automation. Preserve the old OpenCode project directory when installing into the native location. Codex Save checks permission before preparation and leaves approval decisions with the host and writer. See [host evidence](../data/proof/runtime-parity/README.md).
+
+## 2026-12-18: Release 5.0.0 with reader evaluation deferred
+
+On 2026-12-18 the maintainer authorized publication before the blind writer comparison and bilingual assessments. Keep the existing voice defaults and the open evaluation items. The [release checklist](../docs/release-checklist.md) still requires signed source, package verification and npm two-factor authentication.

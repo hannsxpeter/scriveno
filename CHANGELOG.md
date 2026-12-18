@@ -2,15 +2,14 @@
 
 All notable package-level changes to `scriveno` are documented here.
 
-## 5.0.0 - Unreleased
+## 5.0.0 - 2026-12-18
 
-The 4.1 through 4.5 milestones below are included in this candidate. No intermediate publication is implied.
+Scriveno 5.0.0 combines the development milestones from 4.1 through 4.5 in one release.
 
 - 4.1 makes Codex pointers portable, verifies installed files per profile, separates advice from execution and aligns drafting voice checks.
 - 4.2 adds Catch Up and explicit decisions. 4.3 adds Director inspections, knowledge, impact and scoped monitoring.
 - 4.4 adds Council readings, resumable coverage and comparison. 4.5 adds approved memory, preferences, developmental review, reader perspectives and protected selections.
 - 5.0 integrates the optional checkpoints with Autopilot, named and target-language voice profiles, calibration history, a conversational entry point and a smaller fresh installation.
-
 - The installer supports T3 Code through its selected provider. OpenCode discovers project commands under `.opencode`. Codex Save checks Git permissions before preparing a checkpoint.
 
 See [release notes](docs/release-notes.md) for migration, quality evidence and rollback.

@@ -4,7 +4,7 @@
 
 A writer returns after three weeks, asks "Where was I?", recognizes the story, and sees one useful next move. When they request a review, three editors can disagree without erasing the writer's voice. On the next visit, Scriveno remembers which decisions the writer made and why.
 
-The baseline is 4.0.0 at `b375700`. This branch integrates 4.1 through 4.5 as development milestones in one unpublished [5.0 candidate](../package.json). The writer also requested automation support for all three new skills. [Checkpoint rules](../docs/workflow-decisions.md) cover authorization, scope, retries, gates and fallbacks. The two open items require reader evidence. See [evaluation and limits](../data/proof/voice-dna/EVALUATION.md).
+The baseline is 4.0.0 at `b375700`. The [5.0 release](../package.json) integrates 4.1 through 4.5 as development milestones. [Checkpoint rules](../docs/workflow-decisions.md) cover authorization, scope, retries, gates and fallbacks for all three new skills. The maintainer deferred the two reader evaluations until after publication. See [evaluation and limits](../data/proof/voice-dna/EVALUATION.md).
 
 [Recommendations](#recommended-commands) | [Catch Up](#42-catch-up) | [Director](#43-story-director) | [Council](#44-editorial-council) | [Learning](#45-editorial-memory-and-learning) | [Voice DNA](#50-voice-dna-and-conversation) | [Build order](#slices) | [Verification](#verification)
 

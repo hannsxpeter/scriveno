@@ -2,7 +2,7 @@
 
 This document is the public-facing summary of what changed between package releases. For package history, see the root [CHANGELOG](../CHANGELOG.md).
 
-## 5.0.0 - 2026-12-18 (unreleased candidate)
+## 5.0.0 - 2026-12-18
 
 ### A writing session across revisions
 
@@ -16,6 +16,8 @@ Select [T3 Code](runtime-support.md#t3-code) and the provider that runs your thr
 
 Catch Up reads both forms of the Open revisions field and separates outstanding feedback from missing reviews. Director checks whether two passages identify the same object before calling them contradictory. An OpenCode save keeps the title on its first line. For a long T3 run, [resume waiting with the original receipt](runtime-support.md#waiting-for-a-long-t3-run).
 
+If OpenCode still shows older commands after an upgrade, restart the provider. In the [T3 tests](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md#retest-after-the-corrections), Claude Code and OpenCode could not restrict each reviewer to its own inputs. Council stopped and offered ordinary editorial review. [Separate Claude Code sessions](../data/proof/runtime-parity/claude-code/COUNCIL.md) completed all three readings with tools disabled.
+
 ### Interrupted cleanup and release checks
 
 An interrupted in-place provenance cleanup leaves a recovery record. The next cleanup stops and reports what can be verified. [Check the originals and backups](provenance-hygiene.md) before resuming. The [release checklist](release-checklist.md) now verifies the signed source and package digest, and tests every runtime in temporary project and global directories.
@@ -24,14 +26,14 @@ An interrupted in-place provenance cleanup leaves a recovery record. The next cl
 
 Save records preparation and verifies the new Git checkpoint before reporting success. Earlier audit entries remain readable. A denied save keeps pending work in place. [Codex recovery](codex-save.md) covers protected Git paths and retries with staged edits. The native Claude Code recovery and the narrower Codex and OpenCode results are documented in [host captures](../data/proof/runtime-parity/README.md#capture-status).
 
-The [20-chapter replay](../data/proof/voice-dna/EVALUATION.md#the-last-wash-2026-12-18) covers one short synthetic story and nine selected passages in each of French and Japanese. Qualified bilingual judgments and the consented blind writer study remain outstanding. Voice defaults are unchanged.
+The [20-chapter replay](../data/proof/voice-dna/EVALUATION.md#the-last-wash-2026-12-18) covers one short synthetic story and nine selected passages in each of French and Japanese. The blind writer study and qualified French and Japanese reviews are deferred until after release. Voice defaults are unchanged.
 
 ### Upgrade and rollback
 
 In 5.0, `/scr:next` only recommends actions, even if you enabled Autopilot in 4.0. Start `/scr:autopilot` explicitly to continue working automatically. Enable a recap on resume, a Director check before planning or an editorial panel at your chosen milestones in `/scr:settings`.
 
-1. Keep the current installer and back up the project, hidden files and private guide history. Use the checked-out installer for this candidate. Inspect `node bin/install.js --project --runtime codex --dry-run` from the checkout or use its absolute path from the target project. Choose the actual runtime and scope. Fresh installs start with core. Explicitly select `--profile full` for the complete set. Upgrades retain existing selections.
-2. Run `scriveno smoke --json`. Preview a broken target with `scriveno sync --repair --runtime codex --project`. Add `--apply` only after reviewing the file list. Unrecognized files stay in place. Inspect the local handoff and confirm the installed profile before continuing.
+1. Keep the current installer and back up the project, hidden files and private guide history. From the project directory, preview the upgrade with `npx @hxp-tools/scriveno@5.0.0 --project --runtime codex --dry-run`. Choose your runtime and scope, then remove `--dry-run` to install. Fresh installs start with core. Select `--profile full` for the complete set. Upgrades retain existing selections.
+2. Run `npx @hxp-tools/scriveno@5.0.0 smoke --project --json`. Preview a repair with `npx @hxp-tools/scriveno@5.0.0 sync --repair --runtime codex --project`. Add `--apply` only after reviewing the file list. Unrecognized files stay in place. Inspect the local handoff and confirm the installed profile before continuing.
 3. Old manuscripts need no mandatory conversion. Missing optional settings are disabled. Scores 70 through 74 now pause automatic drafting too. A stricter drift setting remains effective. Recalibrate a changed guide. See [Voice DNA](voice-dna.md) for version history, language-specific registers and restoration.
 4. To roll back, stop the run, disable checkpoints and monitoring, and preserve new writing, decisions, local profiles and reports separately. Restore the previous owned installation from backup or install the recorded 4.0 package in a fresh scope. Compare draft digests and restore only the intended approved guide. Never replace newer writing with the original backup. Review any staged private material before a shared save.
 

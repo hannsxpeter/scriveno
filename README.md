@@ -347,7 +347,7 @@ Start here:
 
 **Version:** 5.0.0
 
-Scriveno 5.0.0 is an unreleased candidate with 130 commands, 50 work types and 11 installer targets. Use the checked-out installer for this candidate. The published package remains `@hxp-tools/scriveno`. See [release notes](docs/release-notes.md) and [test evidence](docs/proof-badges.md) for coverage and limitations.
+Scriveno 5.0.0 starts with 36 commands. The full profile has 130 commands across 50 work types. The installer supports 11 targets. To install this version, run `npx @hxp-tools/scriveno@5.0.0`. See [release notes](docs/release-notes.md) and [test evidence](docs/proof-badges.md) for coverage and limitations.
 
 Version 3.8.0 made provenance hygiene executable from the installed package (`scriveno provenance-check` and `scriveno provenance-clean`), with dry-run-first cleaning and an opt-in watermarks-remover provider with local fallback. See [CHANGELOG](CHANGELOG.md) for the full package history and [docs/release-notes.md](docs/release-notes.md) for the public-facing summary. See [Quick Proof](docs/quick-proof.md) for the fastest proof path, [Shipped Assets](docs/shipped-assets.md) for the canonical asset inventory, and [Runtime Support](docs/runtime-support.md) for the runtime compatibility matrix.
 

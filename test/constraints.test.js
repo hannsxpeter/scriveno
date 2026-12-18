@@ -45,8 +45,9 @@ describe('CONSTRAINTS.json schema integrity', () => {
     assert.match(read('commands/scr/new-work.md'), /"scriveno_version": "5\.0\.0"/);
     assert.match(read('docs/configuration.md'), /"scriveno_version": "5\.0\.0"/);
     assert.match(read('README.md'), /Version:\*\* 5\.0\.0/);
-    assert.match(read('CHANGELOG.md'), /^## 5\.0\.0 - Unreleased/m);
-    assert.match(read('docs/release-notes.md'), /^## 5\.0\.0 - \d{4}-\d{2}-\d{2} \(unreleased candidate\)$/m);
+    assert.doesNotMatch(read('README.md'), /unreleased candidate/i);
+    assert.match(read('CHANGELOG.md'), /^## 5\.0\.0 - 2026-12-18$/m);
+    assert.match(read('docs/release-notes.md'), /^## 5\.0\.0 - 2026-12-18$/m);
   });
 
   it('has required top-level keys', () => {
