@@ -13,14 +13,14 @@ The entire system is a collection of files:
 - **CONSTRAINTS.json** is the central registry that controls which commands are available for which work types
 - **Templates** provide starting content for new projects
 
-Nothing compiles for the command layer. Changes to markdown commands take effect immediately because the agent reads files at runtime. Changes to the installer or shared status engine are tested and shipped through the npm package.
+The command layer uses Markdown directly. Install the edited files from the source checkout to exercise them through a host command. Hosts can cache command text, so reload the host if it still uses the previous version.
 
 ## Skill System Design
 
 The skill system works like this:
 
 1. The writer types a slash command (e.g., `/scr:draft 3`)
-2. The AI agent reads `commands/scr/draft.md`
+2. The AI agent reads the installed draft command or the source file at `commands/scr/draft.md`
 3. The command file contains step-by-step instructions in plain markdown
 4. The agent follows those instructions, using its tools to read files, write drafts, and run checks
 
@@ -48,13 +48,13 @@ The agent reads this file and executes it. No SDK, no API calls, no imports. The
 ### Why markdown?
 
 - **Portability.** Any AI agent that can read files can run Scriveno
-- **No build step.** Contributors edit a `.md` file and the change is live
+- **Direct editing.** Contributors can edit and inspect the Markdown source directly
 - **Inspectable.** The writer can read any command file to understand exactly what Scriveno will do
 - **No dependencies.** No node_modules, no pip install, no version conflicts
 
 ## CONSTRAINTS.json Schema
 
-`data/CONSTRAINTS.json` is the central registry. Every command checks it at runtime to determine what is available, what adapts, and what is restricted. Here are the top-level sections.
+`data/CONSTRAINTS.json` is the central registry. Commands and CLI helpers use it for availability, adaptive behavior, and restrictions. The excerpts below show the work-type and command entries.
 
 ### work_type_groups
 
@@ -76,7 +76,7 @@ Groups related work types together. Commands use these groups for availability:
 }
 ```
 
-There are 9 groups: prose, script, academic, technical, visual, poetry, interactive, speech_song, and sacred. Together they contain 50 work types.
+The 50 work types span 9 groups. The groups are prose, script, academic, technical, visual, poetry, interactive, speech_song, and sacred.
 
 ### work_types
 
@@ -125,22 +125,23 @@ The command registry. Each entry maps a command name to its category, availabili
   "available": ["all"],
   "adapted": {
     "academic": { "rename": "peer-review" },
+    "technical": { "rename": "technical-review" },
     "sacred": { "rename": "scholarly-review" }
   },
-  "description": "Manual review of drafted unit"
+  "description": "Manual review of drafted unit and editor-writer collaboration workflow"
 }
 ```
 
 - **`available`** -- `["all"]` means universal. Otherwise, list specific group names like `["prose", "script"]`.
 - **`renames_by_unit`** -- Legacy schema flag indicating that the command's terminology adapts based on the project's `command_unit`. The runnable command id remains the canonical base command.
-- **`adapted`** -- Per-group overrides. The `editor-review` command becomes `peer-review` for academic works, `technical-review` for technical docs, and `scholarly-review` for sacred works.
+- **`adapted`** -- Per-group overrides. Review displays as `peer-review` for academic works, `technical-review` for technical docs, and `scholarly-review` for sacred works. The canonical ID is `/scr:editor-review`.
 
 ## File Structure
 
 ```
 scriveno/
   commands/
-    scr/                   Core command tree (100+ command files total, including sacred subcommands)
+    scr/                   Command contracts, including sacred subcommands
       draft.md             Core workflow: draft a unit
       new-work.md          Core workflow: start a new project
       autopilot.md         Autonomous pipeline orchestrator
@@ -157,6 +158,8 @@ scriveno/
     plan-checker.md        Validates unit plans before drafting
     researcher.md          Gathers research material
     translator.md          Translates content with voice preservation
+    story-director.md      Checks story evidence and revision impact
+    editorial-*.md        Three independent Council reader roles
   data/
     CONSTRAINTS.json       Central constraint registry (the source of truth)
     demo/                  Pre-baked demo project (watchmaker story)
@@ -172,16 +175,16 @@ scriveno/
     RECORD.md              Established content store template
     CHARACTERS.md          Character profiles template
     STYLE-GUIDE.md         Voice DNA template
-    WRITING-RULES.md       Universal AI-tell rulebook (1.6.0+)
+    WRITING-RULES.md       General writing checks used in drafting and review
     THEMES.md              Thematic threads template
     STATE.md               Progress tracking template
     CONTEXT.md             Session bootstrap scaffold (derived, auto-regenerated)
-    PROGRESS.md            Per-unit progress ledger scaffold (derived, 2.7.0+)
+    PROGRESS.md            Per-unit progress ledger scaffold (derived)
     BRIEF.md               Project brief template
     WORLD.md               World-building template
-    RELATIONSHIPS.md       Derived pairwise relationship map scaffold (derived, 2.9.0+)
-    CONFLICTS.md           Derived conflict map scaffold (derived, 2.9.0+)
-    pitfalls/              Per-work-type pitfall packs (1.6.0+)
+    RELATIONSHIPS.md       Derived pairwise relationship map scaffold
+    CONFLICTS.md           Derived conflict map scaffold
+    pitfalls/              Per-work-type pitfall packs
       novel.md, memoir.md, screenplay.md, runbook.md,
       research_paper.md, poetry_collection.md, comic.md,
       commentary.md (drop-in extensible: contributors add
@@ -203,13 +206,15 @@ scriveno/
   bin/
     install.js             Multi-platform installer (Node.js)
   lib/
+    installer-runtime-registry.js  Runtime paths and install profiles
+    auto-invoke-engine.js          Read-only status, smoke and route audits
     provenance-audit.js    Local provenance classification and report engine
     provenance-provider.js Opt-in watermarks-remover HTTP adapter
     provenance-clean.js    Dry-run-first verified cleaning engine
   docs/
     proof-artifacts.md     Canonical proof layer and artifact index
     quick-proof.md         Executable first-run proof path and command shapes
-    getting-started.md     Install to first draft in 10 minutes
+    getting-started.md     Installation through the first draft
     command-reference.md   Full command listing with usage
     work-types.md          50 work types and how they adapt Scriveno
     voice-dna.md           Voice profile system guide
@@ -250,8 +255,8 @@ Writer: /scr:draft 3
         |
         v
   agents/drafter.md          <-- fresh context per unit
-  receives: STYLE-GUIDE.md, 3-1-PLAN.md, CHARACTERS.md excerpt,
-            previous unit tail (200 words), THEMES.md excerpt
+  receives: STYLE-GUIDE.md first, atomic plan, and selected context
+            from the work, such as the previous unit’s last 200 words
   produces: .manuscript/drafts/body/3-1-DRAFT.md
         |
         v
@@ -281,7 +286,7 @@ The autopilot command (`/scr:autopilot`) chains multiple stages:
     Pause behavior depends on profile:
       guided     -> pause after every atomic unit
       supervised -> pause at structural boundaries
-      full-auto  -> pause only on errors
+      full-auto  -> pause at quality gates and blockers
 ```
 
 Key points:
@@ -305,18 +310,9 @@ This is the core architectural pattern that makes Scriveno work. Every agent inv
 
 ### What the drafter receives
 
-For each atomic unit (scene, subsection, passage, stanza), the drafter agent gets, loaded in this exact order so the prompt cache stays warm across invocations:
+Load the project `STYLE-GUIDE.md` first, followed by any supplied series baseline and confirmed character profiles. The project’s voice guide governs narration. Use the optional `WRITING-RULES.md` and applicable pitfall pack as writing checks subordinate to the voice guide.
 
-1. **STYLE-GUIDE.md** -- Always first, sovereign. The voice DNA profile with 15+ dimensions: POV, tense, sentence architecture, vocabulary register, figurative density, dialogue style, pacing, and always/never/consider rules.
-2. **WRITING-RULES.md** (optional, 1.6.0+) -- Universal human-first and AI-tell rulebook. The canonical list covers human-first restraint, factual integrity, register awareness, artifact cleanup, hedging, throat-clearing, balanced-both-sides constructions, generic metaphors, symmetrical rhythm, moralizing closings, AI tics in dialogue, and show-don't-tell triggers. Loaded if present; falls back to inline rules in `agents/drafter.md` when absent.
-3. **Pitfall pack** (optional, 1.6.0+) -- Type-specific traps from `templates/pitfalls/<work_type>.md` (or `.manuscript/PITFALLS.md` for project-local overrides). Refines WRITING-RULES.md with traps unique to the work type: filter words for prose, unfilmable description for screenplays, missing-precondition checks for runbooks, anachronism for sacred commentary.
-4. **.manuscript/plans/{N}-{A}-PLAN.md** -- The specific plan for this unit: what happens, emotional arc, beats to hit, voice notes, continuity anchors. Legacy root-level plans are accepted only as older project input.
-5. **Adapted cast surface** -- Full file by default, with voice anchors, speech patterns, persona notes, relationship-specific interactions, and current state. Filtering to relevant entries is opt-in through `draft.context_profile: minimal`.
-6. **Previous unit tail** -- The last 200 words of the preceding unit, for rhythm and tone continuity.
-7. **THEMES.md excerpt** -- Only the thematic threads this unit should advance.
-8. **WORK.md excerpt** -- Premise, tone, central question (for orientation, not copying).
-
-Conflict resolution is top-down: STYLE-GUIDE.md beats WRITING-RULES.md beats the pitfall pack. The writer's voice stays sovereign; the rule layers are scaffolding intended to keep weaker models from drifting into generic AI prose while preserving factual integrity, register, and human texture. The `draft` block in `.manuscript/config.json` (`rigor`, `context_profile`, `pitfalls_enabled`) tunes the system. See [Drafter Quality](drafter-quality.md) for the full reference.
+In the standard profile, the drafter receives the atomic plan, relevant plan notes, `RECORD.md`, place and research excerpts when relevant, the full adapted cast file, up to 200 words from the previous atomic unit, and relevant excerpts from the theme and work files. Use `agents/drafter.md` for the precise load order and the [drafter quality guide](drafter-quality.md) for the `minimal` and `full` profiles.
 
 ### What the drafter does NOT receive
 
@@ -351,11 +347,11 @@ The installer detects which AI agents are available by checking for their config
 
 ### Three installation strategies
 
-Installer metadata now has an extracted stable seam: `lib/installer-runtime-registry.js` owns runtime registry metadata and surface-profile definitions, while `bin/install.js` still owns CLI orchestration and file writes. Generated command-contract fallback lives in `lib/command-contracts.js`; installed command writers call it so a missing `Next commands:` block can be generated during install while current source commands remain self-contained.
+`lib/installer-runtime-registry.js` defines runtime paths, detection and install profiles. `bin/install.js` selects the target, renders the files and writes them. `lib/command-contracts.js` supplies a `Next commands:` block when one is missing during installation.
 
 **Command-directory (type: `commands`).** Copies individual command markdown files into the agent's command directory (for Claude Code, `~/.claude/commands/scr-*.md`; for other slash-command runtimes, nested `scr/` directories are still used). Each file becomes a slash command. Also copies agent files to the agent directory. This is the native approach for agents that support file-based commands.
 
-**Skill-file (type: `skills`).** Generates a single `SKILL.md` manifest file that lists all commands in a table. For platforms that do not support file-based command directories (like Manus), the SKILL.md acts as a command index that the agent reads to discover available commands. The agent then reads individual command files from the package directory.
+**Skill-file (type: `skills`).** Generates a single `SKILL.md` manifest file that lists all commands in a table. For platforms that do not support file-based command directories (like Manus), the SKILL.md acts as a command index that the agent reads to discover available commands. The agent reads the matching command file under the bundle’s `commands/scr/` directory.
 
 Codex uses a skill-native variation of this strategy. The installer generates one `$scr-*` skill per Scriveno command under `.codex/skills/`, while also mirroring the underlying command markdown into `.codex/commands/scr/` so the generated skills can read the installed command files as their source of truth.
 
@@ -375,11 +371,11 @@ The engine now reports three automation lanes:
 - **Candidate local helpers**: deterministic file or status helpers such as `/scr:save`, `/scr:scan`, `/scr:check-notes`, `/scr:progress`, `/scr:session-report`, and `/scr:sync`.
 - **Manual gates**: writer-owned routes that need explicit confirmation, including publishing packages, export overwrites, and revision-track merge or proposal decisions.
 
-Every command registry category has an automation lane through `getCommandAutomationPolicy()`. This makes route coverage testable: core routes are mixed, navigation routes are read-only, quality and review routes are agent-or-local, publishing and collaboration routes are manual-gated, utility and session routes are local-helper, and structure-management routes stay manual because they can rename or remove manuscript units.
+Every command registry category has an automation lane through `getCommandAutomationPolicy()`. Command-specific entries can override the category default. Use `scriveno routes --json` to inspect the effective lane for each command.
 
 This turns disconnected side features into visible routes. A plan without a draft recommends `/scr:draft` and lists the drafter route as a candidate agent path. Drafts without reviews recommend `/scr:editor-review` before export. Notes route to `/scr:check-notes`. Revision proposals route to `/scr:editor-review --proposal` or `/scr:track`. Publishing gaps route to `/scr:front-matter`, `/scr:back-matter`, `/scr:blurb`, `/scr:cover-art`, or `/scr:publish` depending on disk evidence.
 
-The route graph uses two discovery layers. `command_intents` stays the primary lifecycle spine for start, draft, revise, world, navigate, publish, translate, collaborate, and repair. `command_families` adds hub-first specialist paths for structure (`/scr:outline`), art (`/scr:art-direction`), session (`/scr:save`), sacred (`/scr:sacred:source-tracking`), submission and publishing (`/scr:publish`), world (`/scr:build-world`), collaboration (`/scr:track`), and command-surface tuning (`/scr:surface`). This preserves every direct command while keeping default help and next-step routing compact.
+The route graph uses `command_intents` for lifecycle discovery and `command_families` for specialist hubs. See the [route graph audit](route-graph.md) for family membership and recommendation priorities.
 
 The same engine now exposes:
 
@@ -397,7 +393,7 @@ The installer supports two scopes:
 - **Global** -- Installs to the user's home directory (`~/.claude/commands/scr-*.md` for Claude Code). Commands available in all projects.
 - **Project** -- Installs to the current project directory (`.claude/commands/scr-*.md` for Claude Code). Commands scoped to this project only.
 
-The user chooses during installation. Guided local-MCP targets still write their setup assets globally or per-project, but the connector itself remains tied to the specific project paths the user allows.
+Choose either scope during installation. Guided targets write their setup assets to that scope. The connector can access the project paths the writer allows. Choose a command profile independently of scope. Fresh installs default to `core`, and a reinstall reuses a recorded profile when it can resolve it. See [Installer targets](configuration.md#installer-targets) for profile choices.
 
 ### Runtime credibility
 
@@ -447,7 +443,7 @@ Writers can refine their voice profile over time with `/scr:voice-test` (test th
 
 ### Zero dependencies
 
-Scriveno's `package.json` has no runtime dependencies. The installer and support helpers use Node.js built-ins, and commands remain markdown. This reduces dependency version conflicts and third-party package exposure, but it does not eliminate CI, release-identity, registry, or host-tool supply-chain risk. External tools (Pandoc, Typst) are optional prerequisites for export features. The core writing workflow needs nothing beyond the AI agent itself, while executable status and provenance CLI paths require Node.js.
+Scriveno's `package.json` has no runtime dependencies. The installer and support helpers use Node.js built-ins, and commands remain markdown. This reduces dependency version conflicts and third-party package exposure, but it does not eliminate CI, release-identity, registry, or host-tool supply-chain risk. External tools (Pandoc, Typst) are optional prerequisites for export features. Keep Node.js available after setup for local helpers, including voice checks, project status and file inspection. Saving a checkpoint also needs Git and local write permission.
 
 ### Plan is canonical
 

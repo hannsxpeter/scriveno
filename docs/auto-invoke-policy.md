@@ -18,7 +18,7 @@ A fresh Council may lead only when the host has verified three separate contexts
 
 ## Safe Apply and Audit Commands
 
-Scriveno now exposes the proactive layer as executable checks instead of documentation-only guidance:
+Run the proactive checks from the terminal.
 
 ```bash
 npx @hxp-tools/scriveno@latest status --project . --apply-safe
@@ -38,11 +38,12 @@ Scriveno agent prompts live in `agents/*.md`. Each host runtime exposes them dif
 
 - Claude Code installs command files in `~/.claude/commands/` and agent prompts in `~/.claude/agents/`.
 - Codex installs `$scr-*` skills, mirrored command files, agent prompts, and `.toml` metadata so Codex can expose agent types.
-- Cursor, Gemini CLI, OpenCode, Copilot, Windsurf, and Antigravity install nested command directories and agent prompts in their runtime-specific agent directories.
+- Cursor, Gemini CLI, OpenCode, Copilot, Windsurf, and Antigravity install nested command directories and agent prompts. OpenCode invokes commands as `/scr/name`.
 - Manus and the generic skill runtime bundle `SKILL.md`, commands, and agents inside the skill directory.
-- All runtimes share the same installed auto-invoke engine under the Scriveno shared asset directory.
+- Perplexity Desktop receives a setup guide and connector recipes. T3 Code uses the files installed for its selected provider.
+- All targets receive the auto-invoke engine in the shared Scriveno asset directory.
 
-When a host supports native fresh-context spawning, use the native agent or subagent mechanism. When it does not, load the installed agent prompt from the active runtime and run it in an isolated fresh context. When the action is only a file operation, report `Agent: none`.
+Use the native mechanism when the host can spawn a fresh worker. Otherwise, use the installed prompt if the host can run it in a fresh context. Report `Agent: none` for a file operation and report when fresh context is unavailable.
 
 The spawning contract is portable, but the model is host-owned. Codex, Claude Code, Cursor, Gemini CLI, Kimi-compatible generic skill hosts, and other runtimes may use different underlying models or worker APIs. Scriveno only requires the same prompt contract, bounded context, fallback behavior, merge rules, and visible status reporting. See `docs/subagent-spawning-protocol.md`.
 
@@ -92,7 +93,7 @@ Run these read-only checks in `/scr:next`, `/scr:progress`, and closeouts for ma
 - If publishing prerequisites look present but `.manuscript/reviews/PREPUBLISH-REVIEW.md` is missing, suggest `/scr:prepublish-review` before technical packaging.
 - If export outputs are older than source files, suggest `/scr:export` or `/scr:publish`.
 - If no save exists after recent manuscript changes, suggest `/scr:save`.
-- If the writer asks for a specialist surface, route to the matching `command_families` hub first: `/scr:outline`, `/scr:art-direction`, `/scr:save`, `/scr:sacred:source-tracking`, `/scr:publish`, `/scr:build-world`, `/scr:track`, or `/scr:surface`.
+- If the writer asks for a specialist surface, look up the matching hub in `command_families`. Use the [route graph](route-graph.md#command-families) to find the available hubs.
 - Surface deliverable progress (units done / in progress / untouched) and point at the per-unit ledger `.manuscript/PROGRESS.md`; if it is stale, suggest `/scr:save` to refresh it.
 
 These checks must not mutate files.
@@ -101,15 +102,15 @@ These checks must not mutate files.
 
 Run these only when the current command directly owns the file operation:
 
-- `/scr:save` regenerates `.manuscript/CONTEXT.md` and `.manuscript/PROGRESS.md` (the per-unit ledger), appends `HISTORY.log`, and commits `.manuscript/`.
+- For a new checkpoint, `/scr:save` regenerates `.manuscript/CONTEXT.md` and `.manuscript/PROGRESS.md`, appends a preparation row to `HISTORY.log`, and verifies the scoped Git checkpoint. See [Save recovery](codex-save.md) for protected writes.
 - `/scr:scan --fix` applies deterministic state repairs after confirmation and appends `HISTORY.log`.
 - `/scr:resume-work` may regenerate `CONTEXT.md` from disk state.
 - `/scr:progress` may count drafts, submitted units, open record threads, and stale reports and render the per-unit ledger live, but does not write. The saved `.manuscript/PROGRESS.md` is refreshed by `/scr:save`, `/scr:draft`, `/scr:autopilot`, and `/scr:scan --fix`.
 - Runtime `/scr:sync --repair --apply` runs the installer and verifies installed command, skill, and agent surfaces.
 
-Report these as local operations, not spawned agents.
+Report these under `Local operations`.
 
-**Autosave (opt-in).** `/scr:save` normally stays behind a manual gate. When `config.autosave.enabled` is `true`, the pipeline commands `/scr:cycle`, `/scr:autopilot`, `/scr:draft`, `/scr:editor-review`, `/scr:line-edit`, and `/scr:submit` auto-invoke `/scr:save` at the configured checkpoint (`after: "unit"` or `after: "stage"`). This is the one writer-approved exception to the manual-save gate: it is off by default, opt-in through `/scr:settings`, and uses the same deterministic local-helper save (no agent, no model choice). `/scr:cycle` additionally always runs a terminal save as its defined final stage.
+**Autosave (opt-in).** Enable autosave in `/scr:settings` to run `/scr:save` at supported checkpoints. With `after: "unit"`, save on submit. With `after: "stage"`, also save after drafting, standard editor review, or standard line edit. A completed `/scr:cycle` has a terminal save in either mode, including when autosave is off. Outstanding workflow gates and host write permissions still apply.
 
 ## Level 3: Auto-Spawn Scoped Agents
 

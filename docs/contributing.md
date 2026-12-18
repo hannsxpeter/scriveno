@@ -9,18 +9,18 @@ This guide walks you through extending Scriveno: adding commands, agents, work t
 Before diving in, here is how the codebase is organized:
 
 ```
-commands/scr/          Core command tree (100+ command files, including sacred subcommands)
+commands/scr/          Command contracts, including sacred subcommands
 commands/scr/sacred/   8 sacred-exclusive subcommands
-agents/                6 specialized agents (drafter, voice-checker, etc.)
-data/CONSTRAINTS.json  Central constraint registry -- every command checks this
+agents/                Specialist prompts for drafting, research, translation and review
+data/CONSTRAINTS.json  Central registry for commands, work types and availability
 data/demo/             Pre-baked demo project (watchmaker story)
 data/export-templates/ Export templates (Typst, CSS, LaTeX)
-templates/             Base project templates + technical/ and sacred/ variants
+templates/             Base project templates with academic, technical and sacred variants
 templates/technical/   6 technical-writing context variants
 templates/sacred/      Sacred-specific context templates and tradition manifests
 bin/install.js         Multi-platform installer (Node.js)
 lib/                   Dependency-free Node.js status, safety, and provenance helpers
-docs/                  Documentation suite (25 guides)
+docs/                  Writer and maintainer guides
 ```
 
 Key principle: the AI agent reads command and agent files at runtime, while deterministic CLI behavior is implemented with Node.js built-ins and covered by tests. There is no compilation, bundling, or transpilation. Markdown contributions remain welcome, and helper changes should include focused `node --test` coverage.
@@ -81,7 +81,7 @@ The command entry fields:
 
 - **`category`** -- Groups the command in help output (core, navigation, structure, craft, publishing, utility, sacred_exclusive, etc.)
 - **`available`** -- Which work type groups can use this command. Use `["all"]` for universal commands, or list specific groups like `["prose", "script"]`
-- **`description`** -- Same as the frontmatter description
+- **`description`** -- Help text consistent with the command’s frontmatter
 
 Some commands have additional fields:
 
@@ -122,6 +122,8 @@ A full command file typically has these sections:
 
 Look at `commands/scr/draft.md` for a complex example (orchestrates the drafter agent) or `commands/scr/add-unit.md` for a structural command with work-type adaptation.
 
+Every command ends each writer-facing response with a `Next commands:` block containing one to four available commands and a short explanation for each. Use canonical IDs in source and the active host’s invocation format in the response. Check the command’s work-type availability and decide which install profiles should expose it. Profile definitions live in `lib/installer-runtime-registry.js`.
+
 ### Minimal vs full
 
 A minimal command needs only frontmatter + basic instructions (like `add-note.md` at 29 lines). A full command like `draft.md` (46 lines) includes adaptive terminology, prerequisites, autopilot behavior, and tone guidance. Start minimal and add sections as needed.
@@ -148,6 +150,8 @@ The frontmatter fields:
 - **`description`** -- What the agent does
 - **`tools`** -- Which tools the agent needs (Read, Write, Bash, etc.)
 
+Add the agent to `AGENT_NAMES` in `lib/installer-runtime-registry.js` so installation and smoke checks account for it. List the file in the `package.json` `files` array. Check the installed prompt and, for Codex, the generated agent metadata.
+
 ### Step 2: Write the agent body
 
 The body explains what the agent receives, what it does, and what it must never do. Here is the pattern from `agents/drafter.md`:
@@ -160,17 +164,7 @@ in the writer's established voice.
 
 ## What you receive
 
-1. **STYLE-GUIDE.md** -- The voice DNA
-2. **.manuscript/plans/{N}-{A}-PLAN.md** -- The plan for this atomic unit
-3. **CHARACTERS.md excerpt** -- Relevant characters only
-4. **Previous unit tail** -- Last 200 words of previous unit
-5. **THEMES.md excerpt** -- Relevant thematic threads
-
-## What you do NOT receive
-
-- The full manuscript
-- The writer's conversation history
-- Other units' drafts
+Load the project STYLE-GUIDE.md first. Include the atomic plan and the context required by the active draft profile, as listed in agents/drafter.md.
 
 ## How to draft
 
@@ -316,7 +310,7 @@ Create `templates/{NAME}.md` with placeholder content. Here is the pattern -- ea
 If your template needs a technical-writing-specific or sacred-specific version, add it to `templates/technical/` or `templates/sacred/`. These templates replace or extend the standard ones for their work-type groups. For example:
 
 - `templates/CHARACTERS.md` is the standard character template
-- `templates/technical/AUDIENCE.md` replaces it for technical docs
+- `templates/technical/AUDIENCE.md` defines the audience for technical docs
 - `templates/sacred/FIGURES.md` replaces it for sacred works (uses "figures" instead of "characters")
 
 Existing technical templates: `DOC-BRIEF.md`, `AUDIENCE.md`, `DEPENDENCIES.md`, `SYSTEM.md`, `PROCEDURES.md`, `REFERENCES.md`.
@@ -352,7 +346,7 @@ If your export format is only available for certain work types, add an entry to 
 
 ## Local Setup and Maintenance
 
-Local requirements are intentionally small: Node.js >=20.0.0 (use a currently supported LTS such as Node.js 24 for new work), npm for package scripts, and git. There is no compiled app, frontend bundle, or service to boot. `npm install` only creates lockfile context because the package stays dependency-free at runtime.
+Use Node.js >=20.0.0, npm and Git. Prefer a currently supported LTS such as Node.js 24 for new work. Run the tests directly from the checkout with `npm test`.
 
 Working principles:
 
@@ -371,10 +365,10 @@ node --test test/package.test.js test/constraints.test.js   # targeted subset
 npm run policy:check                       # writing-policy gate for docs, prompts, and commands
 npm run release:check                      # release gate before publishing
 npm start                                  # start the installer locally
-node bin/install.js --runtime codex --global --developer --silent   # refresh one installed runtime from this checkout
+node /absolute/path/to/scriveno/bin/install.js --runtime codex --project --profile full --dry-run
 ```
 
-For a full cross-runtime refresh from this checkout, pass every runtime id to `--runtimes` (for example `claude-code,cursor,gemini-cli,codex,opencode,copilot,windsurf,antigravity,manus,perplexity-desktop,generic`) with `--global --developer --silent`. The writer-facing form of this maintenance operation is `/scr:sync`. Afterwards the shared audit commands should pass: `scriveno sync --check`, `scriveno smoke --json`, `scriveno agents --json`, and `scriveno routes --json`.
+Run installation from a test project using the checkout’s absolute `bin/install.js` path. The example previews a project-scoped install. Omit `--dry-run` to write those files. Run `smoke` and `agents` with the same project and runtime options to check the resulting install. See [Runtime Support](runtime-support.md#runtime-smoke-and-agent-checks) for the audit commands.
 
 Docs are part of the shipped product. If you change visible behavior, update every affected documentation surface in the same pass: root docs, files under `docs/`, proof READMEs, template READMEs, and command markdown that exposes user-facing contracts.
 
@@ -385,7 +379,7 @@ Scriveno has a test suite that validates the constraint system and command struc
 ### Run the tests
 
 ```bash
-node --test test/
+npm test
 ```
 
 This runs all tests, including:
@@ -400,7 +394,7 @@ After adding a command, verify:
 
 1. The command file exists at `commands/scr/{name}.md`
 2. The CONSTRAINTS.json entry matches the file
-3. The description in frontmatter matches CONSTRAINTS.json
+3. The descriptions in frontmatter and CONSTRAINTS.json describe the same operation
 4. If the command references other files, those files exist
 
 ## Documenting a Release
@@ -440,10 +434,10 @@ Scriveno follows these conventions:
 
 - **Markdown files** -- All commands, agents, and templates are markdown
 - **YAML frontmatter** -- Delimited by `---` on its own line, top and bottom
-- **No build step** -- Changes take effect immediately (the agent reads files at runtime)
+- **No build step** -- Refresh the installed copy to test a source edit through the host
 - **Friendly, direct tone** -- Write instructions as if talking to a capable colleague
 - **Real examples** -- Use actual codebase patterns, not invented ones
-- **Self-contained sections** -- Each command file should work without reading other files (except CONSTRAINTS.json and config.json)
+- **Explicit inputs** -- Name required files and explain what to do when an input is missing
 
 ### Frontmatter conventions
 

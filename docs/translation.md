@@ -1,16 +1,10 @@
 # Translation Guide
 
-Scriveno translates your manuscript into any language while preserving your voice. The translation pipeline handles glossary management, translation memory, cultural adaptation, quality verification, and multi-language publishing -- from setup to finished translated editions.
-
-This guide covers the full pipeline: how translation works, translating your manuscript, managing terminology, verifying quality, and publishing in multiple languages.
+Start with a complete source draft and a substantive `STYLE-GUIDE.md`. Translate one language first, approve its terminology and voice, and review the results before building translated editions.
 
 ## Translation approach
 
-Scriveno translates through the in-context translator agent (`agents/translator.md`), not an external translation API. The agent itself handles literary nuance, sacred-text registers, and cultural adaptation that machine-translation services miss. It applies your voice profile, maintains glossary compliance, and can do formal or dynamic equivalence translation. Every unit is translated by the translator agent in fresh context with your STYLE-GUIDE.md loaded.
-
-DeepL and Google Cloud Translation are documented as possible future integration targets, not current behavior. Scriveno does not call either service today; if an automated machine-translation path is added later, this guide will describe how it plugs in.
-
-The translator agent works unit by unit in fresh context (just like the drafter), ensuring consistent quality and glossary compliance across the entire manuscript.
+Scriveno uses its translator agent on each atomic unit in fresh context. It loads your source voice guide, approved target-language voice guidance when available, glossary, and relevant translation memory. The source guide carries your authorial intent into the translation. The target profile captures how that intent should sound in a specific language and register.
 
 ## Getting Started with Translation
 
@@ -22,7 +16,7 @@ Configure the language you want to translate into:
 /scr:translate --add-language fr
 ```
 
-This adds French to your project's target languages in `.manuscript/config.json`. You can add as many languages as you need.
+This adds French to `translation.target_languages` in `.manuscript/config.json`.
 
 Check your configured languages anytime:
 
@@ -38,7 +32,13 @@ Before translating, set up a glossary for consistent terminology:
 /scr:translation-glossary fr
 ```
 
-Scriveno scans your manuscript for character names, place names, invented terms, titles, recurring phrases, and cultural references, then generates suggested translations. Review and edit the glossary before starting translation -- the translator agent treats glossary entries as law.
+Scriveno suggests translations for character names, invented terms, recurring phrases, and other terminology. Review and approve renderings before translating. To establish a target voice, open the profile for the language and register, then approve the proposed diff.
+
+```
+/scr:translation-glossary fr --voice default
+```
+
+Term approval and target voice approval are separate. See [Voice DNA](voice-dna.md) for profile and review details.
 
 ### Step 3: Translate
 
@@ -48,12 +48,7 @@ Translate your manuscript:
 /scr:translate fr
 ```
 
-Scriveno translates one atomic unit at a time (scene, chapter, passage), each in fresh context with your STYLE-GUIDE.md, glossary, and translation memory loaded. You see progress per unit:
-
-```
-Translated chapter 1, scene 1: 1,247 -> 1,389 words (1.11x)
-Translated chapter 1, scene 2: 980 -> 1,102 words (1.12x)
-```
+Translations are written to `.manuscript/translation/{lang}/drafts/{unit}-DRAFT.md`. If an existing translation would change, Scriveno shows a diff and waits for replacement approval. An explicitly requested `--register <name>` needs an approved profile for that language and register. With only the source guide available, a run can use provisional voice direction and report target register review as unverified.
 
 To translate all configured languages:
 
@@ -61,7 +56,7 @@ To translate all configured languages:
 /scr:translate --all
 ```
 
-To resume from a specific unit (after interruption or revision):
+To resume from a specific unit, use its ID from your outline. For example, if the ID is `chapter-3-scene-1`, run the following.
 
 ```
 /scr:translate fr --from chapter-3-scene-1
@@ -75,7 +70,7 @@ Run back-translation to check for meaning drift:
 /scr:back-translate fr
 ```
 
-This translates the French text back to English and shows a side-by-side comparison with drift annotations. See the [Quality Verification](#quality-verification) section for details.
+This translates the French text back into the configured source language and compares it with the original. Have a qualified target-language reader review the edition before release. See the [Quality Verification](#quality-verification) section for details.
 
 ## Glossary Management
 
@@ -103,10 +98,10 @@ Scriveno extracts terms from your manuscript and generates an initial glossary w
 
 ### Name Handling
 
-How character names are handled depends on your `name_handling` setting in `.manuscript/config.json`:
+Set `translation.name_handling` in `.manuscript/config.json` to choose how names are handled.
 
-- **`keep_original`** -- Names stay in their original form. Transliterations are added in parentheses on first occurrence if the target language uses a different script.
-- **`transliterate`** -- Names are transliterated into the target language's script (e.g., Marcus becomes in Japanese).
+- **`keep_original`** -- Keep the original spelling. If the scripts differ, add transliteration in the glossary notes.
+- **`transliterate`** -- Render names in the target script.
 - **`localize`** -- Names are given culturally equivalent forms (e.g., John becomes Jean in French).
 
 ### Adding and Editing Terms
@@ -129,7 +124,7 @@ Review the glossary for missing terms and inconsistencies:
 /scr:translation-glossary fr --review
 ```
 
-The review mode scans your manuscript for terms that should be in the glossary but are not, and flags potential inconsistencies like similar terms that might confuse the translator.
+Review mode flags missing terms and possible inconsistencies. Resolve conflicts between approved glossary entries, series terms, and translation memory before translating affected units.
 
 ## Translation Memory
 
@@ -167,7 +162,7 @@ The TMX export produces industry-standard Translation Memory eXchange format com
 
 ## Cultural Adaptation
 
-Translation handles words. Cultural adaptation handles meaning. Scriveno flags culturally sensitive content that needs deliberate attention beyond a faithful unit-by-unit rendering.
+Run cultural adaptation to find localization decisions involving idioms, humor, customs, and other references readers may interpret differently.
 
 ```
 /scr:cultural-adaptation fr
@@ -224,9 +219,7 @@ Back-translation is the primary quality verification tool. It translates the tra
 
 ### Fidelity Assessment
 
-- **90%+ OK** -- Excellent fidelity. Minor drifts are expected and acceptable.
-- **75-89% OK** -- Good fidelity with notable drift areas. Review flagged segments.
-- **Below 75% OK** -- Significant drift. Consider re-translating problem units.
+Use the fidelity report to find units to review. Check names, quotations, numbers, units, qualifiers, negation, and omissions even when the report scores highly. Review cadence, speaker voice, and register separately.
 
 Scope to a specific unit or generate a full report:
 
@@ -265,7 +258,7 @@ Scriveno auto-detects script direction from the language code:
 - **CJK:** `zh`, `ja`, `ko`
 - **LTR:** All other languages
 
-No manual configuration needed -- the translation and export commands apply the correct settings automatically.
+Check the rendered file for font coverage, text direction, line breaks, and navigation before sharing or publishing.
 
 ## Multi-Language Publishing
 
@@ -275,7 +268,7 @@ After translating, export your manuscript in all target languages and formats:
 /scr:multi-publish --languages fr,de,ja --format epub
 ```
 
-Multi-publish handles everything needed for translated editions:
+Multi-publish assembles local files for translated editions. Review the localized matter, cover and metadata for each language before distribution.
 
 - **Localized front matter** -- Translated title page, copyright page (with translation credit), dedication, and table of contents
 - **Localized back matter** -- Translated author bio, acknowledgments, and auto-generated translator's note
@@ -295,7 +288,7 @@ For KDP or IngramSpark packages in translated editions, multi-publish creates la
 
 ## Autopilot Translation
 
-For hands-off translation of one or more languages, autopilot runs the complete 6-phase pipeline without asking questions:
+Choose target languages explicitly to start the translation pipeline. With neither language flag, autopilot asks you to select or confirm the configured languages.
 
 ```
 /scr:autopilot-translate --languages fr,de,ja
@@ -308,7 +301,7 @@ The autopilot pipeline per language:
 3. **Translation Memory** -- Builds TM from completed translations
 4. **Cultural Adaptation** -- Flags culturally sensitive content
 5. **Back-Translate** -- Runs back-translation quality verification
-6. **Multi-Publish** -- Exports in all available formats
+6. **Multi-publish** prepares local files in available formats. Use `--skip-publish` to stop after review
 
 ### Autopilot Options
 
@@ -330,7 +323,7 @@ Sacred texts receive special translation handling with additional controls for t
 - **Preserved source terms** -- Terms like YHWH, hesed, dharma, or taqwa are never translated -- they appear in the source language with transliteration and footnotes
 - **Liturgical preservation** -- Maintains rhythmic and musical qualities for passages meant to be read aloud or chanted
 
-Configure sacred translation settings as top-level keys in `.manuscript/config.json`. The most relevant keys are `tradition`, `translation_philosophy`, `canonical_alignment`, `preserve_source_terms`, and `transliteration_style`. Existing projects with a nested `sacred` object are still accepted as legacy input, but new projects use the top-level shape. For full details on sacred text work types, voice registers, and exclusive commands, see the Sacred Text Guide.
+Configure sacred translation settings as top-level keys in `.manuscript/config.json`. The most relevant keys are `tradition`, `translation_philosophy`, `canonical_alignment`, `preserve_source_terms`, and `transliteration_style`. Existing projects with a nested `sacred` object are still accepted as legacy input, but new projects use the top-level shape. See the [Sacred Text Guide](sacred-texts.md) for work types, registers, and commands.
 
 ## See Also
 

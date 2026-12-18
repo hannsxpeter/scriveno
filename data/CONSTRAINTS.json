@@ -4179,15 +4179,15 @@
   "command_adaptations": {
     "academic": {
       "copy-edit": {
-        "adapted_name": "citation-check",
+        "adapted_name": "copy-edit",
         "additional_focus": "citation format, bibliography consistency"
       },
       "beta-reader": {
-        "adapted_name": "peer-review",
+        "adapted_name": "reviewer-simulation",
         "additional_focus": "methodology critique, argument strength"
       },
       "export": {
-        "adapted_name": "journal-submit",
+        "adapted_name": "export",
         "additional_presets": [
           "apa",
           "mla",

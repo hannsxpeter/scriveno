@@ -81,18 +81,26 @@ describe('first-run proof surface', () => {
     assert.match(quickProof, /npx @hxp-tools\/scriveno@latest first-run --project \./);
     assert.match(quickProof, /npx @hxp-tools\/scriveno@latest smoke --json/);
     assert.match(quickProof, /Claude Code is the primary reference runtime/);
-    assert.match(quickProof, /host-runtime parity proof/);
+    assert.match(quickProof, /\/scr\/draft 5/);
+    assert.match(quickProof, /discover and run the commands depends on the app/);
     assert.match(quickProof, /\[Versatility Paths\]\(versatility-paths\.md\)/);
   });
 
   it('keeps versatility framed as curated showcase paths, not feature reduction', () => {
     assert.match(versatilityPaths, /^# Versatility Paths$/m);
-    assert.match(versatilityPaths, /flagship path is still simple/i);
-    assert.match(versatilityPaths, /technical, sacred, visual, translation, and publishing/i);
-    assert.match(versatilityPaths, /Do not lead with every work type at once/i);
-    assert.match(versatilityPaths, /Do not hide the range\. Curate it\./i);
-
-    assert.match(starterSets, /## Showcase The Versatility/);
+    for (const [heading, example, bundle] of [
+      ['Long fiction', 'editor-review', 'watchmaker-flow'],
+      ['Runbook or technical guide', 'new-work --type runbook', 'technical-flow'],
+      ['Sacred commentary', 'sacred:source-tracking', 'sacred-flow'],
+      ['Screenplay or comic', 'panel-layout', 'visual-flow'],
+      ['Translation and publishing', 'translate', 'translation-publishing-flow'],
+    ]) {
+      const section = sectionBody(versatilityPaths, '## ' + heading);
+      assert.ok(section.includes('/scr:' + example), heading);
+      assert.ok(section.includes('data/proof/' + bundle + '/README.md'), heading);
+    }
+    assert.match(versatilityPaths, /\/scr:publish/);
+    assert.match(starterSets, /## Choose which commands you see/);
     assert.match(starterSets, /\[Versatility Paths\]\(versatility-paths\.md\)/);
   });
 
@@ -110,7 +118,7 @@ describe('first-run proof surface', () => {
 
   it('keeps starter set command references mapped to real commands', () => {
     const ids = commandIds();
-    const commandRefs = Array.from(starterSets.matchAll(/`\/scr:([a-z0-9-:]+)`/g))
+    const commandRefs = Array.from(starterSets.matchAll(/`\/scr:([a-z0-9:-]+)(?: [^`\n]*)?`/g))
       .map((match) => match[1]);
 
     assert.ok(commandRefs.length >= 30, 'starter sets should expose a meaningful command sample');
@@ -119,14 +127,14 @@ describe('first-run proof surface', () => {
     }
 
     const expectedSections = [
-      '## First 10 Minutes',
-      '## Draft A Book',
-      '## Polish A Manuscript',
-      '## Build A World And Research',
-      '## Publish An Ebook',
-      '## Translate A Work',
-      '## Build Sacred Commentary',
-      '## Repair And Resume',
+      '## Try the demo',
+      '## Draft a book',
+      '## Polish a manuscript',
+      '## Build a world and research',
+      '## Publish an ebook',
+      '## Translate a work',
+      '## Build sacred commentary',
+      '## Return to a manuscript',
     ];
 
     for (const section of expectedSections) {
@@ -136,7 +144,7 @@ describe('first-run proof surface', () => {
 
   it('keeps publishing starter paths honest about dedicated matter commands', () => {
     const publishingGuide = read('docs/publishing.md');
-    const publishSection = sectionBody(starterSets, '## Publish An Ebook');
+    const publishSection = sectionBody(starterSets, '## Publish an ebook');
 
     assert.doesNotMatch(readme, /autopilot-publish.*generates front matter, back matter/i);
     assert.doesNotMatch(publishingGuide, /offers to generate anything missing/i);

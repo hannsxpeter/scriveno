@@ -1,12 +1,12 @@
 # Sacred Text Guide
 
-Scriveno adapts its entire workflow for sacred, historical, and mythological writing. When you choose a sacred work type, every command, every structural label, and every voice setting shifts to use tradition-native vocabulary. Novels use "chapters" -- but Quranic commentary uses "surahs," Torah scholarship uses "parashot," and Vedic texts use "suktas." This is not cosmetic. The vocabulary shapes how the AI agent thinks about your text, producing drafts that respect the traditions they come from.
+Choose the form of your work first, then its tradition profile. The work type sets your working units. The profile supplies defaults for numbering, script direction, and publication guidance. For example, `scripture_quranic` uses surahs and ayahs, while `commentary` uses sections and annotation blocks even when the subject is Quranic.
 
-This guide covers everything specific to sacred writing in Scriveno: the 15 sacred work types, 10 voice registers, sacred-exclusive commands, command adaptations, sacred translation, and tradition-aware front and back matter.
+Start with the [sacred writing walkthrough](#getting-started-with-sacred-writing), or use this page to look up the [work types](#sacred-work-types), [tradition profiles](#tradition-profiles-and-config), and [sacred commands](#sacred-exclusive-commands).
 
 ## Sacred Work Types
 
-Scriveno supports 15 work types in the sacred group, spanning six traditions and several cross-tradition categories. Each work type defines its own structural hierarchy -- the levels at which your text is organized -- and its own command unit, the level at which you discuss, plan, draft, and review.
+The sacred group has 15 work types across scripture, commentary, devotional and liturgical writing, history, and mythology. The command unit is what you discuss, plan, draft, and review.
 
 ### Scripture Types
 
@@ -19,7 +19,17 @@ Scriveno supports 15 work types in the sacred group, spanning six traditions and
 | `scripture_buddhist` | Scripture (Buddhist) | pitaka / nikaya / sutta | sutta | Pali Canon, Mahayana sutras |
 | `scripture_generic` | Scripture (Generic) | testament / book / verse | book | Any tradition not listed above |
 
-**Config defaults:** Some scripture types include tradition-specific configuration defaults. Biblical and Torah types use Masoretic verse numbering. Quranic types use Hafs verse numbering and the Hijri calendar. Torah types use the Hebrew calendar. Vedic types use Vikram Samvat. Buddhist types use the Buddhist Era calendar.
+Some scripture types initialize their own profile, verse numbering and calendar. Confirm those values with your editorial or tradition requirements before building.
+
+| Work type | Initial profile | Numbering default in work type | Calendar |
+|-----------|-----------------|-------------------------------|----------|
+| `scripture_biblical` | `catholic` | `masoretic` | `gregorian` |
+| `scripture_quranic` | `islamic-hafs` | `quranic_hafs` | `hijri` |
+| `scripture_torah` | `jewish` | `masoretic` | `hebrew` |
+| `scripture_vedic` | `sanskrit` | Profile or project setting | `vikram_samvat` |
+| `scripture_buddhist` | `pali` | Profile or project setting | `buddhist_era` |
+
+Choose an applicable profile for the generic and other sacred work types.
 
 ## Tradition Profiles and Config
 
@@ -61,7 +71,7 @@ Tradition-aware commands load `templates/sacred/{tradition}/manifest.yaml` for b
 
 ## Tradition-Native Vocabulary
 
-When you create a project with `/scr:new-work` and select a sacred work type, Scriveno renames structural units throughout the entire system. This means every command you run uses the vocabulary of your tradition, not generic publishing terms.
+When you select a sacred work type, Scriveno uses its hierarchy and command unit in prompts and reports.
 
 Here is how vocabulary flows for each scripture type:
 
@@ -72,7 +82,7 @@ Here is how vocabulary flows for each scripture type:
 - **Buddhist:** You discuss, plan, and draft **suttas** (or sutras). The top level is the **pitaka** (basket). The mid level is the **nikaya** (collection).
 - **Generic:** Uses the default testament / book / verse hierarchy for traditions not specifically configured.
 
-This vocabulary carries through every command automatically. When you run `/scr:draft`, you are drafting a surah, a parashah, or a sutta -- not a "chapter." When you run `/scr:plan`, you are planning a mandala or a canto. The AI agent receives these tradition-native labels and adjusts its approach accordingly.
+Run `/scr:draft` for the unit in your project, such as a surah, parashah, or sutta. Use `/scr:plan` to specify the register, sources, and structural approach before drafting.
 
 Non-scripture sacred types use vocabulary appropriate to their form: a `liturgical` text is organized into **rites** containing **sections** and **rubrics**. A `religious_epic` uses **books**, **cantos**, and **verses**. A `mythological_collection` uses **cycles** and **tales**.
 
@@ -144,7 +154,7 @@ The didactic register adapted for systematic teaching. Instructional, systematic
 
 ## Sacred-Exclusive Commands
 
-These 8 commands are only available when your work type belongs to the sacred group. They appear in the command list automatically when you create a sacred project and are hidden for all other work types.
+These eight nested commands apply to sacred work types. Run `/scr:help` in the project to see which are present in your installed profile. The same profile rules apply to the flat `/scr:sacred-numbering-format` helper.
 
 ### `/scr:sacred:concordance`
 
@@ -172,7 +182,7 @@ Construct a timeline of events across your sacred text. Handles multiple calenda
 
 ### `/scr:sacred:annotation-layer`
 
-Add scholarly annotations, footnotes, and commentary layers to your drafted text. Supports multiple annotation layers (textual, historical, theological, linguistic) that can be toggled independently in the exported output.
+Add scholarly annotations, footnotes, and commentary layers to your drafted text. Keeps each tradition’s annotations under `.manuscript/annotations/{tradition}/`. Use `--list` to see what is available and review which layers your export includes.
 
 **Requires:** At least one drafted unit.
 
@@ -182,7 +192,7 @@ Apply or adjust verse numbering systems to your drafted text. Supports tradition
 
 **Requires:** At least one drafted unit.
 
-The top-level `/scr:sacred-numbering-format` compatibility command is read-only: it shows the active tradition's numbering format and can render example citations. The nested `/scr:sacred:verse-numbering` command changes or verifies the project's numbering system.
+Run `/scr:sacred-numbering-format` to inspect the active tradition’s format or see sample citations. Run `/scr:sacred:verse-numbering` to change or verify project numbering.
 
 ### `/scr:sacred:source-tracking`
 
@@ -230,7 +240,7 @@ When set (e.g., KJV, NRSV, Sahih International), the translator matches the voca
 
 ### Preserved Source Terms
 
-Certain terms are never translated. They appear in the source language (with transliteration if non-Latin script) and are footnoted on first occurrence. Examples: YHWH, hesed, shalom, dharma, sutra, logos, ruach, taqwa.
+List the terms you want to preserve in `preserve_source_terms`. Depending on the work, these might include YHWH, hesed, dharma, or taqwa. Review the transliteration and first-use notes in the translated draft.
 
 ### Liturgical Preservation
 
@@ -240,7 +250,7 @@ When enabled, the translator preserves the rhythmic and musical qualities of lit
 
 Each of the 10 voice registers has established conventions in major translation traditions. The translator preserves the specific register (prophetic, wisdom, legal, liturgical, etc.) in the target language, so a prophetic oracle sounds prophetic in French or Arabic, not merely translated.
 
-For full translation pipeline details including glossary management, translation memory, and multi-language export, see the Translation Guide when available, or use `/scr:translate --help`.
+See the [Translation Guide](translation.md) for the workflow from glossary creation to translated edition.
 
 ## Tradition-Aware Front and Back Matter
 
@@ -281,16 +291,16 @@ Here is a quick walkthrough for starting a sacred writing project:
 
 2. **Set up your voice.** Run `/scr:profile-writer` to generate your STYLE-GUIDE.md. Pay special attention to the "Sacred voice registers" section at the bottom -- this is where you customize how YOUR writing voice handles each register. A prophetic passage in your voice should sound different from a prophetic passage in someone else's.
 
-3. **Explore and plan.** Use `/scr:discuss` (it adapts automatically to your sacred work type) to shape your first unit. Discuss the theological themes, source traditions, and structural approach you want to take.
+3. **Outline and plan.** Run `/scr:outline` if you need to establish the structure. Use `/scr:discuss` to shape the first unit, then `/scr:plan` to record the sources, register, theological themes, and structural approach.
 
 4. **Draft.** Run `/scr:draft`. In sacred projects, Scriveno frames the work in the right unit terminology (surah, parashah, sutta, and so on) while the drafter writes in the register specified in your plan file, using your voice as defined in STYLE-GUIDE.md.
 
 5. **Review.** Use `/scr:editor-review` for expert review, `/scr:sacred:doctrinal-check` to verify consistency with your DOCTRINES.md, and `/scr:voice-check` for sacred register fidelity.
 
-6. **Build your apparatus.** As you draft, use `/scr:sacred:concordance` to build cross-references, `/scr:sacred:chronology` for timelines, `/scr:sacred:genealogy` for lineage trees, and `/scr:sacred:annotation-layer` for scholarly footnotes.
+6. **Build your apparatus.** As you draft, use `/scr:sacred:concordance` to index terms and `/scr:sacred:cross-reference` to map relationships among passages. Use `/scr:sacred:chronology` for timelines, `/scr:sacred:genealogy` for lineage trees, and `/scr:sacred:annotation-layer` for scholarly footnotes.
 
 ## See Also
 
 - [Getting Started](getting-started.md) -- Install Scriveno and create your first project
-- [Command Reference](command-reference.md) -- Full reference for all 122 commands, including the [Sacred Exclusive](command-reference.md#sacred-exclusive) section
+- [Command Reference](command-reference.md) -- Command usage, including the [Sacred Exclusive](command-reference.md#sacred-exclusive) section
 - [README](../README.md) -- Project overview and feature list

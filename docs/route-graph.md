@@ -1,6 +1,6 @@
 # Route Graph Audit
 
-Scriveno's route graph is generated from `data/CONSTRAINTS.json` and `lib/auto-invoke-engine.js`. It is not a separate hand-maintained registry.
+Scriveno generates its route graph from `data/CONSTRAINTS.json` and `lib/auto-invoke-engine.js`.
 
 Run the audit with:
 
@@ -30,6 +30,8 @@ Current family hubs:
 - World: `/scr:build-world`
 - Collaboration: `/scr:track`
 - Command Surface: `/scr:surface`
+- Review: `/scr:editor-review`
+- Automation: `/scr:do`
 
 Each family edge points from the hub to a real command. The route graph includes `nodes[].families`, `commandFamilies`, and `family-member` edges so command discovery can stay hub-first while direct specialist commands remain runnable.
 
@@ -67,4 +69,4 @@ The exercised matrix lives in `test/recommendation-routing.test.js` and the prio
 
 ## Cross-Runtime Use
 
-All runtimes use the same route graph audit. Claude Code, Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, and Antigravity read command files and prompt agents. Codex reads generated `$scr-*` skills plus `.toml` agent metadata. Manus and the generic fallback read bundled skill files. Perplexity Desktop receives guided local-MCP setup. Kimi-style hosts use the generic skill fallback unless a dedicated adapter exists. The graph stays shared even when the host's native spawning behavior and model differ.
+The audit uses canonical IDs such as `/scr:next`. The active profile determines which suggestions are available on disk, and the runtime renderer adapts those IDs for the host. See [Runtime Support](runtime-support.md#first-run-command-shapes) for invocation forms.

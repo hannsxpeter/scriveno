@@ -55,7 +55,7 @@ Ship as `templates/pitfalls/<work_type>.md`. The drafter looks for a pack matchi
 2. `templates/pitfalls/<work_type>.md` (the installed pack)
 3. None: skip silently
 
-Initial coverage spans 8 work types (one per major group plus a second prose entry):
+The eight included packs cover seven work type groups. Other work types can use a project-specific file.
 
 | Pack | Group | Focus |
 |------|-------|-------|

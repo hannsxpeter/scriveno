@@ -1,6 +1,6 @@
 # Runtime Support
 
-Scriveno's runtime claims should be grounded in what the repo can actually prove. This document is the canonical source of truth for Scriveno's installer compatibility floor, runtime evidence levels, support levels, and verification status.
+This guide lists the Node.js baseline, installer paths and recorded host evidence.
 
 ## Node.js Baseline
 
@@ -26,7 +26,7 @@ Node is not required for a host to read Scriveno's markdown command contracts. I
 
 ## Evidence Levels
 
-- **Installer registry**: the runtime appears in `bin/install.js` with a label, install type, detection rule, and install path shapes.
+- **Installer registry**: the runtime appears in `lib/installer-runtime-registry.js` with its label, install type, detection rule and paths.
 - **Registry-tested**: `test/installer.test.js` asserts the runtime key exists and that its install properties match the expected `commands` or `skills` strategy.
 - **Guided setup assets**: the installer writes setup files or connector recipes for a documented runtime surface instead of copying slash-command files.
 - **Repo-documented**: the install strategy and detection behavior are described in project docs such as [Architecture](architecture.md).
@@ -37,7 +37,7 @@ Node is not required for a host to read Scriveno's markdown command contracts. I
 
 - **Primary reference runtime**: the runtime used as Scriveno's primary example when docs need one concrete reference environment.
 - **Standard installer target**: the installer ships a first-class command-directory target for this runtime, with registry and path-shape evidence in the repo.
-- **Skills installer target**: the installer ships a manifest-based target for runtimes that do not use command directories.
+- **Skills installer target**: the installer generates a bundled manifest for Manus and Generic or per-command skills for Codex.
 - **Guided desktop MCP target**: the installer ships setup assets and connector recipes for a documented desktop local-MCP surface rather than a writable command directory.
 - **Generic skills fallback**: a catch-all manifest target for platforms without a dedicated runtime adapter.
 
@@ -66,7 +66,7 @@ Node is not required for a host to read Scriveno's markdown command contracts. I
 
 ## T3 Code
 
-Select the provider used by the thread. T3 Code [gets its commands and skills from the selected environment and provider](https://t3.codes/docs/composer). Scriveno installs into that provider's existing locations. The eleven installer targets stay the same. No provider is enabled, signed in or reconfigured.
+Select the provider used by the thread. T3 Code [gets its commands and skills from the selected environment and provider](https://t3.codes/docs/composer). Scriveno installs into that provider's existing locations. Each installation belongs to the selected provider, and sign-in and provider settings stay in T3 Code.
 
 Run these examples from the book's working directory using the 5.0 `scriveno` binary. While testing an unpublished checkout, replace `scriveno` with `node "/absolute/path/to/scriveno/bin/install.js"`.
 
@@ -133,7 +133,7 @@ A valid older profile is reused. If records disagree, select the intended `--pro
 
 The spawning contract is shared, but the underlying model is not controlled by Scriveno. Codex, Claude Code, Cursor, Gemini CLI, and other hosts may run different models and expose different native worker APIs. Kimi or any other unlisted host should use the generic `SKILL.md` fallback unless Scriveno later adds a dedicated installer adapter. In every case, commands must report whether native workers spawned, prompt-run fallback was used, or no agent ran.
 
-Use [Model Adaptation](model-adaptation.md) for the codebase-level contract that maps the latest research, deep scan, planning preflight, editor diagnostic, and autopilot lookahead adaptations onto each runtime family and model tier.
+See [Model Adaptation](model-adaptation.md) for context settings and worker behavior across hosts.
 
 ## First-Run Command Shapes
 
@@ -147,7 +147,7 @@ Scriveno docs use `/scr:*` as the shared command id format unless a host-specifi
 - Generic skills: read `SKILL.md`, then run the matching file from `commands/scr/`
 - Guided targets: follow the generated setup instructions and connector recipe
 
-Use [Quick Proof](quick-proof.md) for the 10-minute proof route and [Starter Sets](starter-sets.md) for goal-based command paths.
+Use [Quick Proof](quick-proof.md) for a walkthrough with the sample story and [Starter Sets](starter-sets.md) for goal-based command paths.
 Use [Runtime Parity Evidence](../data/proof/runtime-parity/README.md) for the committed boundary between install-surface proof and host-runtime parity proof. Use [Host Runtime Capture Protocol](../data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md) when recording actual host transcripts or screenshots.
 Use [Proof Badges](proof-badges.md) for the evidence-level vocabulary behind these claims.
 
@@ -180,7 +180,7 @@ Status output uses the same route-intelligence shape across runtimes: `Candidate
 
 ## Runtime Smoke and Agent Checks
 
-The package now exposes cross-runtime checks through the public CLI:
+Run the runtime audits through the package CLI.
 
 ```bash
 npx @hxp-tools/scriveno@latest sync --check

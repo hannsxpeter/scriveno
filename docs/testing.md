@@ -48,26 +48,7 @@ node --test test/package.test.js test/constraints.test.js
 
 ## What is covered
 
-The `test/` directory currently includes coverage for:
-
-- package metadata and npm packaging behavior
-- command inventory and constraints integrity
-- installer behavior and runtime-target setup
-- demo and baseline product surfaces
-- milestone-specific trust, publishing, translation, illustration, and collaboration regressions
-- installed-package provenance audit, provider fallback, cleaning, serialization, and exit behavior in `test/provenance-consumer.test.js`
-
-Representative files:
-
-- `test/package.test.js`
-- `test/constraints.test.js`
-- `test/installer.test.js`
-- `test/commands.test.js`
-- `test/phase13-launch-surface-integrity.test.js`
-- `test/phase14-runtime-credibility.test.js`
-- `test/phase18-technical-writing-domain-modeling.test.js`
-- `test/phase19-verification-trust-surface-updates.test.js`
-- `test/provenance-consumer.test.js`
+Tests exercise installer writes and deterministic CLI behavior, replay saved project states, and check command prompt contracts. For recorded execution inside individual hosts, see [Runtime Support](runtime-support.md#host-capture-queue).
 
 ## High-signal test categories
 
@@ -118,6 +99,14 @@ Use these when changing milestone-specific capabilities:
 - `test/phase8-collaboration-platform-sacred.test.js`
 - `test/phase18-technical-writing-domain-modeling.test.js`
 
+### Routing, editorial checks and saves
+
+- `test/recommendation-routing.test.js` covers Catch Up, Director and Council recommendations.
+- `test/workflow-decisions.test.js` covers authorized checkpoints and pauses.
+- `test/council.test.js` covers isolation and saved reports.
+- `test/save-checkpoint.test.js` and `test/history-version-contract.test.js` cover save verification and version history.
+- `test/t3-provider.test.js`, `test/t3-wait.test.js` and `test/opencode-runtime.test.js` cover provider routing, wait receipts and OpenCode installs.
+
 ### Workflow smoke matrix
 
 Use these when changing context surfaces, work-type adaptation, `/scr:new-work`, `/scr:health --repair`, `/scr:save`, or `/scr:scan`:
@@ -148,14 +137,7 @@ If a user-facing claim can silently drift, it probably deserves a test.
 
 ## Package checks outside the test runner
 
-Some important release checks are shell commands rather than Node tests:
-
-```bash
-npm pack --dry-run
-npm publish --dry-run
-```
-
-For the standard release gate, prefer:
+Use the standard release gate to run the tests, writing policy scan, two-pack reproducibility comparison and package listing.
 
 ```bash
 npm run release:check
@@ -177,7 +159,7 @@ scriveno agents --json
 scriveno routes --json
 ```
 
-Use those for release prep so you can inspect what would ship without mutating the registry.
+Run these against the project and installation under test. Replace `scriveno` with `node /absolute/path/to/scriveno/bin/install.js` when testing a checkout.
 
 When changing proof claims, Voice DNA samples, or first-run routing, also run:
 
@@ -187,7 +169,7 @@ node --test test/proof-replay.test.js
 
 That test replays the flagship novel, technical runbook, and publishing-package fixtures from `data/proof/replay/golden-workflows.json`, checks the Voice DNA paired samples through `lib/voice-dna-eval.js`, and verifies the host-capture queue stays honest.
 
-For the full publish path, including clearing local installs, packing, publishing, pushing, creating the GitHub release, and verifying `@hxp-tools/scriveno@latest`, use [Release Checklist](release-checklist.md).
+Use the [Release Checklist](release-checklist.md) for publishing, tagging and verifying the package.
 
 ## Practical workflow
 

@@ -6,7 +6,7 @@ This guide is the codebase-level bridge between runtime installation and model b
 
 ## Source of Truth
 
-- `bin/install.js` writes the runtime-specific command, skill, prompt, metadata, and shared asset surfaces.
+- `bin/install.js` writes the commands, skills, agent prompts, metadata and shared assets selected through `lib/installer-runtime-registry.js`.
 - `lib/auto-invoke-engine.js` exposes `DEFAULT_RUNTIME_SUPPORT`, `DEFAULT_MODEL_POLICY`, `MODEL_ADAPTATION_DOCS`, `scriveno agents`, and `scriveno smoke`.
 - `docs/subagent-spawning-protocol.md` defines worker fan-out, fallback, and merge rules.
 - `docs/drafter-quality.md` defines `draft.rigor` and `draft.context_profile` recommendations for different model classes.
@@ -17,15 +17,17 @@ This guide is the codebase-level bridge between runtime installation and model b
 | Runtime family | Installed surface | Model adaptation |
 |----------------|-------------------|------------------|
 | Codex | `$scr-*` skills, mirrored command files, agent prompts, and `.toml` metadata | Use native agent roles when exposed. Otherwise load the matching `.codex/agents/*.md` prompt in a fresh context and report `prompt-run fallback used`. |
-| Claude Code | flat `/scr-*` command files plus agent prompts | Use native agents when exposed. Otherwise load `.claude/agents/*.md` in a fresh context and keep command output in the shared status shape. |
+| Claude Code | flat `/scr-*` command files plus agent prompts | Use native agents when exposed. Otherwise load the matching prompt from the active installation’s `agents` directory in a fresh context. |
 | Cursor, Gemini CLI, OpenCode, Copilot, Windsurf, Antigravity | nested `/scr:*` commands plus agent prompts (OpenCode uses `/scr/name`) | Use the host worker API when available. Otherwise use isolated prompt-run fallback from the installed agent prompt. |
 | Manus and generic skill hosts | bundled `SKILL.md`, mirrored commands, and agent prompts | Treat `SKILL.md` as the command index. Run the matching command file and agent prompt manually when native workers are unavailable. |
 | Perplexity Desktop | guided local-MCP setup | Do not assume workers. Use connector-backed file reads and report no native spawned agents. |
 | Kimi-compatible or other unlisted hosts | generic `SKILL.md` fallback unless a dedicated adapter exists | Use the same Scriveno prompt contract through the generic skill surface. Do not claim runtime parity. |
 
-## Latest Shared Adaptations
+<a id="latest-shared-adaptations"></a>
 
-These features must stay available through every installed surface:
+## Shared Workflow Prompts
+
+The shared prompts define these workflows. Use the active profile to determine which commands are installed, and check the host before running workers.
 
 - neutral `RESEARCH.md` notes governed by `docs/research-protocol.md`
 - `/scr:research` researcher fan-out for source-grounded advisory notes
@@ -37,12 +39,12 @@ These features must stay available through every installed surface:
 
 ## Model Tier Settings
 
-Use model class to tune rigor, not to change canon rules.
+Use model class and the context a unit needs to choose a drafter setting.
 
 | Model class | Recommended settings | Notes |
 |-------------|----------------------|-------|
-| Strong reasoning model | `draft.rigor: standard`, `draft.context_profile: full` | Good default for rich plans, complex continuity, and multi-source research. |
-| Smaller or weaker model | `draft.rigor: strict`, `draft.context_profile: minimal` | Keeps the drafter close to `STYLE-GUIDE.md`, `WRITING-RULES.md`, and the pitfall pack. |
+| Strong reasoning model | `draft.rigor: standard`, `draft.context_profile: full` | Use `full` when a unit needs supplied reference passages or complete sacred context files. The project default is `standard`. |
+| Smaller or weaker model | `draft.rigor: strict`, `draft.context_profile: minimal` | Strict checks writing rules as the drafter writes. Use minimal context only after confirming the shorter cast excerpts preserve continuity. |
 | Any model under context pressure | `draft.context_profile: minimal` | Prefer shorter loaded context over stale or noisy context. Run `/scr:save` and `/scr:health --context` when context grows. |
 
 `STYLE-GUIDE.md` stays sovereign in every model tier. `WRITING-RULES.md`, pitfall packs, research notes, and worker findings are scaffolding, not a replacement for the writer's voice or accepted project canon.
@@ -57,4 +59,4 @@ Scriveno does not claim:
 - automatic canon promotion from research or worker output
 - that a generic skill host has native worker spawning
 
-The portable guarantee is narrower: the installed source prompts, command contracts, fallback path, merge rules, and status reporting stay aligned across runtimes.
+Use the installed prompts and shared status contract to report the capabilities the current host actually exercised.

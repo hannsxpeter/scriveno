@@ -24,7 +24,7 @@ Scriveno uses proof badges for claims, not feature badges. A feature can exist w
 | Route decisions for key workflows | replay-tested | `data/proof/replay/golden-workflows.json`, `test/proof-replay.test.js` |
 | Runtime install surfaces | install-tested | installer tests and `docs/runtime-support.md` |
 | Claude Code command dispatch and checkpoint recovery | host-captured | [Transcript](../data/proof/runtime-parity/claude-code/TRANSCRIPT.md) |
-| Codex saves, OpenCode discovery and T3 Code with Codex | host-partial | `data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md`, `capture-status.json` |
+| Codex saves, OpenCode discovery and T3 Code with Codex, Claude Code and OpenCode | host-partial | `data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md`, `capture-status.json` |
 | Publishing export packages | external-tool-dependent | export templates plus user-installed Pandoc, Typst, and platform tools |
 
 ## Rule

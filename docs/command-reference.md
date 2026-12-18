@@ -1,10 +1,12 @@
 # Command Reference
 
-Scriveno has **130 commands** organized into **14 categories**. Commands adapt automatically to your work type -- for example, `/scr:draft` talks about drafting a surah for Quranic commentary, an act for screenplays, and a section for research papers.
+Scriveno has **130 commands** organized here into **14 categories**. This reference lists canonical IDs such as `/scr:help`. Invoke `/scr-help` in Claude Code and `$scr-help` in Codex. For a nested command such as `/scr:sacred:concordance`, use `/scr-sacred-concordance` in Claude Code or `$scr-sacred-concordance` in Codex. OpenCode uses `/scr/help` and `/scr/sacred/concordance`. In T3 Code, follow the spelling for your chosen provider. See [Runtime Support](runtime-support.md) for other hosts.
 
-Commands marked with **adaptive terminology** change how Scriveno talks about your work type's `command_unit` in `.manuscript/config.json`, while keeping the runnable command id stable. Commands marked with **group adaptation** have different labels for specific work type groups (academic, sacred, etc.).
+Your installed profile and work type determine the commands you can use. Open the project and run `/scr:help` for the available menu or `/scr:next` for the next step. If a command is missing from your install, run `scriveno surface list` in the terminal to see the available profiles.
 
-This page covers writer-facing `/scr:*` commands. Package-level audit commands live in the `scriveno` CLI: `scriveno status --project . --apply-safe`, `scriveno sync --check`, `scriveno smoke`, `scriveno agents`, and `scriveno routes`. See [Auto-Invoke Policy](auto-invoke-policy.md), [Runtime Support](runtime-support.md), and [Route Graph Audit](route-graph.md) for those surfaces.
+Commands marked with **adaptive terminology** use your work type's `command_unit` from `.manuscript/config.json` in prompts and reports. Commands marked with **group adaptation** can also display a work-specific label. The runnable ID stays the same.
+
+Use the terminal CLI for runtime and project audits such as `scriveno status --project .`, `scriveno sync --check`, `scriveno smoke`, `scriveno agents`, and `scriveno routes`. See [Auto-Invoke Policy](auto-invoke-policy.md) and [Route Graph Audit](route-graph.md).
 
 ## Table of Contents
 
@@ -27,7 +29,7 @@ This page covers writer-facing `/scr:*` commands. Package-level audit commands l
 
 ## Core
 
-The main workflow commands. Every writing project follows this chain: new-work, discuss, plan, draft, editor-review, submit, complete-draft.
+Use `/scr:new-work` to start a project or `/scr:import` to bring in a manuscript. Shape a unit with discuss and plan, then draft and review it. Submit finalizes the unit inside your project. Run complete-draft when you are ready to finish the whole draft.
 
 ### `/scr:new-work`
 
@@ -118,6 +120,7 @@ Draft all scenes in Chapter 5. Each scene gets fresh context with STYLE-GUIDE.md
 
 **Group adaptation:**
 - Academic label: `peer-review`
+- Technical label: `technical-review`
 - Sacred label: `scholarly-review`
 
 **Example:**
@@ -131,6 +134,8 @@ Review the draft of unit 3 with your editor hat on. Scriveno highlights issues, 
 ### `/scr:submit`
 
 **Description:** Package and finalize a unit after editor review.
+
+This step is internal to your project. For a package to send to an agent or publisher, see [Publishing](publishing.md#submission-and-query-packages).
 
 **Usage:** `/scr:submit [unit number]`
 
@@ -947,7 +952,10 @@ View Maria's full profile and make changes.
 
 **Prerequisites:** CHARACTERS.md must exist; at least one unit drafted
 
-**Available for:** Prose, script, visual, interactive, sacred (renamed `figure-touch` for sacred)
+**Available for:** Prose, script, visual, interactive, sacred
+
+**Group adaptation:**
+- Sacred label: `figure-touch`
 
 **Flags:**
 - `<name>` -- Character to update. Omit to list all characters and pick interactively.
@@ -1379,6 +1387,7 @@ Check that each character sounds distinct, dialogue tags are clear, and scenes a
 
 **Group adaptation:**
 - Academic label: `reviewer-simulation`
+- Technical label: `usability-review`
 - Sacred label: `theological-review` (doctrinal/pastoral review)
 
 **Example:**
@@ -1701,7 +1710,7 @@ Publishing boundary:
 
 **Flags:**
 - `--format` -- Target format: markdown, docx, pdf, epub, fountain, fdx, latex, kdp-package, ingram-package, submission-package, query-package. Use `--review` with PDF for a printable prepublication copy. If omitted, the command shows an interactive picker grouped into Single file / Print and store packaging / Submission packages and respects per-work-type availability.
-- `--formatted` -- Use designed/formatted template (vs. manuscript format)
+- `--formatted` -- Write `manuscript-formatted.docx` with Pandoc’s default DOCX styling unless you supply a custom reference document
 - `--review` -- Generate a printable prepublication PDF for sharing with beta readers, editors, or collaborators
 - `--print-ready` -- Generate the interior print PDF surface used by print-package flows
 - `--skip-validate` -- Skip the scaffold-marker validation gate (not recommended)
@@ -1830,9 +1839,9 @@ Build a poetry-submission DOCX for journal or contest submission using the poetr
 
 **Example:**
 ```
-/scr:autopilot-publish --preset kdp
+/scr:autopilot-publish --preset kdp-paperback
 ```
-Run quality checks and then generate KDP deliverables automatically. Existing front/back matter is included, but new front/back matter stays in `/scr:front-matter` and `/scr:back-matter`.
+Run advisory quality checks and prepare the KDP package. A platform compliance verdict of `STOP` blocks packaging. The run includes eligible existing matter. Use `/scr:front-matter` and `/scr:back-matter` to write missing matter.
 
 ---
 
@@ -2050,8 +2059,9 @@ Commands for translating your manuscript into other languages with consistency a
 **Prerequisites:** Complete draft must exist
 
 **Flags:**
-- `--all` -- Translate all units
-- `--from <unit>` -- Start from a specific unit
+- `--all` -- Translate every configured target language
+- `--from <unit>` -- Start at the specified unit in the outline
+- `--register <name>` -- Use the approved profile for this work, target language, and register
 - `--languages` -- List configured target languages
 - `--add-language <lang>` -- Add a new target language
 
@@ -2059,7 +2069,7 @@ Commands for translating your manuscript into other languages with consistency a
 
 **Example:**
 ```
-/scr:translate french --all
+/scr:translate fr
 ```
 Translate the entire manuscript to French, unit by unit, using your glossary and translation memory.
 
@@ -2077,13 +2087,14 @@ Translate the entire manuscript to French, unit by unit, using your glossary and
 - `--add <term> --translation <value>` -- Add a term
 - `--import` -- Import terms from existing translations
 - `--review` -- Review glossary entries
-- `--category <cat>` -- Filter by category
+- `--category <cat>` -- Set the category when adding a term
+- `--voice <register>` -- View or propose changes to the target-language voice profile
 
 **Available for:** All work types
 
 **Example:**
 ```
-/scr:translation-glossary spanish --add "the Fold" --translation "el Pliegue"
+/scr:translation-glossary es --add "the Fold" --translation "el Pliegue"
 ```
 Ensure "the Fold" is always translated as "el Pliegue" throughout the Spanish edition.
 
@@ -2107,7 +2118,7 @@ Ensure "the Fold" is always translated as "el Pliegue" throughout the Spanish ed
 
 **Example:**
 ```
-/scr:translation-memory french --build
+/scr:translation-memory fr --build
 ```
 Build translation memory from your completed French translation for reuse in future projects.
 
@@ -2130,7 +2141,7 @@ Build translation memory from your completed French translation for reuse in fut
 
 **Example:**
 ```
-/scr:cultural-adaptation japanese --report
+/scr:cultural-adaptation ja --report
 ```
 Generate a report of cultural references that need adaptation for Japanese readers.
 
@@ -2152,7 +2163,7 @@ Generate a report of cultural references that need adaptation for Japanese reade
 
 **Example:**
 ```
-/scr:back-translate french --report
+/scr:back-translate fr --report
 ```
 Verify your French translation by translating it back to English and comparing with the original.
 
@@ -2201,9 +2212,9 @@ Generate EPUBs for every translated edition with localized front/back matter.
 
 **Example:**
 ```
-/scr:autopilot-translate --languages french,spanish,german
+/scr:autopilot-translate --languages fr,es,de
 ```
-Translate to French, Spanish, and German end-to-end: glossary, translation, cultural adaptation, and publishing.
+Process French, Spanish, and German from glossaries through translation review and local export.
 
 ---
 
@@ -2306,7 +2317,7 @@ Check for missing files, broken references, and state inconsistencies, then fix 
 ```
 /scr:surface profile writing --dry-run
 ```
-Preview a smaller drafting-focused command surface before changing installed runtime files.
+See how the writing profile would change the installed commands. It adds drafting and revision tools to the core selection.
 
 ---
 
@@ -2786,18 +2797,23 @@ Scan the entire text for doctrinal inconsistencies -- contradictions in theology
 
 ## Work Type Adaptations Quick Reference
 
-Many commands automatically rename based on your work type group. Here is a summary:
+Help and reports may use a different label for your kind of writing. Run the base command in the first column. A blank cell means there is no alternate label here. Check availability for your project with `/scr:help`.
 
-| Base Command | Academic Label | Sacred Label |
-|---|---|---|
-| `/scr:editor-review` | `peer-review` | `scholarly-review` |
-| `/scr:beta-reader` | `reviewer-simulation` | `theological-review` |
-| `/scr:voice-check` | -- | `register-check` |
-| `/scr:sensitivity-review` | `ethics-review` | `interfaith-review` |
+| Base Command | Academic Label | Technical Label | Sacred Label |
+|---|---|---|---|
+| `/scr:editor-review` | `peer-review` | `technical-review` | `scholarly-review` |
+| `/scr:beta-reader` | `reviewer-simulation` | `usability-review` | `theological-review` |
+| `/scr:voice-check` | | | `register-check` |
+| `/scr:sensitivity-review` | `ethics-review` | | `interfaith-review` |
+| `/scr:subject-touch` | `concept-touch` | `procedure-touch` | `doctrine-touch` |
+| `/scr:character-touch` | | | `figure-touch` |
+| `/scr:build-world` | | `map-system` | |
+| `/scr:plot-graph` | | `procedure-map` | |
+| `/scr:continuity-check` | | `consistency-check` | |
 
 Sacred-specific flow labels like `chronology` and `doctrinal-check` are exposed through the dedicated `/scr:sacred:*` command family rather than by relabeling hidden base commands.
 
-Commands with **adaptive terminology** (discuss, plan, draft, submit) keep the runnable command id stable and change only the unit wording in prompts and output. For example, a novel still runs `/scr:draft 5`, but Scriveno frames it as drafting Chapter 5. A screenplay frames the same command as drafting Act 5. A Quranic commentary frames it as drafting Surah 5.
+Commands with **adaptive terminology** (discuss, plan, draft, submit) keep the runnable command id stable and change only the unit wording in prompts and output. For example, a novel still runs `/scr:draft 5`, but Scriveno frames it as drafting Chapter 5. A screenplay frames the same command as drafting Act 5. A `scripture_quranic` project frames it as drafting Surah 5.
 
 ---
 

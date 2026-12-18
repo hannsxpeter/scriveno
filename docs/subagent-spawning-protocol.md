@@ -8,11 +8,11 @@ Scriveno's contract is the same across runtimes:
 
 1. The command owns the workflow.
 2. Workers receive a narrow task, the minimum context needed, and a read/write boundary.
-3. Workers return structured findings, not final canon.
-4. The command merges worker outputs, resolves conflicts, and writes any allowed files.
+3. Diagnostic workers return findings for the command to review.
+4. The command merges outputs and resolves conflicts before updating project files. The drafter may write its assigned atomic draft under the draft command’s scope.
 5. The response reports what spawned, what fell back to prompt-run, and what ran locally.
 
-Native worker spawning is optional. Prompt-run fallback is part of the product contract, not a degraded afterthought.
+Hosts can use native workers or run the installed prompt in a fresh context. If the host cannot provide a fresh context, report that limitation.
 
 ## Runtime Behavior
 
@@ -25,7 +25,7 @@ Native worker spawning is optional. Prompt-run fallback is part of the product c
 | Perplexity Desktop | guided local-MCP setup | Do not assume worker spawning; use connector-backed file reads and report no native agents |
 | Kimi or other unlisted hosts | generic skills fallback unless a dedicated adapter exists | Same Scriveno prompt contract, host-owned model and spawning mechanics |
 
-The model is host-owned. Scriveno does not require Codex, Claude, Kimi, or any other model to behave identically. It ships stable prompts, context boundaries, and merge rules so each host can run the same workflow honestly.
+The model is host-owned. Follow the shared prompt and context contract within the host’s actual worker capabilities.
 
 ## Worker Envelope
 
@@ -39,7 +39,7 @@ Every worker instruction should name:
 - `confidence`: known, likely, disputed, speculative, or unknown
 - `merge_key`: topic, unit, issue group, language, or source surface
 
-Do not let workers update `RECORD.md`, `PLACES.md`, adapted cast files, adapted subject files, drafts, plans, or review files directly. The orchestrating command writes any artifact after merging.
+Do not let workers update `RECORD.md`, `PLACES.md`, adapted cast or subject files, plans, or review reports directly. Diagnostic workers read drafts and return findings. Translation workers return candidate text for the command to validate and save.
 
 ## Fan-Out Patterns
 
@@ -126,7 +126,7 @@ Auto-invoked:
 Why: <one sentence tied to the command and disk state>
 ```
 
-If a host does not support native workers, say `prompt-run fallback used` or `parallel unavailable; sequential isolated analysis used`.
+Report `prompt-run fallback used` when the host actually ran the prompt in a fresh context. Report `parallel unavailable; sequential isolated analysis used` when independent contexts ran in sequence. For Council, verify the required isolation before running any first reader.
 
 ## Editorial workers
 

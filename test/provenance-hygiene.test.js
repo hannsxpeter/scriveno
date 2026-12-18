@@ -221,7 +221,8 @@ describe('provenance hygiene command surface', () => {
     const testing = read('docs/testing.md');
     const combined = `${guide}\n${readme}\n${releaseNotes}`;
 
-    assert.match(readme, /version-5\.0\.0/);
+    assert.ok(readme.includes('**Version:** ' + require('../package.json').version));
+    assert.match(readme, /\[Release history\]\(CHANGELOG\.md\)/);
     for (const token of ['opt-in', 'privacy', 'fallback', 'Markdown', 'JSON', 'SARIF 2.1.0']) {
       assert.ok(combined.includes(token), `${token} is missing from release documentation`);
     }
