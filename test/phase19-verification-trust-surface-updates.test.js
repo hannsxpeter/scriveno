@@ -59,8 +59,8 @@ describe('phase 19 technical-writing trust surfaces', () => {
   });
 
   it('makes the technical-writing family visible without overstating later-scope features', () => {
-    assert.match(readme, /Technical writing:/);
-    assert.match(gettingStarted, /runbook\? Procedures and system maps/);
+    assert.match(readme, /technical writing.*procedure/i);
+    assert.match(gettingStarted, /runbook [^.]*procedures and systems/i);
     assert.match(workTypes, /Technical Guide \/ User Guide/);
     assert.match(workTypes, /Runbook \/ SOP/);
     assert.match(workTypes, /API or CLI Reference/);

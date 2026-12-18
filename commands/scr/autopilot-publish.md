@@ -42,7 +42,9 @@ Load these project files:
 - `.manuscript/OUTLINE.md` -- to verify draft completeness
 
 **Validate preset:** Check that the `--preset` value matches a known preset name. If invalid:
-> Unknown preset "[value]". Available presets: kdp-paperback, kdp-ebook, query-submission, ebook-wide, ingram-paperback, academic-submission, thesis-defense, screenplay-query.
+> Unknown preset "[value]". Choose one of the following presets.
+
+Show the complete list of valid presets from Usage above, using the same names.
 
 Then **stop**.
 
@@ -157,7 +159,7 @@ If either is missing for a retail, print, wide, or thesis preset, include a note
 
 ### STEP 4: RUN PRESET PIPELINE
 
-Execute the preset pipeline from `/scr:publish` (same pipeline definitions). Show progress for each step:
+Execute the preset pipeline from `/scr:publish` (same pipeline definitions). For `submission-package`, stop and report any decision that requires the writer, including stale outputs or missing material. Never approve an incomplete package on their behalf. Leave the submission itself to the writer. Show progress for each step:
 
 ```
 Export Pipeline: kdp-paperback

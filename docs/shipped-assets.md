@@ -1,6 +1,11 @@
 # Shipped Assets
 
-Scriveno's launch surface should point to what is actually bundled in this repo today. This document is the canonical inventory for shipped export templates, drafter-quality assets, and other trust-critical launch files.
+Use this inventory to locate the files behind your writing, translation, and export workflows. Source paths are relative to the repository. During export, Scriveno looks for templates under the project’s `.scriveno/data/export-templates/`, then the global `~/.scriveno/data/export-templates/`, then the source checkout.
+
+- [Drafting and voice](#drafter-quality-assets-shipped-today)
+- [Export templates](#export-templates-shipped-today)
+- [Platform profiles](#platform-profiles-shipped-today)
+- [Sacred tradition profiles](#sacred-tradition-profiles-shipped-today)
 
 ## Drafter Quality Assets Shipped Today
 
@@ -51,7 +56,7 @@ These files ship in `templates/` and `docs/` and provide the context-integrity s
 - `templates/PLACES.md` -- confirmed place registry copied when the adapted world surface applies. It tracks locations, regions, buildings, routes, landmarks, access rules, sensory identity, and place-specific continuity. Scan may suggest entries, but only `/scr:new-place` and `/scr:place-touch` change it.
 - `templates/GEOGRAPHY.md` -- derived geography-map scaffold rebuilt from `PLACES.md` plus the adapted world surface. It tracks spatial hierarchy, adjacency, routes, distance logic, map-ready summaries, and undefined spatial questions. Auto-regenerated on `/scr:new-place`, `/scr:place-touch`, `/scr:geography-map --fix`, `/scr:save`, and `/scr:scan --fix`.
 - `templates/RESEARCH.md` -- neutral advisory research-note scaffold created only by `/scr:research`. It records sourced factual, craft, source, period, technical, cultural, sacred, scholarly, and comparable-work context without changing project canon.
-- `docs/context-protocol.md` -- canonical contract for the CONTEXT.md preference rule. The 12 high-impact commands that opt into the protocol reference this doc.
+- `docs/context-protocol.md` -- canonical contract for the CONTEXT.md preference rule. Commands that use the protocol reference this file.
 - `docs/progress-protocol.md` -- canonical contract for the `.manuscript/PROGRESS.md` per-unit ledger: status derivation from disk, the done / in progress / untouched buckets, pipeline position, the progress bar, and the regeneration points.
 - `docs/surface-resolution-protocol.md` -- canonical contract for resolving variable context surfaces through `surface_applicability` and `file_adaptations` before commands create, read, skip, or regenerate adapted files.
 - `docs/relationships-protocol.md` -- canonical contract for the derived adapted relationship surface: derivation from the adapted cast surface, the complete-matrix rule (`none` is a recorded value, not a blank), undefined-pair surfacing, and the regeneration points.
@@ -95,21 +100,32 @@ These export templates are currently bundled in `data/export-templates/`:
 
 ## Export Template Behaviors
 
-- Manuscript DOCX export currently relies on Pandoc's default DOCX styling unless the user supplies a custom Pandoc reference document.
-- Formatted DOCX export currently relies on Pandoc's default DOCX output unless the user supplies a custom Pandoc reference document for styled review copies.
-- `scriveno-manuscript.docx` is not shipped today.
-- `scriveno-formatted.docx` is not shipped today.
-- `scriveno-kdp-cover.typst` is not shipped today.
-- `scriveno-ingram-cover.typst` is not shipped today.
-- Cover deliverables are manuscript build assets, not bundled export templates:
-  - Ebook front cover: `.manuscript/build/ebook-cover.jpg` (or `.png`)
-  - Paperback full wrap: `.manuscript/build/paperback-cover.pdf`
-  - Hardcover case wrap: `.manuscript/build/hardcover-cover.pdf`
-- Those cover files are designer-provided or externally produced assets that Scriveno's build/export commands reference; exact paperback and hardcover wrap geometry still comes from the active platform cover template generator.
+General manuscript and formatted DOCX exports use Pandoc’s default styling. Supply a custom Pandoc reference document when you need specific manuscript or review-copy formatting. The bundled DOCX reference files are for Smashwords and poetry submissions.
+
+### Unavailable templates
+
+These filenames appear in earlier planning material. For current exports, use the bundled inventory above.
+
+- `scriveno-manuscript.docx`
+- `scriveno-formatted.docx`
+- `scriveno-kdp-cover.typst`
+- `scriveno-ingram-cover.typst`
+
+### Manuscript cover deliverables
+
+Cover artwork is produced for each manuscript and belongs in its build directory. The package supplies the export templates listed above. See the [cover deliverables](publishing.md#canonical-cover-deliverables) for dimensions and workflows.
+
+| Cover | Manuscript asset |
+|-------|------------------|
+| Ebook front | `.manuscript/build/ebook-cover.jpg` or `.manuscript/build/ebook-cover.png` |
+| Paperback full wrap | `.manuscript/build/paperback-cover.pdf` |
+| Hardcover case wrap | `.manuscript/build/hardcover-cover.pdf` |
+
+These cover files are project outputs, not bundled export templates. Use the target platform’s current cover template generator for paperback and hardcover geometry. Keep editable cover sources in `.manuscript/build/source/`.
 
 ## Platform Profiles Shipped Today
 
-These platform manifests are currently bundled in `templates/platforms/` and loaded by build commands:
+These platform manifests are currently bundled in `templates/platforms/`.
 
 - `kdp`
 - `ingram`
@@ -120,7 +136,7 @@ These platform manifests are currently bundled in `templates/platforms/` and loa
 - `google`
 - `smashwords`
 
-`/scr:build-ebook` validates the selected platform, loads `templates/platforms/{platform}/manifest.yaml`, checks `formats_accepted` for EPUB support, and carries the manifest's `label` and `epub_variant` into output metadata. `/scr:build-print` uses print and academic platform metadata for trim-size, page-count, and template routing.
+`/scr:build-ebook` validates the selected platform, loads `templates/platforms/{platform}/manifest.yaml`, checks `formats_accepted` for EPUB support, and carries the manifest's `label` and `epub_variant` into output metadata. `/scr:build-print` uses the `kdp` and `ingram` profiles for print guardrails. Academic wrappers live under `data/export-templates/` for `ieee`, `acm`, `lncs`, `elsevier`, and `apa7`. Academic project context files live under `templates/academic/`.
 
 ## Sacred Tradition Profiles Shipped Today
 

@@ -151,7 +151,7 @@ Preflight must include:
    - `kdp-paperback`: `/scr:export --format pdf --print-ready --check` and `/scr:export --format kdp-package --check`
    - `ingram-paperback`: `/scr:export --format pdf --print-ready --check` and `/scr:export --format ingram-package --check`
    - `query-submission`: `/scr:export --format query-package --check`
-   - `submission-package`: `/scr:export --format submission-package --check`
+   - `submission-package`: `/scr:export --format docx --check` if the full manuscript DOCX is missing, then `/scr:export --format submission-package --check`
    - `screenplay-query`: `/scr:export --format fountain --check`, `/scr:export --format fdx --check`, and `/scr:export --format query-package --check`
    - `all-formats`: check each available base format
 
@@ -354,6 +354,21 @@ Step 2/2: Building KDP package...
 | 2 | `/scr:export --format pdf` | Always (manuscript PDF for stores that accept it) |
 
 #### Additional Presets
+
+**submission-package** prepares a full manuscript for a publisher or agent.
+
+Check that the work type supports `submission_package` before creating any files. Before the general skip rule in STEP 4, check existing outputs using the timestamp method in STEP 1.6b.
+
+- Compare `.manuscript/output/manuscript.docx` with the newest included file in `.manuscript/drafts/body/`, `.manuscript/front-matter/` and `.manuscript/back-matter/`. An older DOCX is stale.
+- Check each existing package file against its source, including the full DOCX, selected `SYNOPSIS-*.md`, `QUERY-LETTER.md` and `about-author.md`. A missing source or component, a newer input or an unconfirmed selection requires review. Check the files themselves, since the folder timestamp can stay the same after an edit.
+- If an existing output is stale or freshness is unknown, stop. Show the affected files and ask the writer whether to rebuild or reuse them. Never replace a file without approval. An unattended run must report the decision and pause. Recheck the package after rebuilding the DOCX.
+
+| Step | Command | Condition |
+|------|---------|-----------|
+| 1 | `/scr:export --format docx` | If the full manuscript DOCX is missing or the writer approved a rebuild |
+| 2 | `/scr:export --format submission-package` | Follow the export command's checks for a synopsis, cover letter and author bio. Ask before continuing with missing material. |
+
+List any omissions in the report and point the writer to `submission-checklist.md` in the package for final review. Leave submission to the writer.
 
 **ingram-paperback** -- IngramSpark bookstore distribution
 | Step | Command | Condition |

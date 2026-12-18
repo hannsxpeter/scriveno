@@ -1,250 +1,71 @@
-# Getting Started with Scriveno
+# Getting started with Scriveno
 
-Go from zero to a drafted scene in under 10 minutes. This guide walks you through installation, project setup, and your first draft.
+Scriveno helps you plan, draft, revise, and finish a piece of writing inside an AI app that can work with files. Try the sample story first if you'd like to see how it works. [Quick Proof](quick-proof.md)
 
-Want evidence first? Start with [Quick Proof](quick-proof.md), then continue to [Proof Artifacts](proof-artifacts.md) and [Proof Badges](proof-badges.md). The first path is deliberately narrow: first-run, demo, next, draft, review, save. Once that flagship path is clear, [Versatility Paths](versatility-paths.md) shows how the same engine adapts to technical, sacred, visual, translation, and publishing work.
+## Install Scriveno
 
-## Prerequisites
+You need an AI app such as Claude Code, Codex, or OpenCode, and Node.js >=20.0.0 for the installer. For a new installation, use a currently supported LTS release such as Node.js 24.
 
-- **An AI coding agent** -- Claude Code, Cursor, Gemini CLI, or another current Scriveno installer target
-- **Node.js >=20.0.0** -- needed for the installer only. For new installs, use a currently supported LTS such as Node.js 24.
-- That's it. No other dependencies for the core writing workflow.
+Run this in your terminal.
 
-Before choosing a runtime, check [Runtime Support](runtime-support.md) for the current installer targets, install types, support levels, and verification status.
-
-## Step 1: Install Scriveno
-
-Run the installer in your terminal:
-
-```
+```sh
 npx @hxp-tools/scriveno@latest
 ```
 
-This installs Scriveno into the runtime you choose. Command-directory and skills targets place files where the runtime expects them. Guided targets like Perplexity Desktop instead write setup assets and show the exact connector steps you need. Takes about 30 seconds.
+The installer asks which AI app you use, whether to install for all your projects or just the current folder, and whether to show Writer or Developer output. If you use T3 Code, select T3 Code and then the provider your thread uses. Open a new session in your writing folder after installing. If you chose a project-only installation, open the folder you installed into. Writer mode uses plain language and shows the choices you need to make. It still uses local version tracking when you save.
 
-Once installed, Claude Code uses flat `/scr-*` commands such as `/scr-help`, `/scr-first-run`, and `/scr-new-work`. OpenCode uses `/scr/help`, `/scr/first-run` and `/scr/new-work`. In [T3 Code](runtime-support.md#t3-code), choose the thread provider at install time and use its shortcuts. Other command-directory runtimes keep `/scr:*`. Codex uses generated `$scr-*` skills such as `$scr-help`, `$scr-first-run`, and `$scr-new-work`. Guided targets explain their supported setup path directly in the generated setup files.
+Fresh installs start with core commands, including the demo, import, voice setup, planning, drafting, review, and save. Updates keep the existing command selection. To see all commands on a new install, run `npx @hxp-tools/scriveno@latest --profile full` instead. You can change the selection later with the `surface` command. [Starter Sets](starter-sets.md#choose-which-commands-you-see)
 
-You can also ask Scriveno for a read-only project status from any terminal:
+## Find your command spelling
 
-```
-npx @hxp-tools/scriveno@latest status --project .
-npx @hxp-tools/scriveno@latest first-run --project .
-npx @hxp-tools/scriveno@latest status . --json
-npx @hxp-tools/scriveno@latest status --project . --apply-safe
-npx @hxp-tools/scriveno@latest sync --check
-```
+Enter writing commands in your AI app's chat. This guide uses names such as `new-work` and `next`. Use the spelling for your app.
 
-If you installed globally with `npm i -g @hxp-tools/scriveno`, the shorter `scriveno status --project .` form works too. If you only ran `npx @hxp-tools/scriveno@latest`, keep using `npx @hxp-tools/scriveno@latest <command>` for terminal checks.
+| AI app | Start a project | Ask what to do next |
+| --- | --- | --- |
+| Claude Code | `/scr-new-work` | `/scr-next` |
+| Codex | `$scr-new-work` | `$scr-next` |
+| OpenCode | `/scr/new-work` | `/scr/next` |
+| Other slash-command targets | `/scr:new-work` | `/scr:next` |
+| T3 Code | Use the spelling for your thread's provider | Use the spelling for your thread's provider |
 
-That status command is the same shared auto-invoke engine used by `/scr-next`, `/scr:next`, `/scr:progress`, `/scr:session-report`, and `/scr:sync` when local command execution is available. It recommends the next safest command, but does not mutate files or spawn agents by itself. Current status output separates candidate agents, candidate local helpers, and manual gates so you can tell whether Scriveno is pointing at a specialist route, a deterministic file helper, or a writer-owned decision.
+Perplexity Desktop uses guided connector setup. Manus Desktop and the generic target use a bundle of instructions. The installer targets differ in what they can run. Check the supported setup and the evidence for your app. [Runtime Support](runtime-support.md)
 
-Use `--apply-safe` when you want Scriveno to run the read-only checks and show which helpers are safe, skipped, or agent-ready. Use `sync --check` when you want the installed runtime surfaces checked too.
+You can also ask in your own words. In Claude Code, try `/scriveno What should I do next?`. In Codex, try `$scriveno What should I do next?`. [Conversation guide](conversation.md)
 
-If you want one guided proof path instead of separate checks, start with `npx @hxp-tools/scriveno@latest first-run --project .`. Follow only the first-run path at first: demo, next, draft, review, save. Start a real project after that proof loop makes sense.
+## Start a project or bring a draft
 
-## Step 2: Explore the Demo First
+Open the folder you want to use for your work. Scriveno adapts its outline and vocabulary to [50 work types](work-types.md).
 
-Try the demo before starting your own project:
+- **Starting a new piece?** Run `new-work`. Scriveno asks up to three questions about what you're writing, the premise or research question, and any material you already have. A sentence is enough to get started. `new-work --type runbook` supplies the work type in advance, and `--quick` uses defaults for the premise and existing material questions.
+- **Bringing a manuscript?** Start with `import <path>`. Use a local Word, Markdown, plain text, or RTF file, or a folder containing those files. For a Google Doc, download a local copy first. Word import uses a tool such as Pandoc to read the text. Scriveno divides the text into drafts and proposes a style guide and project notes. Check the suggested breaks, style, and any details it marks for your confirmation.
 
-Claude Code:
+Your project lives in the hidden `.manuscript/` folder. It holds your outline, drafts, review notes, style guide, and progress. Other files depend on what you're writing. A runbook can track procedures and systems. A screenplay can track acts and scenes. Your original import stays separate from the drafts Scriveno creates.
 
-```
-/scr-demo
-```
+Choose what you share with your AI app. Project files live in your writing folder, and text that your app reads may be sent to its model provider under that provider's settings. You can describe your style if you'd prefer to keep your writing samples out of the session. Check any files you plan to share, including saved history and exports. [Voice guide](voice-dna.md#profiles-and-guide-history)
 
-Codex:
+## Set up your voice and draft
 
-```
-$scr-demo
-```
+1. Run `profile-writer` to build a style guide from a conversation, or use `profile-writer --analyze <file>` with a sample of your writing. Review the proposed changes and approve the ones you want. If you imported a draft, start by reviewing its proposed guide.
+2. Run `voice-test` once the guide contains real preferences. Read the short sample and say what sounds right or what needs adjustment. Approve a sample that feels right so Scriveno can use that guide for drafting.
+3. Use `discuss` to talk through the next section when you want a sounding board. Use `plan` to outline that section and `draft` when you're ready for prose. Scriveno uses your style guide first and asks for an isolated drafting session where the app supports one. It tells you when a required check or separate session is unavailable.
+4. Run `editor-review` to get revision notes. Choose what to revise, then use `save` to keep a local version you can return to. Saving uses Git and depends on the app's local write permissions. [Saving in Codex](codex-save.md)
 
-This creates a pre-built short story project -- a retired watchmaker who receives a letter from a daughter he never knew. The demo includes:
+Run `next` whenever you're unsure how to continue. It reads the project and suggests a next step. You can also check project status from a terminal with `npx @hxp-tools/scriveno@latest status --project .`. A later session can pick up the same files from your writing folder.
 
-- 4 fully drafted scenes with distinct voice and style
-- A complete voice profile (STYLE-GUIDE.md)
-- Character files, plot graph, and thematic threads
-- Editor notes on one scene so you can see the revision workflow
-- 1 planned-but-undrafted scene so you can watch the drafter work
+If you installed the command globally, you can also use `scriveno status --project .`. The report lists candidate agents, candidate local helpers, and manual gates. These tell you which checks are available and which decisions need you. The status command does not mutate files or spawn agents by itself. [Auto-Invoke Policy](auto-invoke-policy.md)
 
-Explore at your own pace. When you're ready to start your own work, run `/scr-demo --clear` to clean up.
+## Keep going
 
-If you want a curated reading path instead of jumping straight into the demo files, open [Quick Proof](quick-proof.md) first. It maps the install checks, runtime command shapes, watchmaker demo, next, draft, review, and save into one 10-minute path.
+Here are a few ways to continue with the full profile in Claude Code. Use the spelling for your app.
 
-## Step 3: Ask Next, Draft, Review, And Save
-
-Inside the demo project, keep the path small:
-
-Claude Code:
-
-```
-/scr-next
-/scr-draft 5
-/scr-editor-review 5
-/scr-save
-```
-
-Codex:
-
-```
-$scr-next
-$scr-draft 5
-$scr-editor-review 5
-$scr-save
-```
-
-That route proves the central loop before you decide whether to explore profiles, publishing, research, translation, or worldbuilding.
-
-## Step 4: Start Your Project
-
-Create a new writing project:
-
-Claude Code:
-
-```
-/scr-new-work
-```
-
-Codex:
-
-```
-$scr-new-work
-```
-
-Scriveno asks just 3 questions -- what you're writing, your premise, and whether you have existing material. That's it. No long setup forms, no configuration wizards.
-
-From your answers, Scriveno generates your project structure:
-
-```
-.manuscript/
-  WORK.md          -- your project's identity
-  OUTLINE.md       -- structure and unit breakdown
-  RECORD.md        -- what the work has established
-  STYLE-GUIDE.md   -- your Voice DNA profile
-  CHARACTERS.md    -- cast and voice anchors
-  THEMES.md        -- thematic threads
-  PLOT-GRAPH.md    -- story arc and beats
-  STATE.md         -- workflow position tracker
-  config.json      -- project settings
-```
-
-Every file adapts to your work type. Writing a screenplay? You get acts and scenes. A research paper? Sections and argument maps. A runbook? Procedures and system maps. A Quran commentary? Surahs and doctrinal frameworks. Scriveno supports 50 work types with tradition-native vocabulary.
-
-## Step 5: Calibrate Your Voice
-
-Before you draft anything substantial, turn the STYLE-GUIDE template into a real voice profile:
-
-Claude Code:
-
-```
-/scr-profile-writer
-```
-
-Codex:
-
-```
-$scr-profile-writer
-```
-
-This interview builds your Voice DNA from your preferences, reference works, or a writing sample. When it finishes, run:
-
-Claude Code:
-
-```
-/scr-voice-test
-```
-
-Codex:
-
-```
-$scr-voice-test
-```
-
-That calibration pass writes a short sample and lets you say what sounds right or wrong before Scriveno starts drafting real units.
-
-## Step 6: Develop Your Story
-
-Before drafting, shape your ideas:
-
-Claude Code:
-
-```
-/scr-discuss
-```
-
-Codex:
-
-```
-$scr-discuss
-```
-
-This opens a collaborative conversation where you and the AI work through the creative decisions for your next unit -- pacing, voice, character dynamics, what to include, what to avoid. Scriveno picks the 3-4 most relevant questions for your specific scene rather than running through a checklist.
-
-Your decisions get saved to a context file that the drafter will use. Think of this as giving the drafter its marching orders.
-
-If you already refined your voice profile, you can also skip this step and draft with the defaults you've approved.
-
-## Step 7: Write Your First Draft
-
-Draft your first unit:
-
-Claude Code:
-
-```
-/scr-draft
-```
-
-Codex:
-
-```
-$scr-draft
-```
-
-The drafter loads your Voice DNA (STYLE-GUIDE.md) and writes in your voice, not generic AI prose. Each atomic unit (scene, beat, passage) is drafted in a fresh context to prevent voice drift and keep quality consistent across the entire work.
-
-After drafting, Scriveno runs a voice-check pass to flag anything that drifted from your established style. You'll see a summary like: "Drafted Chapter 1: 2,400 words across 3 scenes. Voice consistency: 94%."
-
-Your draft files appear in `.manuscript/` ready for you to read and revise.
-
-## What's Next
-
-Not sure what to do? There's one command that always knows:
-
-Claude Code:
-
-```
-/scr-next
-```
-
-Codex:
-
-```
-$scr-next
-```
-
-`/scr-next` reads the project and explains one recommended action. Run it when you want advice. Choose the proposed command to proceed or request `/scr-autopilot` for a longer run. You can enable Catch Up on resume, Director before planning and Council at selected milestones in `/scr-settings`.
-
-For a terminal-readable version of the same project-state reasoning, run `npx @hxp-tools/scriveno@latest status --project .`.
-
-Beyond the core workflow, Scriveno offers:
-
-- **Revision** -- `/scr-editor-review`, `/scr-line-edit`, `/scr-continuity-check`
 - **World and research** -- `/scr-build-world`, `/scr-new-place`, `/scr-geography-map`, `/scr-research`
-- **Publishing** -- `/scr-front-matter`, `/scr-back-matter`, `/scr-prepublish-review`, `/scr-publish`, `/scr-export`, `/scr-cover-art`, `/scr-blurb`
 - **Collaboration** -- `/scr-track` for revision tracks (`create`, `compare`, `merge`, `propose`)
 - **Versions** -- `/scr-save`, `/scr-history`, `/scr-versions`, `/scr-compare`
-- **Navigation** -- `/scr-help`, `/scr-next`, `/scr-pause-work`
-- **Surface tuning** -- `/scr-surface profile writing --dry-run` previews fewer visible commands without removing features
+- **Publishing** -- `/scr-front-matter`, `/scr-back-matter`, `/scr-prepublish-review`, `/scr-publish`, `/scr-export`, `/scr-cover-art`, `/scr-blurb`
 
-For small goal-based paths, use [Starter Sets](starter-sets.md). For curated showcase paths across non-flagship work types, use [Versatility Paths](versatility-paths.md). For the full command list, see [Command Reference](command-reference.md).
+## Further reading
 
-If you want the trust surfaces around installation and shipping details, continue with:
-
-- [Runtime Support](runtime-support.md) -- installer targets, support levels, and verification status
-- [Quick Proof](quick-proof.md) -- proof-first first-run path through install, demo, next, draft, review, and save
-- [Proof Badges](proof-badges.md) -- evidence levels for major claims
-- [Starter Sets](starter-sets.md) -- small command sets by writing goal
-- [Versatility Paths](versatility-paths.md) -- curated showcase paths for the product's range
-- [Auto-Invoke Policy](auto-invoke-policy.md) -- status engine, visible automation, and agent-spawn boundaries
-- [Route Graph Audit](route-graph.md) -- generated route graph, automation lanes, and priority fixtures
-- [Shipped Assets](shipped-assets.md) -- what the npm package actually includes on the trust-critical surface
-- [Release Notes](release-notes.md) -- what changed in the latest package release
+- Find short routes for editing, research, illustration, translation, and publishing. [Starter Sets](starter-sets.md)
+- See how the steps change for technical guides, sacred commentary, and scripts. [Versatility Paths](versatility-paths.md)
+- Find command options and examples. [Command Reference](command-reference.md)
+- Read the shipped samples and recorded walkthroughs. [Proof Artifacts](proof-artifacts.md)

@@ -59,19 +59,19 @@ Produce a report with file:line references.
 ## Integration
 
 - Drafter agents, when drafting historical or critical passages, load relevant SOURCES.md entries as context
-- Export commands include source apparatus in academic and critical-edition formats (LaTeX, print-ready PDF)
+- Keep a reference to each source when preparing notes for export. Verify the references in the finished edition.
 - `/scr:sacred:chronology` uses source dates to build the timeline
 - `/scr:sacred:cross-reference` uses source relationships to identify parallel accounts
 
 ## Critical apparatus export
 
-When exporting as a critical edition (via `/scr:publish --preset sacred-critical-edition`), the source apparatus is rendered as scholarly footnotes or endnotes in the format appropriate for the discipline:
+For a critical edition, use `SOURCES.md` to prepare footnotes or endnotes with the writer. Ask how they want to represent variant readings. A note in traditional sigla might look like this.
 
 ```
 Mark 16:9-20] om. ℵ B 304 sys sa^ms arm^mss Eus Hier Hes
 ```
 
-The writer can choose apparatus style: traditional sigla (as above), expanded form, or modern scholarly prose.
+The writer can also use expanded names or scholarly prose. After approval, include the notes in the manuscript and choose an export format supported for the work type. Check the note markers, references and special characters in the output. Scriveno does not automatically typeset a critical apparatus from the source register.
 
 ## Response Contract
 

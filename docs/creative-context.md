@@ -1,12 +1,12 @@
 # Creative Context
 
-Creative Context is Scriveno's writer-native context routing protocol. It gives commands a light way to know which project files matter for a task without turning a manuscript into a process artifact.
+Creative Context keeps a decision you made during discussion visible when you plan, draft and review a passage. Each command reads the project files relevant to that step.
 
-The protocol is a pilot for the core writing loop:
+Follow a decision through these five steps.
 
 `discuss -> plan -> draft -> editor-review -> next`
 
-It is additive. Existing projects without metadata continue to work because every command still recognizes the historical `.manuscript/*.md` files.
+Existing projects without metadata continue to work. Scriveno reads the familiar `.manuscript/*.md` files.
 
 ## Purpose
 

@@ -1,16 +1,22 @@
 # Work Types Guide
 
-Scriveno adapts itself to what you're writing. When you run `/scr:new-work` and tell Scriveno you're writing a novel, a screenplay, a runbook, a Quran commentary, or a research paper, it changes its vocabulary, commands, file names, and available features to match your tradition. A novel has chapters and scenes. A screenplay has acts and sequences. A runbook has procedures and steps. A Quranic text has surahs and ayahs. You never have to force your work into someone else's structure.
+Choose a work type when you start a project. Scriveno uses it to choose your working units, suggest which context files to develop, and offer relevant drafting, review, and export options.
 
-This guide covers all 50 work types Scriveno supports, organized into 9 groups.
+```
+/scr:new-work --type novel
+/scr:new-work --type screenplay
+/scr:new-work --type runbook
+```
+
+Compare all 50 work types in the [work type table](#complete-work-type-table) or use the [selection guide](#choosing-your-work-type).
 
 ## How Work Types Adapt Scriveno
 
-When you set a work type (via `/scr:new-work --type <work_type>` or during onboarding), Scriveno adapts in four ways:
+When you set a work type (via `/scr:new-work --type <work_type>` or during onboarding), Scriveno uses the work type in five ways:
 
 ### 1. Hierarchy vocabulary
 
-Every work type defines a three-level structural hierarchy: **top level**, **mid level**, and **atomic unit**. A novel's hierarchy is part > chapter > scene. A screenplay's is act > sequence > scene. A Torah project's is chumash > parashah > pasuk. Scriveno uses these terms everywhere -- in commands, outlines, progress reports, and file names.
+A work type can define **top**, **mid**, and **atomic** levels. Some types leave one or more levels empty. A novel's hierarchy is part > chapter > scene. A screenplay's is act > sequence > scene. A Torah project's is chumash > parashah > pasuk. Scriveno uses these terms everywhere -- in commands, outlines, progress reports, and file names.
 
 ### 2. Command terminology
 
@@ -22,11 +28,11 @@ Context files rename per group. The default `CHARACTERS.md` becomes `FIGURES.md`
 
 ### 4. Available commands
 
-Not every command makes sense for every work type. Poetry collections don't need `/scr:subplot-map`. Academic papers don't need `/scr:dialogue-audit`. Runbooks don't need query-package exports. Scriveno hides irrelevant commands and shows only what applies to your work type. Sacred work types get 8 nested exclusive commands (concordance, cross-reference, genealogy, etc.) that don't appear for other groups, plus the flat `/scr:sacred-numbering-format` helper for active numbering display.
+Run `/scr:help` inside the project to see which installed commands apply. For example, poetry collections can use poetry-submission packaging, runbooks can export a review PDF, and script projects can export Fountain. Sacred work types get 8 nested exclusive commands (concordance, cross-reference, genealogy, etc.) that don't appear for other groups, plus the flat `/scr:sacred-numbering-format` helper for active numbering display.
 
 ### 5. Craft surfaces (the applicability decision tree)
 
-The same principle governs which context surfaces a work type carries, recorded in `surface_applicability` in CONSTRAINTS.json as `required`, `optional`, or `not_applicable` per group (with per-work-type overrides). A novel requires characters, world, plot, and themes; a poem carries only a brief and themes; an article gets characters and plot as optional and no world at all. The derived craft maps follow the same gating: `RELATIONSHIPS.md` (a complete pairwise relationship matrix) and `CONFLICTS.md` (central plus pairwise conflict, with `no conflict` recorded explicitly) are generated only where characters and conflict apply, and are renamed per group like other surfaces.
+The same principle governs which context surfaces a work type carries, recorded in `surface_applicability` in CONSTRAINTS.json as `required`, `optional`, or `not_applicable` per group (with per-work-type overrides). The selected type can override group defaults. A novel uses characters, world, plot, and themes. Relationship and conflict maps also depend on which surfaces apply. The relationship map can use a name such as `LINEAGES.md`, while the conflict map is stored as `CONFLICTS.md`.
 
 ## Work Type Groups
 
@@ -34,7 +40,7 @@ Scriveno organizes its 50 work_types into 9 groups. Each group shares command ad
 
 ### Prose
 
-Traditional narrative and nonfiction forms. This is the largest group, covering everything from novels to essays.
+Traditional narrative and nonfiction forms. The group covers forms from novels to essays.
 
 **Members:** Novel, Novella, Short Story, Flash Fiction, Memoir, Creative Nonfiction, Biography, Essay, Essay Collection
 
@@ -46,7 +52,7 @@ Performance-oriented writing where formatting and structure follow industry conv
 
 **Members:** Screenplay, Stage Play, TV Pilot, TV Series Bible, Audio Drama / Podcast Script, Libretto / Musical
 
-Script work types use act-based hierarchies. Screenplays and TV scripts can export to Fountain and FDX formats.
+Script units depend on the form. A screenplay uses acts and an audio drama uses episodes. The script group offers Fountain export. Choose FDX for screenplays or TV work.
 
 ### Academic
 
@@ -54,7 +60,7 @@ Research and scholarly writing with emphasis on argumentation, citation, and pee
 
 **Members:** Research Paper, Thesis / Dissertation, Journal Article, White Paper, Literature Review, Monograph
 
-Academic work types relabel selected always-available review commands in help and output: `/scr:editor-review` appears as `peer-review`, `/scr:beta-reader` appears as `reviewer-simulation`, and `/scr:sensitivity-review` appears as `ethics-review`. Context files also adapt -- `CHARACTERS.md` becomes `CONCEPTS.md`, `THEMES.md` becomes `QUESTIONS.md`.
+Use `/scr:copy-edit` for citation checks, `/scr:editor-review` for scholarly critique, and `/scr:beta-reader` to simulate how a reviewer would read the work. The context files include `CONCEPTS.md` for concepts and `QUESTIONS.md` for research questions.
 
 ### Technical Writing
 
@@ -108,7 +114,7 @@ Sacred projects also use a shipped tradition profile slug in the top-level `trad
 
 ## Word Count and Page Ranges
 
-Every work type includes industry-standard word count and page range guidance. These are guides, not gates -- a literary novel can exceed 100,000 words. But the system has informed defaults instead of writing blind.
+The tables give planning ranges where Scriveno defines them. Some forms leave aggregate word or page targets open because the scope varies.
 
 Ranges flow into three places:
 - **`/scr:outline`** -- plans the right number of units at the right length
@@ -282,20 +288,22 @@ All other groups (Prose, Script, Visual, Poetry, Interactive, Speech & Song) use
 
 ## Command Adaptations
 
-Certain commands get adapted labels for academic, technical, and sacred work type groups. The canonical runnable command remains the file-backed base command unless a runtime explicitly installs an alias, and an adapted label only surfaces when the base command is actually available for that group.
+An adapted label only surfaces when the base command is actually available for that work type. Look for the base command in your app. For example, to ask for a peer review of a paper, use `/scr:editor-review`. The label describes the kind of feedback to expect.
 
 ### Academic Adaptations
 
 | Base Command | Adapted Label | Focus |
 |-----------------|--------------|-------|
-| editor-review | peer-review | Scholarly critique and reviewer framing |
-| beta-reader | reviewer-simulation | Methodology critique and argument-strength review |
-| sensitivity-review | ethics-review | Ethics, audience, and institutional review lens |
+| editor-review | peer-review | Argument, methodology and evidence |
+| beta-reader | reviewer-simulation | How another scholar might read the paper |
+| sensitivity-review | ethics-review | Ethical concerns and the treatment of participants |
+| subject-touch | concept-touch | Where a concept appears in the work |
 
 ### Technical Writing Adaptations
 
 | Base Command | Adapted Label | Description |
 |-----------------|--------------|-------------|
+| subject-touch | procedure-touch | Where a procedure appears in the work |
 | build-world | map-system | System boundaries, environments, and operating context |
 | plot-graph | procedure-map | Procedure flow, escalation path, and task sequence |
 | editor-review | technical-review | Accuracy, clarity, and audience-fit review |
@@ -306,6 +314,8 @@ Certain commands get adapted labels for academic, technical, and sacred work typ
 
 | Base Command | Adapted Label | Description |
 |-----------------|--------------|-------------|
+| character-touch | figure-touch | Where a figure appears in the text |
+| subject-touch | doctrine-touch | Where a doctrine appears in the text |
 | voice-check | register-check | Voice register consistency |
 | editor-review | scholarly-review | Academic review |
 | beta-reader | theological-review | Doctrinal/pastoral review |
@@ -334,10 +344,10 @@ If you're not sure which type fits:
 - **Writing poetry?** Use `poetry_collection` for a book of poems, `single_poem` for one poem, or `song_lyric` for lyrics.
 - **Writing for children?** Use `childrens_book` or `picture_book` -- these unlock illustration and spread layout tools.
 
-Your work type is stored in `.manuscript/config.json` and can be changed later by editing the file directly or starting a new project with `/scr:new-work`.
+Your work type is stored in `.manuscript/config.json`. If the form changes after drafting, check the existing outline, context files, and draft names against the new hierarchy. Start a separate project with `/scr:new-work` if you want the new type scaffolded from the beginning.
 
 ## See Also
 
 - [Getting Started](getting-started.md) -- Install Scriveno and write your first draft
-- [Command Reference](command-reference.md) -- Full list of all 122 commands with usage and examples
+- [Command Reference](command-reference.md) -- Command usage and examples
 - [Voice DNA Guide](voice-dna.md) -- How Scriveno profiles and preserves your writing voice

@@ -133,7 +133,7 @@ ${currentProjectCommand}
 
 const BANNER = `
 ${c('bold', 'Scriveno')} ${c('gray', 'v' + VERSION)}
-${c('dim', 'Spec-driven creative writing, publishing, and translation for AI coding agents.')}
+${c('dim', PKG.description)}
 `;
 
 const RUNTIME_SUPPORT_NOTE = c(
@@ -221,12 +221,12 @@ function generateSkillManifest(constraintsPath, profile = DEFAULT_SURFACE_PROFIL
   // Build markdown table
   const tableRows = entries.map(e => `| ${e.name} | ${e.category} | ${e.description} |`);
 
-  return `# Scriveno -- AI Creative Writing Skills
+  return `# Scriveno
 
 Version: ${VERSION}
 Profile: ${normalizeSurfaceProfile(profile)}
 
-Scriveno is a spec-driven creative writing, publishing, and translation pipeline.
+${PKG.description}
 
 ## Runtime and Model Adaptation
 
@@ -2494,7 +2494,7 @@ async function main() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const runtimeKeys = [...Object.keys(RUNTIMES), T3_SELECTOR];
 
-  console.log(c('bold', 'Select your AI coding agent:'));
+  console.log(c('bold', 'Which app do you write in?'));
   runtimeKeys.forEach((key, i) => {
     const label = key === T3_SELECTOR ? 'T3 Code (choose provider)' : RUNTIMES[key].label;
     const badge = detectedRuntimeKeys.includes(key) ? c('green', ' (detected)') : '';

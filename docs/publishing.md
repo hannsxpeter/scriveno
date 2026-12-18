@@ -1,8 +1,16 @@
 # Publishing Guide
 
-Scriveno takes your manuscript from drafted prose to publication-ready files. Whether you're uploading to Amazon KDP, submitting to IngramSpark, or querying agents, the export pipeline handles format conversion, metadata generation, and platform-specific packaging.
+Choose the file your reader or destination asks for. For a read-through, make a review PDF. For a retailer, choose its ebook or print workflow. For an agent, prepare the materials their submission guidelines request.
 
-This guide covers all 14 export formats, platform-specific packages, the publish wizard, and autopilot publishing.
+| Goal | Start here |
+|------|------------|
+| Give a reader a printable draft | `/scr:export --format pdf --review` |
+| Give an editor a Word file | `/scr:export --format docx` |
+| Prepare a retail ebook | `/scr:publish --preset kdp-ebook --preflight` for KDP, or choose another destination with `/scr:publish` |
+| Build a paperback package | `/scr:publish --preset kdp-paperback --preflight` or `/scr:publish --preset ingram-paperback --preflight` |
+| Prepare an agent query | `/scr:publish --preset query-submission --preflight` |
+
+Scriveno prepares local files and a handoff. Review the output, complete any rights, disclosure, and metadata actions, then upload or send the package yourself.
 
 ## Prerequisites
 
@@ -18,11 +26,11 @@ Scriveno's export pipeline uses external tools for format conversion. You only n
 
 Scriveno warns at export time if a required tool is missing and shows the install command for the format you selected.
 
-**No tools needed for:** Markdown export and Fountain export -- these are pure text conversions handled by Scriveno directly.
+Markdown and Fountain text exports work with the installed Scriveno command alone. Use `/scr:export --format pdf --review --check` to check format availability and tools before building a review PDF.
 
 ## Export Formats
 
-Export your manuscript with `/scr:export --format <format>`. Scriveno assembles the full manuscript from your outline, front matter, body drafts, and back matter, then converts to the target format.
+Run `/scr:export` to see formats available for your work type. Run `/scr:export --format <format>` to choose directly. Scriveno assembles eligible front matter, body drafts in outline order, and eligible back matter.
 
 ### Core Formats
 
@@ -44,7 +52,7 @@ Output: `.manuscript/output/manuscript.md`
 
 Output: `.manuscript/output/manuscript.docx`. The shipped path uses Pandoc's default DOCX styling because Scriveno does not bundle a manuscript reference document. If you need standard manuscript formatting, provide your own Pandoc reference document.
 
-**DOCX (Formatted)** -- Designed and typeset DOCX for review copies and ARCs (advance reader copies). Custom fonts, styled headers, polished layout.
+**DOCX (Formatted)** uses a separate output filename for a review copy. Supply a Pandoc reference document if you need a particular layout.
 
 ```
 /scr:export --format docx --formatted
@@ -60,7 +68,7 @@ Output: `.manuscript/output/manuscript-formatted.docx`. The shipped command path
 
 Output: `.manuscript/output/manuscript.pdf`. Requires Pandoc and Typst.
 
-**PDF (Review Copy)** -- Printable prepublication PDF for beta readers, editors, collaborators, or your own paper read-through. This does not use ebook styling, paperback trim, hardcover case-wrap assumptions, KDP package formatting, or IngramSpark package formatting.
+**PDF (Review Copy)** is formatted for ordinary letter or A4 printing. Use it for a paper read-through or to share with beta readers, editors, and collaborators.
 
 ```
 /scr:export --format pdf --review
@@ -68,7 +76,7 @@ Output: `.manuscript/output/manuscript.pdf`. Requires Pandoc and Typst.
 
 Output: `.manuscript/output/manuscript-review.pdf`. Requires Pandoc and Typst. Defaults to letter paper for ordinary printing and can use `review_paper_size: "a4"` in `.manuscript/config.json`. Use this when you want to print or share before publishing.
 
-**PDF (Print-Ready)** -- Book interior PDF with proper trim sizes, margins, gutters, and page numbers. Ready for print-on-demand services.
+**PDF (Print-Ready)** creates a book interior with trim, margins, gutters, and page numbers. Check these against your printer’s specifications before upload.
 
 ```
 /scr:export --format pdf --print-ready
@@ -78,7 +86,7 @@ Output: `.manuscript/output/manuscript-print.pdf`. Uses the `scriveno-book.typst
 
 ### Ebook
 
-**EPUB 3.0** -- Industry-standard ebook format accepted by all major retailers (Amazon, Apple Books, Kobo, Barnes & Noble, Google Play).
+**EPUB 3** is the ebook export. Confirm format and layout requirements for your chosen retailer.
 
 ```
 /scr:export --format epub
@@ -102,13 +110,13 @@ Keep editable source files under `.manuscript/build/source/`.
 
 For paperback and hardcover, treat exact wrap width, spine width, and guide lines as **template-driven** values from the current IngramSpark Cover Template Generator (or the current target-platform equivalent), not static math baked into Scriveno docs.
 
-**No image-generation tool?** `/scr:cover-art` does not require one. Besides generating prompts for an external AI image tool or a human designer, it can build the cover directly as original SVG or HTML/CSS art and convert it to the canonical deliverables with local CLI tools (`rsvg-convert`, Inkscape, ImageMagick, or headless Chrome). The editable vector source lives in `.manuscript/build/source/`. Agent-built covers count as AI-generated imagery on platforms with AI-content disclosure rules; `/scr:compliance-check` maps that disclosure per platform.
+Use `/scr:cover-art --prompt-only` for a brief to give a designer or image tool. The command can also produce SVG or HTML/CSS cover artwork and use available local tools to convert it. Keep editable sources in `.manuscript/build/source/`. Use `/scr:compliance-check` to review the destination’s current rules for disclosing agent-generated imagery.
 
-After export, consider validating with EPUBCheck if you have Java installed -- most retailers run their own validation and will reject non-compliant files.
+If EPUBCheck is available, use it after export and check the result in your target reader or retailer previewer.
 
 ### Screenplay Formats
 
-Available for screenplay, stage play, TV pilot, TV series bible, audio drama, and libretto work types.
+Fountain is available to the script group. FDX is limited to screenplay and TV work.
 
 **Fountain** -- Plain-text screenplay format. No external tools needed -- Scriveno converts your manuscript directly.
 
@@ -151,13 +159,13 @@ If a project has top-level `platform` in `.manuscript/config.json`, build comman
 
 ### KDP (Kindle Direct Publishing)
 
-**KDP Ebook** -- EPUB package optimized for Kindle with KDP-specific CSS, alt text on all images, and embedded fonts.
+**KDP Ebook** uses EPUB. Check the images, alt text, table of contents, and fonts before submission.
 
 ```
 /scr:export --format epub
 ```
 
-Use the standard EPUB export for KDP ebook submissions. The `scriveno-epub.css` template is already KDP-compatible.
+Use `/scr:build-ebook --platform kdp` for the platform-aware EPUB build, or use the standard export and inspect the result in your target previewer.
 
 **KDP Print** -- Paperback submission package with interior PDF, cover handoff brief, and metadata.
 
@@ -177,7 +185,7 @@ Output: `.manuscript/output/kdp-package/` containing:
 
 ### IngramSpark
 
-Complete submission package with CMYK PDF/X-1a interior for offset printing.
+Prepare a CMYK interior and accompanying handoff files for IngramSpark.
 
 ```
 /scr:export --format ingram-package
@@ -189,11 +197,11 @@ Output: `.manuscript/output/ingram-package/` containing:
 - `cover-specs.md` -- Full-wrap cover handoff brief pointing at `.manuscript/build/paperback-cover.pdf`
 - `ingram-metadata.md` -- Publishing metadata for IngramSpark
 
-**IngramSpark-specific requirements:** PDF/X-1a compliance, CMYK color space, 300 DPI minimum, all fonts embedded, no transparency. Scriveno handles the CMYK conversion automatically for the interior -- review the output for color accuracy, especially blues and greens which can shift during RGB-to-CMYK conversion. Exact print-cover geometry still comes from the IngramSpark Cover Template Generator.
+The conversion targets CMYK PDF/X-1a. Before submission, confirm the output’s conformance, embedded fonts, resolution, and color. Get exact print-cover geometry from the platform’s current cover template.
 
 ### Submission and Query Packages
 
-**Query Package** -- Everything you need to query literary agents: query letter, synopsis, and sample chapters bundled into a single DOCX.
+**Query Package** combines a query letter, synopsis, and sample chapters in one DOCX. Check the agent’s requested sample length, formatting, and delivery method.
 
 ```
 /scr:export --format query-package
@@ -207,7 +215,7 @@ Output: `.manuscript/output/query-package/` containing `query-letter.md`, `synop
 /scr:export --format submission-package
 ```
 
-Output: `.manuscript/output/submission-package/` containing `manuscript.docx` (full manuscript in standard format), `synopsis.md`, `cover-letter.md`, `about-author.md`, and a `submission-checklist.md` with formatting reminders and common submission requirements.
+Prepare the full DOCX, synopsis, query letter for adapting into a cover letter, and author bio. The command collects available materials under `.manuscript/output/submission-package/` and writes `submission-checklist.md`. Verify that every file the recipient asks for is present and formatted as requested.
 
 ## Publish Wizard
 
@@ -227,28 +235,32 @@ Publishing boundary:
 /scr:publish
 ```
 
-Without arguments, the wizard runs interactively. It checks your publishing readiness (complete draft, front/back matter, blurb, synopsis, cover art), offers to generate missing non-matter prerequisites, then asks where you're publishing and runs the right pipeline. Front matter and back matter remain dedicated writer-facing commands.
+The interactive wizard asks what you want to do and checks the prerequisites for that destination. Use `--preflight` to check readiness and tools before any deliverables are written. Use `/scr:front-matter` and `/scr:back-matter` to complete missing matter.
 
 ### Presets
 
-Skip the interactive flow by specifying a preset:
+Choose a preset directly. Academic presets may ask for the required wrapper if it is missing from your project.
 
 ```
 /scr:publish --preset kdp-paperback
 ```
-
-Available presets:
 
 | Preset | What It Does |
 |--------|-------------|
 | `kdp-paperback` | Print-ready PDF + KDP package with cover specs |
 | `kdp-ebook` | EPUB with KDP-compatible CSS and metadata |
 | `query-submission` | Query letter + synopsis + sample chapters as DOCX |
-| `ebook-wide` | EPUB for all retailers (Apple, Kobo, B&N, Google) |
+| `ebook-wide` | EPUB and manuscript PDF for wide distribution |
 | `ingram-paperback` | CMYK PDF/X-1a + IngramSpark package |
-| `academic-submission` | LaTeX or DOCX for journal/conference submission |
-| `thesis-defense` | Formatted PDF + DOCX for committee review |
-| `screenplay-query` | Fountain + PDF + FDX for screenplay submission |
+| `academic-submission` | Build with the selected academic wrapper |
+| `thesis-defense` | Thesis or dissertation build with the selected academic wrapper |
+| `screenplay-query` | Fountain, FDX, and the query package. Fountain can also produce a PDF when Afterwriting is installed |
+| `submission-package` | Full manuscript DOCX and supporting materials |
+| `share-pdf` | Printable review PDF |
+| `share-docx` | DOCX for sharing |
+| `share-epub` | Standalone EPUB for sharing |
+| `share-bundle` | Review PDF, DOCX, and EPUB where available |
+| `all-formats` | Markdown, DOCX, PDF, and EPUB where available |
 
 Run all available presets at once:
 
@@ -258,7 +270,7 @@ Run all available presets at once:
 
 ## Autopilot Publishing
 
-For hands-off publishing, autopilot-publish runs quality checks, generates missing non-matter prerequisites, executes the export pipeline, and produces a full report without asking questions. It does not draft front matter or back matter; run `/scr:autopilot --matter balanced`, `/scr:front-matter`, or `/scr:back-matter` before packaging when you want those included.
+Autopilot publishing runs quality checks, prepares supporting materials, and builds local output for the requested preset. Run `/scr:autopilot --matter balanced`, `/scr:front-matter`, or `/scr:back-matter` before packaging if you need to add matter.
 
 ```
 /scr:autopilot-publish --preset kdp-paperback
@@ -266,12 +278,13 @@ For hands-off publishing, autopilot-publish runs quality checks, generates missi
 
 The autopilot pipeline:
 
-1. **Quality gate** -- Runs voice check and continuity check. Results are advisory -- the pipeline proceeds regardless, but you get a report.
-2. **Prerequisites** -- Auto-generates missing non-matter prerequisites such as blurb, synopsis, or query letter when needed by your preset. Front matter and back matter stay in their dedicated commands.
-3. **Export** -- Runs the preset pipeline and reports progress.
-4. **Report** -- Shows everything that happened: quality scores, generated prerequisites, exported files, and any errors with fix instructions.
+1. **Quality checks** report voice or continuity issues and gaps in the draft. These findings are advisory.
+2. **Platform compliance** can stop a platform-facing build. A `STOP` verdict blocks it. Review any required actions or unverified findings before upload.
+3. **Prerequisites** -- Auto-generates missing non-matter prerequisites such as blurb, synopsis, or query letter when needed by your preset. Front matter and back matter stay in their dedicated commands.
+4. **Export** -- Runs the preset pipeline and reports progress.
+5. **Report** -- Shows everything that happened: quality scores, generated prerequisites, exported files, and any errors with fix instructions.
 
-Autopilot requires the `--preset` flag -- there's no interactive mode. Valid presets are the same as the publish wizard.
+Autopilot requires `--preset <preset>`. Use the interactive `/scr:publish` wizard when you want to choose a destination or check readiness before building.
 
 ## Pre-Publish Checklist
 

@@ -5,7 +5,7 @@ argument-hint: "<file_or_directory_path> [--type <work_type>]"
 
 # Import
 
-You are importing an existing manuscript into Scriveno. The writer has content -- in a Google Doc, a Scrivenoer project, a folder of markdown files, a Word document, or similar -- and wants Scriveno's tooling without starting from scratch.
+Help the writer bring an existing manuscript into Scriveno. If it lives in Google Docs or Scrivener, ask them to export a local copy in a supported format first. Keep the original intact.
 
 Resolve all variable context surfaces through `docs/surface-resolution-protocol.md` before creating files, skipping files, or naming adapted outputs.
 

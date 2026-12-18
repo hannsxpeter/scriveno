@@ -28,7 +28,7 @@ Copy the source tree to `./scriveno-demo/.manuscript/`. Preserve the existing fi
 - **OUTLINE.md** -- 5 scenes mapped to a complete short story arc
 - **STATE.md** -- Set to "4 of 5 scenes drafted" so the writer can try `/scr:next` and see it work
 - **STYLE-GUIDE.md** -- Fully populated with concrete voice dimensions (not placeholders)
-- **CHARACTERS.md** -- Two characters with full voice anchors: Eliáš the watchmaker, Petra the daughter
+- **CHARACTERS.md** -- Two characters with full voice anchors: Elias the watchmaker, Petra the daughter
 - **PLOT-GRAPH.md** -- Arc positions marked, emotional beats specified
 - **THEMES.md** -- Themes of lost time, parenthood, second chances
 - **4 drafted scenes** in `.manuscript/drafts/body/1-*-DRAFT.md` through `.manuscript/drafts/body/4-*-DRAFT.md`
@@ -37,20 +37,20 @@ Copy the source tree to `./scriveno-demo/.manuscript/`. Preserve the existing fi
 
 If verification fails, stop with the missing file list and do not claim the demo was created.
 
-After generating, tell the writer:
+After copying, show the steps below in the writer's command spelling. Include only commands available in the installed profile. Explain that `cd` belongs in the terminal and the writing commands go in the app's chat.
 ```
 Demo project created at ./scriveno-demo/
 
 Try any of these to see Scriveno in action:
   cd scriveno-demo
-  /scr:first-run             See the guided proof path and runtime-specific command shapes
+  /scr:first-run             See how to use the demo in your app
   /scr:progress              See where the project is
   /scr:next                  Let Scriveno pick your next move
   /scr:draft 5               Watch the drafter produce scene 5 in the established voice
   /scr:editor-review 2       See editor-style review on an existing scene
   /scr:continuity-check      Run a continuity pass across the whole story
   /scr:cover-art             Generate a cover concept
-  /scr:export docx           Export the whole story as a manuscript
+  /scr:export --format docx  Export the available scenes as a Word document
 
 When you're ready to work on your own project:
   /scr:demo --clear          Remove the demo

@@ -1,20 +1,15 @@
 # Proof Artifacts
 
-This document is the canonical index of Scriveno's proof layer. It points to concrete artifacts a prospective user can inspect when asking whether Scriveno's claims are earned by the repo.
+Read the samples to see how a draft changes. The recorded walkthroughs show what the team tried and which steps still need a person to check the result.
 
 ## Start Here
 
-- Read **Quick Proof** if you want one 10-minute route through installation checks, demo inspection, runtime command shapes, next, draft, review, and save.
-- Read **First-Run Proof** if you want the committed transcript artifact for `/scr:first-run`, `scriveno first-run --project .`, runtime smoke, and the demo flow.
-- Read the **Watchmaker Sample Flow** if you want one end-to-end writing workflow from setup through drafts, review, and next step.
-- Read **Voice DNA** if you want the shortest possible proof of how style guidance changes output on the same brief.
-- Read **Creative Context** if you want to see one craft choice travel through discuss, plan, draft, and review artifacts.
-- Read **Versatility Paths** if you want curated routes for technical, sacred, visual, translation, and publishing workflows after the flagship proof path.
-- Read **Proof Badges** if you want each major claim labeled by evidence level: shipped, install-tested, artifact-proven, replay-tested, host-capture-ready, host-captured, or external-tool-dependent.
-
-**Fast path:** [Quick Proof](quick-proof.md)
-
-**Showcase path:** [Versatility Paths](versatility-paths.md)
+- [Try the demo](quick-proof.md) or [read the recorded first session](../data/proof/first-run/README.md).
+- [Follow the watchmaker story](../data/proof/watchmaker-flow/README.md) from the first idea to an editorial review.
+- [Compare two versions of a scene](../data/proof/voice-dna/README.md) written from the same brief with different guidance.
+- [Trace a creative choice](creative-context.md) through discussion, planning, drafting and review.
+- [Versatility Paths](versatility-paths.md) covers technical, sacred, visual, translation and publishing examples.
+- [Proof Badges](proof-badges.md) explains what the checks behind each claim establish.
 
 ## Showcase Proof Bundles
 
@@ -90,7 +85,7 @@ Read the bundle in order if you want to inspect sentence rhythm, metaphor select
 
 - [Proof Badges](proof-badges.md) -- evidence levels for major product claims
 - [Shipped Assets](shipped-assets.md) -- canonical inventory of the trust-critical files Scriveno actually bundles
-- [Quick Proof](quick-proof.md) -- 10-minute proof-first path through install checks, the demo, next, draft, review, and save
+- [Quick Proof](quick-proof.md) -- copy the demo, draft a scene, review it and save a checkpoint
 - [Starter Sets](starter-sets.md) -- small command sets by writing goal
 - [Versatility Paths](versatility-paths.md) -- curated showcase paths for the product's range
 - [Authenticity And AI Detectors](authenticity-and-detectors.md) -- external detector scores, process evidence, and authenticity diagnostic boundaries

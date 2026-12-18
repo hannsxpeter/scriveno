@@ -5,7 +5,7 @@ argument-hint: "[--proof] [--runtime <runtime>]"
 
 # First Run
 
-You are guiding a writer through Scriveno's first 10 minutes. This command is the executable version of Quick Proof: it should orient the writer, check what can be checked, point at the demo, and keep the next choice small.
+Help the writer try Scriveno on the sample story. Check the installation where possible, explain how to start the demo and suggest one next step.
 
 Use the shared CLI guide first when local command execution is available:
 
@@ -33,7 +33,7 @@ If the CLI is unavailable, follow the same steps manually from this command file
    - `data/proof/runtime-parity/README.md`
    - `data/proof/watchmaker-flow/README.md`
    - `data/proof/voice-dna/README.md`
-5. **If the installed surface feels large, offer a non-destructive surface preview.** Suggest `/scr:surface profile writing --dry-run` as an optional way to preview fewer visible commands without removing features or project data.
+5. **Offer a preview when the writer wants to change the command list.** Use `/scr:surface list` to compare profiles. Suggest `/scr:surface profile writing --dry-run` to see what would change without touching the installation or project.
 6. **Keep the first action small.** Do not list the full command catalog. Offer one recommended command and at most three alternatives.
 
 ## Recommended first-run path
@@ -52,6 +52,7 @@ cd scriveno-demo
 Translate those command shapes for the active host when needed:
 
 - Claude Code: `/scr-demo`, `/scr-next`, `/scr-draft 5`, `/scr-editor-review 5`, `/scr-save`
+- OpenCode: `/scr/demo`, `/scr/next`, `/scr/draft 5`, `/scr/editor-review 5`, `/scr/save`
 - Codex: `$scr-demo`, `$scr-next`, `$scr-draft 5`, `$scr-editor-review 5`, `$scr-save`
 
 ## Output shape
@@ -79,7 +80,7 @@ Next commands:
 - `/scr:demo`: Create the isolated demo project.
 - `/scr:next`: Let Scriveno inspect the current project state.
 - `/scr:new-work`: Start a real project instead of using the demo.
-- `/scr:surface profile writing --dry-run`: Preview a smaller drafting-focused command surface.
+- `/scr:surface profile writing --dry-run`: Preview the writing profile for drafting and revision.
 ```
 
 ## Agent and automation status

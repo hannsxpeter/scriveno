@@ -1,55 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="t d">
-  <title id="t">Scriveno 5.0.0</title>
-  <desc id="d">Scriveno wordmark with the line: drafted prose that sounds like the writer, not like AI. A status board lists 50 work types, 130 commands, 11 installer targets, 15 plus voice dimensions and 9 work type groups. A seven segment level bar shows level one lit.</desc>
-  <style>
-    .sans{font-family:"Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif}
-    .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
-  </style>
-  <rect x="0.5" y="0.5" width="1199" height="419" rx="10" fill="#1B1916" stroke="#34312B"/>
-  <path d="M1 44H1199V11a10 10 0 0 0-10-10H11A10 10 0 0 0 1 11Z" fill="#23211D"/>
-  <line x1="1" y1="44" x2="1199" y2="44" stroke="#34312B"/>
-  <text x="32" y="28" class="mono" font-size="13" font-weight="700" fill="#F2F65A" letter-spacing="1.5">SCRIVENO 5.0.0</text>
-  <text x="600" y="28" class="mono" font-size="13" fill="#A5A397" text-anchor="middle">@hxp-tools/scriveno</text>
-  <text x="1168" y="28" class="mono" font-size="13" fill="#A5A397" text-anchor="end">PRESS START  /scr-first-run</text>
-
-  <text x="52" y="188" class="sans" font-size="128" font-weight="800" fill="#EDEDE6" letter-spacing="-4">Scriveno</text>
-  <rect x="52" y="208" width="56" height="6" fill="#F2F65A"/>
-  <text x="52" y="258" class="sans" font-size="30" font-weight="600" fill="#EDEDE6">Drafted prose that sounds like the writer,</text>
-  <text x="52" y="296" class="sans" font-size="30" font-weight="600" fill="#EDEDE6">not like AI.</text>
-  <text x="52" y="334" class="sans" font-size="17" fill="#A5A397">A writing, publishing, and translation pipeline for AI coding agents.</text>
-
-  <g transform="translate(776 76)">
-    <rect width="392" height="270" rx="4" fill="#23211D" stroke="#34312B"/>
-    <text x="20" y="31" class="mono" font-size="12" font-weight="700" fill="#A5A397" letter-spacing="2">STATUS BOARD</text>
-    <line x1="0" y1="46" x2="392" y2="46" stroke="#34312B"/>
-    <g class="sans" font-size="17" fill="#EDEDE6">
-      <text x="20" y="80">Work types</text>
-      <text x="20" y="124">Commands</text>
-      <text x="20" y="168">Installer targets</text>
-      <text x="20" y="212">Voice DNA dimensions</text>
-      <text x="20" y="256">Work type groups</text>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="312" viewBox="0 0 1200 312" role="img" aria-labelledby="title description">
+  <title id="title">Scriveno</title>
+  <desc id="description">A watch frames a sailboat on a moonlit sea, a detail inspired by The Watchmaker's Daughter.</desc>
+  <defs>
+    <clipPath id="face"><circle r="92"/></clipPath>
+    <path id="hour" d="M0 -106v11 M11 -105l-.6 6 M22 -103l-1.2 6 M32.5 -101l-1.9 6 M43 -97l-2.5 6"/>
+    <g id="quarter">
+      <use xlink:href="#hour"/>
+      <use xlink:href="#hour" transform="rotate(30)"/>
+      <use xlink:href="#hour" transform="rotate(60)"/>
     </g>
-    <g class="mono" font-size="22" font-weight="700" fill="#F2F65A" text-anchor="end">
-      <text x="372" y="80">50</text>
-      <text x="372" y="124">130</text>
-      <text x="372" y="168">11</text>
-      <text x="372" y="212">15+</text>
-      <text x="372" y="256">9</text>
+    <path id="star" d="M0 -8Q.8 -.8 6 0Q.8 .8 0 8Q-.8 .8 -6 0Q-.8 -.8 0 -8Z"/>
+    <path id="gull" d="M-14 -2q8 -1 14 5q4 -8 14 -10"/>
+  </defs>
+  <rect width="1200" height="312" fill="#1b201f"/>
+  <text x="57" y="218" font-family="Baskerville, Georgia, 'Times New Roman', serif" font-size="198" letter-spacing="-7" fill="#fff4dc">Scriveno</text>
+  <g fill="none" stroke="#c6ad79" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M733 187h463 M746 194h225m57 0h140 M718 201h395m16 0h71 M755 210h376m14 0h38 M769 222h323m17 0h51 M790 234h281 M815 249h226"/>
+    <path d="M732 187q45 -13 66 -11t39 -9m228 8l52 -15 27 6 27 -14 29 -3v38" fill="#1b201f"/>
+    <path d="M754 187l49 -8m-23 8 55 -10m-25 10 46 -9m208 7 60 -21m-45 23 49 -19m-27 19 49 -18m-24 18 64 -28m-42 28 52 -24m-31 24 31 -15m-15 15 15 -7"/>
+    <use xlink:href="#gull" transform="translate(766 110) rotate(-9)"/>
+    <use xlink:href="#gull" transform="translate(809 95) scale(.66)"/>
+    <use xlink:href="#gull" transform="translate(792 125) scale(.55)"/>
+    <g fill="#e9c992" stroke="none">
+      <use xlink:href="#star" x="1102" y="72"/>
+      <use xlink:href="#star" transform="translate(1135 112) scale(.6)"/>
+      <use xlink:href="#star" transform="translate(852 54) scale(.56)"/>
     </g>
-    <g stroke="#34312B">
-      <line x1="0" y1="90" x2="392" y2="90"/><line x1="0" y1="134" x2="392" y2="134"/>
-      <line x1="0" y1="178" x2="392" y2="178"/><line x1="0" y1="222" x2="392" y2="222"/>
+    <g transform="translate(953 170)">
+      <circle cy="-139" r="19" stroke-width="2"/>
+      <circle cy="-139" r="15"/>
+      <path d="M-8 -115v-9c-7 -6 -5 -10 -3 -13h22c2 3 4 7 -3 13v9" fill="#1b201f"/>
+      <path d="M-10 -125h20m-19 -11v9m4 -9v10m5 -10v10m5 -10v10m4 -10v9"/>
+      <circle r="117" fill="#1b201f" stroke-width="2.5"/>
+      <circle r="112"/>
+      <circle r="108"/>
+      <use xlink:href="#quarter"/>
+      <use xlink:href="#quarter" transform="rotate(90)"/>
+      <use xlink:href="#quarter" transform="rotate(180)"/>
+      <use xlink:href="#quarter" transform="rotate(270)"/>
+      <circle r="92"/>
+      <g clip-path="url(#face)">
+        <circle cx="38" cy="-36" r="19" fill="#f0d39f"/>
+        <path d="M-96 17H96M-94 24H90M-94 31H92M-91 38H90M-90 45H90M-83 52H85M-76 59H76M-71 66H71M-68 73H66M-58 80H58M-52 87H53"/>
+        <path d="M15 20h45m-38 7h30m-40 7h50m-40 8h34m-43 6h35m-22 7h27m-34 8h21m-8 7h18" stroke="#f0d39f" stroke-width="2"/>
+        <path d="M-55 30h56l-9 9h-40zM-27 -30v60M-30 -21Q-31 7 -52 24Q-39 20 -30 24Z" fill="#1b201f" stroke-width="1.7"/>
+        <path d="M-23 -16L-23 25Q-12 20 0 24Z" fill="#f9e7c5"/>
+        <path d="M-44 43h26m-20 5h19m-9 7h13m-16 8h10"/>
+        <path d="M-55 -31L0 0 69 -46" stroke="#1b201f" stroke-width="7"/>
+        <path d="M-55 -31L0 0 69 -46" stroke="#f9e7c5" stroke-width="2.6"/>
+        <circle r="5" fill="#1b201f" stroke="#f9e7c5" stroke-width="2"/>
+      </g>
     </g>
-  </g>
-
-  <g transform="translate(52 372)">
-    <rect width="86" height="14" fill="#F2F65A"/>
-    <rect x="94" width="86" height="14" fill="#34312B"/>
-    <rect x="188" width="86" height="14" fill="#34312B"/>
-    <rect x="282" width="86" height="14" fill="#34312B"/>
-    <rect x="376" width="86" height="14" fill="#34312B"/>
-    <rect x="470" width="86" height="14" fill="#34312B"/>
-    <rect x="564" width="86" height="14" fill="#34312B"/>
-    <text x="672" y="13" class="mono" font-size="13" fill="#A5A397">LEVEL 1 OF 7  BLANK PAGE TO PUBLISH</text>
   </g>
 </svg>

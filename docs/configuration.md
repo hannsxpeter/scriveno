@@ -8,7 +8,7 @@ Scriveno is intentionally narrow in where configuration lives:
 
 - `package.json` defines the npm package metadata, installer entrypoint, and supported Node baseline
 - `data/CONSTRAINTS.json` is the central registry for work types, command availability, adaptive terminology, and export rules
-- `bin/install.js` defines installer targets and where Scriveno writes commands, skills, agents, or guided setup assets
+- `lib/installer-runtime-registry.js` defines targets, command profiles and file paths used by `bin/install.js`
 - `.manuscript/config.json` stores project-specific writing settings after `/scr:new-work`
 - `SCRIVENO_WATERMARKS_SERVICE_URL` and `SCRIVENO_WATERMARKS_SERVICE_TOKEN` configure the optional provenance provider only when a writer selects it
 
@@ -16,7 +16,7 @@ There is no compiled app config or broad environment-variable matrix for the cor
 
 ## Optional Provenance Provider
 
-Local provenance processing is the default and requires no provider configuration. To opt into the watermarks-remover adapter, set `SCRIVENO_WATERMARKS_SERVICE_URL`; set `SCRIVENO_WATERMARKS_SERVICE_TOKEN` only when the selected service requires a bearer token. The CLI does not accept either value as an argument and does not persist them in project config or reports.
+Local provenance processing is the default and requires no provider configuration. To opt into the watermarks-remover adapter, set `SCRIVENO_WATERMARKS_SERVICE_URL`. Set `SCRIVENO_WATERMARKS_SERVICE_TOKEN` only when the service requires a bearer token. The CLI does not accept either value as an argument and does not persist them in project config or reports.
 
 Use `--provider auto` to select the configured provider when available, `--provider watermarks-remover` to request it explicitly, or `--provider local` to prohibit provider use. Add `--require-provider` only when local fallback is unacceptable. Endpoint, capability, size, deadline, redirect, address, response-schema, and secret-redaction checks are documented in [Provenance Hygiene](provenance-hygiene.md).
 
@@ -60,7 +60,7 @@ If a command or doc claim conflicts with `CONSTRAINTS.json`, fix the command or 
 
 ## Project config
 
-When a writer runs `/scr:new-work`, Scriveno creates `.manuscript/config.json`. The command file in [new-work.md](../commands/scr/new-work.md) defines the baseline shape:
+When a writer runs `/scr:new-work`, Scriveno creates `.manuscript/config.json`. The command starts from [the config template](../templates/config.json). The following excerpt shows the project identity and common workflow settings. See [new-work.md](../commands/scr/new-work.md) for how the command fills in project-specific values.
 
 ```json
 {
@@ -68,6 +68,12 @@ When a writer runs `/scr:new-work`, Scriveno creates `.manuscript/config.json`. 
   "work_type": "<chosen>",
   "group": "<group>",
   "command_unit": "<unit>",
+  "title": "<work title>",
+  "subtitle": "",
+  "author": "",
+  "slug": "<slug>",
+  "series": null,
+  "book_number": null,
   "developer_mode": false,
   "created_at": "<ISO timestamp>",
   "updated_at": "<ISO timestamp>",
@@ -111,13 +117,15 @@ When a writer runs `/scr:new-work`, Scriveno creates `.manuscript/config.json`. 
   "collaboration": {
     "tracks_enabled": false,
     "default_track": "canon"
+  },
+  "autosave": {
+    "enabled": false,
+    "after": "unit"
   }
 }
 ```
 
-That `scriveno_version` value should track the current package release and the live `/scr:new-work` contract, not an older milestone snapshot.
-
-Every project gets those core keys and shared blocks (`autopilot`, `voice`, `authenticity`, `draft`, `export`, `translation`, `collaboration`, `autosave`). The `autosave` block (`enabled`, `after`) is off by default; when enabled, the pipeline auto-runs the deterministic `/scr:save` after each `unit` or each `stage` (see `/scr:cycle`, `/scr:autopilot`, and the autosave note in [Auto-Invoke Policy](auto-invoke-policy.md)). It replaces the retired `git.auto_commit` stub. The `autopilot.include_matter` and `autopilot.matter_level` settings control whether a full `/scr:autopilot` run prepares missing front and back matter through the dedicated matter commands after every unit is submitted. They do not make `/scr:export` or `/scr:autopilot-publish` draft matter. The [voice check](voice-dna.md) pauses automation below 75, when a comparison is unavailable or when drift exceeds `voice.drift_threshold`. The default drift limit is 0.3. The `authenticity` block makes detector policy explicit: outside detector scores are context only, process evidence stays preserved, and Scriveno never optimizes prose to hit a detector target. Additional blocks are added only when the work type requires them: a `technical` block for technical writing, top-level sacred profile keys for sacred work types, and `platform` for work types with an inferred publishing target.
+The `autosave` block is off by default. Set `enabled` to `true` and choose `unit` or `stage` in `after` to save at supported checkpoints. See [Auto-Invoke Policy](auto-invoke-policy.md#level-2-auto-run-local-helpers) for checkpoint behavior. The `autopilot.include_matter` and `autopilot.matter_level` settings control whether a full `/scr:autopilot` run prepares missing front and back matter through the dedicated matter commands after every unit is submitted. They do not make `/scr:export` or `/scr:autopilot-publish` draft matter. The [voice check](voice-dna.md) pauses automation below 75, when a comparison is unavailable or when drift exceeds `voice.drift_threshold`. The default drift limit is 0.3. The `authenticity` block makes detector policy explicit: outside detector scores are context only, process evidence stays preserved, and Scriveno never optimizes prose to hit a detector target. Additional blocks are added only when the work type requires them: a `technical` block for technical writing, top-level sacred profile keys for sacred work types, and `platform` for work types with an inferred publishing target.
 
 ### Technical writing projects
 
@@ -182,7 +190,7 @@ The shipped ebook platform profile slugs are:
 
 ### Drafter quality settings
 
-Starting in `1.6.0`, projects can include an optional `draft` block to tune how the drafter loads context and applies rule scaffolding. The block is optional; absent block falls back to the documented defaults.
+Use the `draft` block to tune how the drafter loads context and applies writing rules. Projects without the block use the defaults below.
 
 ```json
 "draft": {
@@ -226,17 +234,13 @@ Scriveno defaults projects to:
 
 That setting exists so non-technical writers can stay in writer-first language. In writer mode, Scriveno prefers terms like `save`, `version`, and `compare` instead of raw git terminology.
 
-The broader product behavior is described in [Getting Started](getting-started.md) and [README.md](../README.md). The repo does not currently ship a separate standalone developer-mode settings reference beyond the project config itself.
+See [Conversation Settings](conversation.md) for how `presentation` and `developer_mode` interact.
 
 ## Installer targets
 
-`bin/install.js` currently defines 11 installer targets:
+The installer registry defines seven command-directory targets, three skills targets and one guided target. See [Runtime Support](runtime-support.md) for paths and evidence.
 
-- 8 command-directory runtimes
-- 2 skills or manifest-style runtimes
-- 1 guided local-MCP target for Perplexity Desktop
-
-The installer also decides whether the install is global or project-local and writes files into the matching runtime-specific directories. The target matrix and support framing live in [Runtime Support](runtime-support.md).
+The command profile and the installation scope are independent. A new install defaults to `core`. Choose `--profile writing`, `publishing`, `translation`, or `specialist` to add commands for that workflow. Use `--profile full` to install every registered command. An existing install reuses its recorded profile when the installer can resolve it. Conflicting records require an explicit profile.
 
 Use `/scr:sync` when the source tree has changed and an installed runtime surface needs to be refreshed from that local source. Sync is intentionally narrower than update: it re-runs the installer for selected or detected runtimes and does not fetch a newer package release.
 
@@ -264,7 +268,7 @@ The authoritative guidance for those tools is split across:
 Use this rule of thumb:
 
 - change `data/CONSTRAINTS.json` for command availability, work-type structure, adaptive terminology, or export rules
-- change `bin/install.js` for runtime targets or install paths
+- change `lib/installer-runtime-registry.js` for runtime targets, install paths or command profiles
 - change command files for workflow behavior
 - change `.manuscript/config.json` only as project state, not as product schema authoring
 

@@ -36,7 +36,7 @@ Route the writer's ordinary language using the same rules as a direct Scriveno c
 | "I'm stuck." | Run `/scr:troubleshoot` for guidance when available. |
 | "Scholarly review this passage." | Use `/scr:editor-review` with the work's scholarly review framing. |
 | "Save my work." | Run `/scr:save` for a checkpoint. Use `/scr:pause-work` when the writer asks to stop and leave a handoff. |
-| "Translate this to French." | Run `/scr:translate french` for the requested scope once the source and target-language prerequisites are met. |
+| "Translate this to French." | Run `/scr:translate fr` for the requested scope once the source and target-language prerequisites are met. If French is missing, offer `/scr:translate --add-language fr` first and wait for approval. |
 | "Make an EPUB." | Run `/scr:export --format epub` with its normal checks. |
 | "Make the command list smaller." | Run `/scr:surface status` and offer available profiles. |
 | "Start over on chapter 2." | Ask whether to revise or discard, then request the applicable approval before any destructive action. |

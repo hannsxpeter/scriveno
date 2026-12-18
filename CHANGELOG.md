@@ -755,7 +755,7 @@ This release rolls up the hardening work that landed after `1.3.3`.
 ## [0.1.0] -- Initial
 
 - Initial project structure
-- Spec-driven command system
+- Command definitions in Markdown
 - Core workflow (new-work, discuss, plan, draft, editor-review, submit)
 - 35 initial work types
 - Writer mode / developer mode toggle

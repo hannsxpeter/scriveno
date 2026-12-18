@@ -73,9 +73,13 @@ describe('phase 15 proof routing', () => {
   it('keeps proof-first routing visible from launch and onboarding surfaces', () => {
     assert.match(readme, /\[Proof Artifacts\]\(docs\/proof-artifacts\.md\)/);
     assert.match(readme, /\[Versatility Paths\]\(docs\/versatility-paths\.md\)/);
-    assert.match(readme, /voice preservation/i);
-    assert.match(readme, /AI-native longform/i);
-    assert.match(gettingStarted, /Want evidence first\?/);
+    assert.match(readme, /draft in your own voice/i);
+    assert.match(readme, /STYLE-GUIDE\.md/);
+    for (const sample of ['UNGUIDED-SAMPLE', 'GUIDED-SAMPLE']) {
+      assert.ok(readme.includes('](data/proof/voice-dna/' + sample + '.md)'));
+    }
+    assert.match(readme, /AI writing studio/i);
+    assert.match(gettingStarted, /\[Quick Proof\]\(quick-proof\.md\)/);
     assert.match(gettingStarted, /\[Proof Artifacts\]\(proof-artifacts\.md\)/);
     assert.match(gettingStarted, /\[Versatility Paths\]\(versatility-paths\.md\)/);
   });
