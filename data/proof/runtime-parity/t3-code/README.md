@@ -10,4 +10,4 @@ The release coordinator tested the unpublished Scriveno 5.0.0 candidate with T3 
 
 For a repeat, use the [project install and smoke commands](../../../../docs/runtime-support.md#t3-code) with the thread's provider. In this T3 CLI environment the Claude provider instance was `claudeAgent`. Scriveno's corresponding installer value is `--t3-provider claude-code`. Check the enabled instance in your environment before starting a thread.
 
-These are partial host captures. The tests used typed requests in T3 threads. Picker behavior, automatic worker isolation and literary quality remain unverified.
+The [retest](TRANSCRIPT.md#retest-after-the-corrections) covers both desktop command pickers, return accuracy, conditional story checks, a labeled OpenCode save and resuming a wait. Both hosts stopped Council at the isolation check. The Codex picker, automatic isolated workers and literary quality remain outside this evidence.

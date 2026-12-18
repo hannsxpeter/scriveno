@@ -84,6 +84,19 @@ test('OpenCode project dry run and installed Markdown use the native surface', {
   assert.match(read('next.md'), /OpenCode shortcuts throughout your reply/);
   assert.match(read('sacred/concordance.md'), /argument-hint: "\[--build\] \[--search <term>\]/);
   assert.match(read('save.md'), /`\{\{LAST_COMMAND\}\}` -- `\/scr:save`/);
+  const save = read('save.md');
+  assert.ok(save.indexOf('$ARGUMENTS') < save.indexOf('# Save'));
+  assert.match(save, /first line.*save label/i);
+  assert.match(save, /Saved: T3 demo checkpoint/);
+  assert.match(read('catch-up.md'), /node \.scriveno\/lib\/catch-up\.js recap/);
+  assert.match(read('director.md'), /node \.scriveno\/lib\/story-director\.js inspect/);
+  assert.match(read('catch-up.md'), /next\.command and next\.unit/);
+  assert.match(read('catch-up.md'), /only when next\.command is editor-review/i);
+  assert.match(read('catch-up.md'), /preserve a planned draft/i);
+  assert.match(read('catch-up.md'), /installed shortcut.*`\/scr\/editor-review`/);
+  assert.match(read('director.md'), /installed shortcut.*`\/scr\/continuity-check`/);
+  assert.doesNotMatch(read('director.md'), /installed shortcut.*`\/scr\/next`/);
+  assert.doesNotMatch(read('catch-up.md'), /<data-dir>|~\/\.scriveno\/lib/);
   assert.match(read('do.md'), /--runtime opencode/);
   assert.equal(fs.existsSync(path.join(cwd, legacyCommands)), false);
 
@@ -120,6 +133,7 @@ for (const repair of [false, true]) {
       write(cwd, `${legacyCommands}/.scriveno-profile`, `${profile}\n`);
       write(cwd, '.scriveno/lib/auto-invoke-engine.js', '// Legacy engine\n');
       write(cwd, '.scriveno/lib/installer-runtime-registry.js', '// Legacy registry\n');
+      write(cwd, '.scriveno/lib/catch-up.js', '// Legacy recap\n');
       write(cwd, '.scriveno/data/CONSTRAINTS.json', '{"commands":{"next":{}}}\n');
     } else write(cwd, '.scriveno/settings.json', JSON.stringify({
       version: '4.0.0', runtime: 'opencode', scope: 'project', developer_mode: false, data_dir: path.join(cwd, '.scriveno'),
@@ -157,6 +171,7 @@ for (const repair of [false, true]) {
       assert.match(run(['--project', cwd, '--trigger', '/scr/next'], 0, engine).stdout, /Next commands:\n- `\/scr\/new-work`:/);
       for (const [relative, content] of [['lib/auto-invoke-engine.js', '// Legacy engine\n'],
         ['lib/installer-runtime-registry.js', '// Legacy registry\n'],
+        ['lib/catch-up.js', '// Legacy recap\n'],
         ['data/CONSTRAINTS.json', '{"commands":{"next":{}}}\n']]) {
         const dir = path.join(cwd, '.scriveno', path.dirname(relative));
         const backup = fs.readdirSync(dir).find(name => name.startsWith(`${path.basename(relative)}.backup.`));
@@ -209,11 +224,15 @@ for (const repair of [false, true]) {
     assert.deepEqual(Object.keys(migrated).sort(),
       Object.keys(files).map(key => key.replace('.config/opencode/', '.opencode/')).sort());
     run(['--global', '--runtime', 'opencode', '--profile', profile, '--writer', '--silent']);
-    const fresh = JSON.parse(fs.readFileSync(path.join(home, legacyCommands, owner), 'utf8')).files;
-    assert.deepEqual(migrated, Object.fromEntries(Object.entries(fresh).map(([file, digest]) =>
-      [file.replace('.config/opencode/', '.opencode/'), digest])));
+    const globalFiles = JSON.parse(fs.readFileSync(path.join(home, legacyCommands, owner), 'utf8')).files;
+    assert.deepEqual(Object.keys(migrated).sort(),
+      Object.keys(globalFiles).map(file => file.replace('.config/opencode/', '.opencode/')).sort());
+    // Scope-specific helper paths affect command digests. Compare all bytes with a fresh project install.
+    const fresh = fixture(t);
+    fresh.run([...target, '--profile', profile, '--writer', '--silent']);
+    assert.deepEqual(migrated, JSON.parse(fs.readFileSync(path.join(fresh.cwd, projectCommands, owner), 'utf8')).files);
     assert.deepEqual(fs.readFileSync(path.join(cwd, projectCommands, 'help.md')),
-      fs.readFileSync(path.join(home, legacyCommands, 'help.md')));
+      fs.readFileSync(path.join(fresh.cwd, projectCommands, 'help.md')));
     assert.deepEqual(snapshot(path.join(cwd, '.config')), legacy);
   });
 }
@@ -258,6 +277,9 @@ test('OpenCode global install keeps the config directory and never installs into
   const { cwd, home, run } = fixture(t);
   const global = ['--global', '--runtime', 'opencode'];
   run([...global, '--writer', '--silent']);
+  const recap = fs.readFileSync(path.join(home, legacyCommands, 'catch-up.md'), 'utf8');
+  assert.match(recap, /node ~\/\.scriveno\/lib\/catch-up\.js recap/);
+  assert.doesNotMatch(recap, /node \.scriveno\/lib|<data-dir>/);
   assert.match(fs.readFileSync(path.join(home, legacyCommands, 'next.md'), 'utf8'), /\/scr\/next/);
   assert.match(run(['status', '--project', cwd]).stdout, /Next commands:\n- `\/scr\/new-work`:/);
   assert.equal(JSON.parse(run(['smoke', ...global, '--json']).stdout).ok, true);

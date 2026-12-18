@@ -7,6 +7,8 @@ argument-hint: "[unit number, optional]"
 
 You are orchestrating the drafter agent to produce the actual prose (or script, or verse, or passage) for a planned unit.
 
+If this fresh context is the drafter itself, read `.manuscript/STYLE-GUIDE.md` before any other manuscript file, including configuration. Then load the assigned unit's inputs. The coordinator owns the setup steps below.
+
 ## Adaptive naming
 
 Load `.manuscript/config.json` for `command_unit`. The runnable command stays `/scr:draft`; adapt the unit terminology in prompts and summaries.

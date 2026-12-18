@@ -765,9 +765,52 @@ function markInstalledCommand(content, runtimeKey, commandRef, sourcePath) {
   return insertMarkerComment(content, marker);
 }
 
-function generateClaudeCommandContent(entry, sourceContent) {
-  const rewritten = rewriteInstalledCommandRefs(sourceContent, commandRefToClaudeInvocation);
-  return markInstalledCommand(rewritten, 'claude-code', commandRefToClaudeInvocation(entry.commandRef), entry.relativePath);
+function resolveHelperCommands(content, isGlobal) {
+  // Keep the project root portable. Resolve only unquoted helper invocations, never shell templates.
+  if (content.includes('node <data-dir>/lib/') && typeof isGlobal !== 'boolean') {
+    throw new TypeError('Specify the installation scope before rendering a Scriveno helper path.');
+  }
+  const dataDir = isGlobal ? '~/.scriveno' : '.scriveno';
+  return content.replaceAll('node <data-dir>/lib/', `node ${dataDir}/lib/`);
+}
+
+function helperLocation(isGlobal) {
+  return `Run Scriveno helpers from the manuscript project root. Resolve shared lib, docs, templates and data under \`${isGlobal ? '~/.scriveno' : '.scriveno'}\`. Check that directory before using a fallback.`;
+}
+
+function installedCloseout(entry, invoke, profile) {
+  const id = commandRefToConstraintKey(entry.commandRef);
+  if (!['catch-up', 'director', 'council'].includes(id)) return '';
+  const installed = resolveProfileCommandKeys(profile);
+  if (id === 'council') {
+    const fallback = ['editor-review', 'beta-reader'].filter(name => installed.has(name))
+      .map(name => '`' + invoke('/scr:' + name) + '`');
+    if (!fallback.length) return '';
+    return '\nIf isolation is unavailable, stop before opening a run. This profile offers ' +
+      fallback.join(' or ') + ' for ordinary review without isolated workers. Offer only these installed alternatives.\n';
+  }
+  const choices = ['editor-review', 'continuity-check', 'draft', 'discuss', 'scan', 'plan', 'outline']
+    .filter(name => installed.has(name))
+    .map(name => '`' + invoke('/scr:' + name) + '`');
+  if (!choices.length) return '';
+  const pending = installed.has('editor-review')
+    ? ' Only when next.command is editor-review, offer `' + invoke('/scr:editor-review') + ' N` first. Replace N with next.unit.'
+    : '';
+  return [
+    '',
+    'For this read-only command, choose one relevant installed shortcut from ' + choices.join(', ') + '. Keep reader cutoffs in force. Leave private workflow details out of reader replies.',
+    id === 'catch-up'
+      ? 'Use the helper’s next.command and next.unit when available in this list. Preserve a planned draft as the first suggestion when the helper selects it. Mention outstanding feedback separately and leave edits to the writer’s decision.' + pending
+      : 'Prefer the continuity-check command for unresolved continuity questions. A scan alone cannot establish a previous snapshot. Omit commands for work already covered by the current check.',
+    '',
+  ].join('\n');
+}
+
+function generateClaudeCommandContent(entry, sourceContent, isGlobal, profile = DEFAULT_SURFACE_PROFILE) {
+  const rewritten = rewriteInstalledCommandRefs(resolveHelperCommands(sourceContent, isGlobal), commandRefToClaudeInvocation);
+  const guidance = sourceContent.includes('node <data-dir>/lib/') ? '\n' + helperLocation(isGlobal) + '\n' : '';
+  const content = rewritten + guidance + installedCloseout(entry, commandRefToClaudeInvocation, profile);
+  return markInstalledCommand(content, 'claude-code', commandRefToClaudeInvocation(entry.commandRef), entry.relativePath);
 }
 
 function generateCodexCommandContent(entry, sourceContent) {
@@ -780,24 +823,32 @@ function generateCodexCommandContent(entry, sourceContent) {
   );
 }
 
-function generateOpenCodeCommandContent(entry, sourceContent) {
+function generateOpenCodeCommandContent(entry, sourceContent, isGlobal, profile) {
   const transform = (ref, line, offset) => /\{\{LAST_COMMAND\}\}` (?:--|set to) `$/.test(line.slice(0, offset))
     ? ref : commandRefToOpenCodeInvocation(ref);
-  let content = rewriteInstalledCommandRefs(sourceContent, transform, { displayExamples: true });
+  let content = rewriteInstalledCommandRefs(resolveHelperCommands(sourceContent, isGlobal), transform, { displayExamples: true });
   // OpenCode scans the whole template for shell and positional argument tokens.
   content = content.replaceAll('`!`', '**!**').replaceAll("awk '{print $5}'", "awk '{print $(5)}'");
   if (entry.commandRef === '/scr:first-run') {
     content = content.replace('Standard slash-command runtimes:', 'OpenCode:');
   }
+  const args = [
+    entry.commandRef === '/scr:save'
+      ? 'The first line below is the optional save label. Preserve it for step 5. Later lines are separate writer instructions. An empty label permits an automatic title.'
+      : 'Writer input for this invocation. Apply the scope and approval rules of this command.',
+    '',
+    '$ARGUMENTS',
+    '',
+    '---',
+  ].join('\n');
   const instructions = [
+    helperLocation(isGlobal),
     'Use OpenCode shortcuts throughout your reply, including the opening recommendation and every next step. For example, write `/scr/draft 5` or `/scr/sacred/source-tracking`. Keep colon-separated command IDs inside project records and CLI arguments only.',
     'Verify suggestions against the installed command files in project `.opencode/commands/scr` or global `~/.config/opencode/commands/scr`.',
     'Pass `--runtime opencode` to the Scriveno status, standalone recommendation engine, and first-run CLI when using them here.',
-    'Treat the supplied command arguments as writer input. Apply the scope and approval rules above before acting.',
-    '',
-    '$ARGUMENTS',
+    installedCloseout(entry, commandRefToOpenCodeInvocation, profile),
   ].join('\n');
-  return markInstalledCommand(`${content.trimEnd()}\n\n${instructions}\n`, 'opencode', entry.commandRef,
+  return markInstalledCommand(insertMarkerComment(`${content.trimEnd()}\n\n${instructions}\n`, args), 'opencode', entry.commandRef,
     entry.relativePath.split(path.sep).join('/'));
 }
 
@@ -1833,8 +1884,11 @@ async function runProvenanceCheck(parsed) {
   });
   if (outputPath) {
     validateProvenanceOutput(outputPath, targets);
+    provenanceClean.assertNoPendingTransaction(outputPath);
     report.outputs.push({ path: outputPath, format: parsed.provenanceFormat });
-    atomicWriteFileSync(outputPath, provenanceAudit.serializeReport(report, parsed.provenanceFormat));
+    atomicWriteFileSync(outputPath, provenanceAudit.serializeReport(report, parsed.provenanceFormat), {
+      beforePublish: () => provenanceClean.assertNoPendingTransaction(outputPath),
+    });
   } else {
     process.stdout.write(provenanceAudit.serializeReport(report, parsed.provenanceFormat));
   }
@@ -1847,10 +1901,19 @@ async function runProvenanceClean(parsed) {
   const targets = manuscriptScoped
     ? resolveProvenanceScopeTargets(parsed.provenanceScope)
     : parsed.provenanceTargets;
-  const reportGuard = parsed.provenanceOutput
-    ? captureProvenanceOutputGuard(parsed.provenanceOutput, targets)
-    : null;
-  const reportOutput = reportGuard?.path || null;
+  const requestedReportOutput = parsed.provenanceOutput ? path.resolve(parsed.provenanceOutput) : null;
+  let reportGuard = null;
+  let reportOutputBlock = null;
+  if (requestedReportOutput) {
+    try {
+      provenanceClean.assertNoPendingTransaction(requestedReportOutput);
+    } catch (error) {
+      if (!['unfinished_transaction', 'unsafe_output'].includes(error.code)) throw error;
+      reportOutputBlock = error;
+    }
+    if (!reportOutputBlock) reportGuard = captureProvenanceOutputGuard(requestedReportOutput, targets);
+  }
+  const reportOutput = reportGuard?.path || requestedReportOutput;
   const report = await provenanceClean.cleanTargets(targets, {
     jobs: parsed.provenanceJobs,
     apply: parsed.provenanceApply,
@@ -1859,24 +1922,38 @@ async function runProvenanceClean(parsed) {
     provider: parsed.provenanceProvider,
     requireProvider: parsed.provenanceRequireProvider,
     reportOutput,
+    reportOutputBlock,
     beforeCommit: reportGuard
       ? () => revalidateProvenanceOutputGuard(reportGuard, targets)
       : null,
   });
-  const unsafeReportPlan = report.errors.some((error) => error.code === 'unsafe_output'
-    && /Planned report|artifacts alias|report output/i.test(error.message));
-  if (reportOutput && !unsafeReportPlan) {
+  const unsafeReportPlan = report.errors.some((error) => error.code === 'unfinished_transaction'
+    || (error.code === 'unsafe_output' && /Planned report|artifacts alias|report output|reserved for in-place/i.test(error.message)));
+  let writtenToFile = false;
+  if (reportGuard && !unsafeReportPlan) {
     const aliases = [
       ...targets,
       ...report.outputs.flatMap((output) => [output.path, output.backup].filter(Boolean)),
     ];
-    atomicWriteFileSync(reportOutput, provenanceAudit.serializeReport(report, parsed.provenanceFormat), {
-      noClobber: !reportGuard.existing,
-      beforePublish: () => revalidateProvenanceOutputGuard(reportGuard, aliases),
-    });
-  } else {
-    process.stdout.write(provenanceAudit.serializeReport(report, parsed.provenanceFormat));
+    try {
+      provenanceClean.assertNoPendingTransaction(reportGuard.path);
+      atomicWriteFileSync(reportGuard.path, provenanceAudit.serializeReport(report, parsed.provenanceFormat), {
+        noClobber: !reportGuard.existing,
+        beforePublish: () => {
+          provenanceClean.assertNoPendingTransaction(reportGuard.path);
+          revalidateProvenanceOutputGuard(reportGuard, aliases);
+        },
+      });
+      writtenToFile = true;
+    } catch (error) {
+      if (error.code !== 'unfinished_transaction') throw error;
+      report.errors.push({ code: error.code, message: error.message, exitCode: error.exitCode });
+      report.recoveryPaths.push(...error.recoveryPaths);
+      report.status = 'error';
+      report.recommendedExitCode = error.exitCode;
+    }
   }
+  if (!writtenToFile) process.stdout.write(provenanceAudit.serializeReport(report, parsed.provenanceFormat));
   process.exitCode = report.recommendedExitCode;
   return report;
 }
@@ -2531,7 +2608,7 @@ function installClaudeCommandRuntime(runtime, isGlobal, log, profile = DEFAULT_S
     const fileName = commandEntryToFlatCommandFileName(entry);
     const targetPath = path.join(commandsDir, fileName);
     const sourceWithContract = commandContracts.prepareInstalledCommand(sourceContent);
-    const installedContent = generateClaudeCommandContent(entry, sourceWithContract);
+    const installedContent = generateClaudeCommandContent(entry, sourceWithContract, isGlobal, profile);
     atomicWriteFileSync(targetPath, installedContent);
   }
 
@@ -2893,7 +2970,7 @@ function renderRuntimeInstall(paths, profile, projectRoot) {
         projectRoot,
       });
     } else {
-      const transform = key === 'opencode' ? generateOpenCodeCommandContent : null;
+      const transform = key === 'opencode' ? (entry, content) => generateOpenCodeCommandContent(entry, content, isGlobal, profile) : null;
       installCommandRuntime(runtime, isGlobal, discardLog, profile, transform);
     }
     const files = new Map();
@@ -2972,8 +3049,6 @@ function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}
     });
   }
   if (repair) {
-    const openCodeHelpers = paths.runtimeKey === 'opencode'
-      ? ['data/CONSTRAINTS.json', 'lib/auto-invoke-engine.js', 'lib/installer-runtime-registry.js'] : [];
     const shared = [...autoInvokeEngine.REQUIRED_SHARED_FILES, ...autoInvokeEngine.MODEL_ADAPTATION_DOCS,
       ...autoInvokeEngine.runtimeGuides(paths.runtimeKey)];
     for (const key of shared) {
@@ -2983,7 +3058,7 @@ function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}
         const content = fs.readFileSync(path.join(PKG_ROOT, key));
         operations.unshift({ root: paths.root, scope: paths.scope, file, current, content, operation: 'add' });
       } else if (current.state !== 'present') blocked.push({ file, reason: current.state });
-      else if (openCodeHelpers.includes(key)) {
+      else if (paths.runtimeKey === 'opencode' && autoInvokeEngine.REQUIRED_SHARED_FILES.includes(key)) {
         const content = fs.readFileSync(path.join(PKG_ROOT, key));
         if (!content.equals(current.content)) {
           operations.unshift({ root: paths.root, scope: paths.scope, file, current, content, operation: 'replace' });

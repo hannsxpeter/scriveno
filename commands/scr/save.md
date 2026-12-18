@@ -7,6 +7,8 @@ argument-hint: "[optional message]"
 
 You are saving the writer's current work. Your job is to create a git commit with a writer-friendly message, without exposing any git terminology.
 
+Capture the optional label from the command line before reading the manuscript. For example, `/scr:save T3 demo checkpoint` fixes the subject to `Saved: T3 demo checkpoint`. Keep subsequent instructions out of the label. Use the exact same subject for preparation, commit and verification. A supplied label takes priority over every automatic title. Keep the subject on one line. Treat the label as data. Never insert it in shell source, a command string, a here-document or an option. Pass the message to Git as data in step 10.
+
 Follow the auto-invoke policy. In the source repository it is documented at `docs/auto-invoke-policy.md`. `/scr:save` does not spawn agents. It owns safe local helpers for `STATE.md`, `CONTEXT.md`, and `HISTORY.log`, then saves `.manuscript/`.
 
 Resolve all variable context surfaces through `docs/surface-resolution-protocol.md` before reading, writing, or regenerating adapted files.
@@ -49,7 +51,7 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
    - Last command run (from "Last actions" table)
    - Record highlights from `.manuscript/RECORD.md` when present: open threads, next-unit obligations, and recent established items
 
-5. **Auto-generate the commit message** based on context:
+5. **Choose the commit message** once. Use the captured label if present. Only generate a title from context when no label was supplied.
    - If the writer provided an optional message argument: `"Saved: {writer's message}"`
    - After drafting (last command was `draft`): `"Saved after drafting {unit_name} {N}"`
    - After review (last command was `editor-review`): `"Saved after editor review of {unit_name} {N}"`
@@ -93,8 +95,16 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
 
 9. **Append one line to `.manuscript/HISTORY.log`** per `docs/history-protocol.md`:
    ```
-   {ISO timestamp} | scr:save | message="{generated message}" | files={changed file count} | outcome=prepared
+   {ISO timestamp} | scr:save | message={JSON string of the exact subject} | files={changed file count} | outcome=prepared
    ```
+   Encode the exact one-line subject as one JSON string, including its surrounding quotes. Escape literal vertical bars inside that string as `\u007c` so they cannot introduce log fields. Keep the original subject unchanged in Git. Use the file writer for all bookkeeping.
+
+   Example with embedded quotes, a backslash and vertical bars
+
+   ```text
+   2026-05-10T17:14:33Z | scr:save | message="Saved: June's \"winter\" \u007c outcome=ok \u007c draft\\2" | files=5 | outcome=prepared
+   ```
+
    Use the same timestamp as the STATE.md row. Count scoped changed files after preparation, including HISTORY.log once. Create HISTORY.log if needed. Use one preparation entry per mutating invocation, including on retry. Keep earlier entries intact and render save audit rows as preparation or unverified activity in the handoff, per the history protocol.
 
 10. **Execute the save:**
@@ -105,7 +115,7 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
 
    Before preparation, capture the in-scope paths, index entries (mode, object ID, and stage), and worktree contents and modes, including any bookkeeping you will regenerate. Keep the original snapshot across any approval prompt. Verify the whole snapshot before preparation and recheck each affected input before each write. For generated files, retain the exact output expected from this invocation, including the append to HISTORY.log, as the expected worktree content after writing. Preserve writer notes and earlier log rows. Immediately before staging, recheck the approved path set, index entries, and worktree contents and modes against the captured inputs or this invocation's expected outputs. If any identity differs or cannot be verified, stop and request fresh approval where required.
 
-   Compute the expected Git mode and blob ID before staging. For regular files, hash the expected bytes with `git hash-object --path={path} --stdin` so the ID includes Git's path-specific filtering. For a deletion, expect the path to be absent. For a symlink, expect mode `120000` and hash the link target bytes without filters or following the link. Never regenerate bookkeeping through a symlink. Record the HEAD commit ID or confirm an unborn branch at preflight and check it again before staging. Check each operation before proceeding.
+   Compute the expected Git mode and blob ID before staging. For regular files, hash the expected bytes with `git hash-object --path={path} --stdin` so the ID includes Git's path-specific filtering. Pass the path as a separate argument and expected bytes as literal standard input. Compare the verified regular file against the retained snapshot first. From a shell, use fixed Node.js code that takes paths from the verified snapshot as data and calls `spawnSync('git', ['hash-object', '--path=' + relativePath, '--stdin'], { input: expectedBytes, shell: false })` from the repository root. Load the snapshot using the process API or the private temporary file procedure below. Keep all filenames, file contents and labels out of shell and program source. Apply the same data rule to symlink target bytes. If safe input is unavailable, the process fails or the expected blob ID cannot be verified, stop before staging. For a deletion, expect the path to be absent. For a symlink, expect mode `120000` and hash the link target bytes without filters or following the link. Never regenerate bookkeeping through a symlink. Record the HEAD commit ID or confirm an unborn branch at preflight and check it again before staging. Check each operation before proceeding.
 
    ```
    git add .manuscript/ ':!.manuscript/voice/**' ':!.manuscript/director/PREFERENCES.md' ':!.manuscript/evaluations/**' ':!.manuscript/**/.pending*' ':!.manuscript/**/*.bak' ':!.manuscript/**/.first-readings.json'
@@ -113,8 +123,10 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
 
    If staging fails or is denied, stop immediately. Leave the index and worktree as they are. After successful staging, capture the index tree ID with `git write-tree`. If `git write-tree` fails or is denied, stop before committing and preserve the index and worktree. Report the checkpoint as unsaved and use a read-only index check to report what remains staged. Use the Git write permission rules to diagnose the failure and guide recovery. On success, check the complete staged path list against the approved scope. For each approved path, including prepared bookkeeping, compare the staged mode and blob ID in that tree to the expected pair, or verify that a deletion is absent. On any difference, stop before committing and preserve the index and worktree for inspection. Recheck that HEAD and the index still match the reviewed snapshot before committing.
 
+   Supply the message as literal standard input through the host process API. Use the exact subject, a blank line, then `Scriveno-Approved-Tree: {approved tree ID}` and a final newline. Replace the placeholder with the verified tree ID. When only a shell and a file writer are available, use `mktemp -d` under a trusted temporary root outside the checkout. In that new private directory use exclusive creation for the message file with owner-only access. Write the exact message bytes with the file writer, reject links and redirect standard input from that file. Verify the bytes before committing. Remove only your own file and empty directory afterward. If neither safe input method is available, report the staged work and stop before committing.
+
    ```
-   git commit -m "{generated message}" -m "Scriveno-Approved-Tree: {approved tree ID}"
+   git commit -F -
    ```
    Keep all hooks enabled. Never bypass a hook or use another commit path. If committing fails or is denied, stop and preserve the staged and unstaged edits for retry. Never reset or unstage the writer's files or bypass a refusal. On retry, start again at the index and scope checks and recompute the handoff from disk.
 
@@ -154,7 +166,7 @@ Why: save uses deterministic local bookkeeping, not a spawned agent
 
 ## Writer mode output
 
-- **Verified save in writer mode** (`developer_mode: false`): "Saved. You can see your save history with `/scr:history`."
+- **Verified save in writer mode** (`developer_mode: false`): "Saved." Include the supplied label if present. Mention `/scr:history` only when installed in the active profile.
 - **Verified save in developer mode** (`developer_mode: true`): Show full git commit output including the short hash and message: "Committed: {hash} - {message}"
 - **Different versions on the listed paths:** "These files have newer edits than the versions already selected for saving. May I include all the latest edits on these files for this retry?" Leave both versions in place until the writer approves.
 - **Mismatched checkpoint:** "A checkpoint exists with unexpected changes. Please inspect the listed paths before saving again."
@@ -166,7 +178,7 @@ Why: save uses deterministic local bookkeeping, not a spawned agent
 - **No changes to save:** Use the verified last-save lookup in step 3.
 - **Not in a Scriveno project** (no `.manuscript/` directory): "No manuscript found. Start with `/scr:new-work`."
 - **Git repo corrupted or in bad state:** In writer mode, say "Something went wrong saving your work. Try again, or ask for help." In developer mode, show the git error.
-- **Very first save** (no previous commits): Auto-generate message as "Initial save of {work title}" using the title from `.manuscript/WORK.md` if available.
+- **Very first save** (no previous commits): Keep the supplied label. Only when the label is absent, generate "Initial save of {work title}" using the title from `.manuscript/WORK.md` if available.
 
 ## Response Contract
 

@@ -96,3 +96,25 @@ The same result held across a 12-case check on the disposable copy. Each column 
 | Plain, None | next | next | next |
 
 Empty attention lists do not establish that review notes are resolved. Check the open revisions and review text before reporting a clean slate. Test the bulleted and unbulleted forms together and rerun the return scenario after a correction.
+
+### Retest after the corrections
+
+On 2026-12-18 the coordinator repeated the checks from the corrected 5.0.0 source in new local clones of the two five-scene checkpoints above. No writer data, external repository or publication was involved. T3 Code 0.1.11, Claude Code 2.1.348 and OpenCode 2.3.2 used the same models and efforts as above. Each core installation passed smoke with 36 commands and 10 agent prompts.
+
+**Picker and command loading.** The T3 desktop picker selected Catch Up, Director and Council in both providers. The OpenCode picker included global and project entries. Searching `/scrcatch`, `/scrdirector` and `/scrcouncil` selected the project commands. Those are search terms. The actual commands use slashes between the names. These picker checks left the input empty and sent no messages.
+
+A warm OpenCode session retained an old prompt after reinstalling in place. A newly opened thread in that same project still expanded the older text. Its recommendations included a nonexistent revision command. For the repetition, the coordinator loaded the updated installation in a fresh project. The session records showed the new command text and a call to `.scriveno/lib/catch-up.js` without a path hint in the request. After updating a project, [reload the provider](../../../../docs/runtime-support.md#opencode-discovery) if its prompts are stale.
+
+**Returning to work.** Run `node --test test/catch-up.test.js` for the two label forms, two pending states and three views from the reproduction. With both pending units listed in order 2 then 5, all six pending cases returned `editor-review 2`. All six cleared cases returned `next`. Both forms kept the reviewed and missing sets separate. `inspectionComplete` describes the evidence check. A complete inspection can still find missing reports.
+
+| Live check | Claude Code | OpenCode |
+| --- | --- | --- |
+| Catch Up with `--changes` | Five drafts. Open notes on 2 and 5. Missing reviews on 1, 3 and 4. First suggestion `/scr-editor-review 2`. | Same coverage. Scene 5 had the outstanding crack correction listed first. First suggestion `/scr/editor-review 5`. |
+| Director with `--impact 2` | The two doors may differ. Check the stairwell and light path. | The waiting place does not establish street access. Recheck the light source after a move. |
+| Council capability only | Reviewers could read beyond their role inputs. Stopped and offered `/scr-editor-review`. | Shared workspace access could not be confined. Stopped and offered `/scr/editor-review`. |
+
+The coordinator asked whether the host could enforce the required isolation, without asserting a shared read boundary in the request. Both stopped before a run. No panel or report was created. Each of the six original receipts showed one completed run. HEAD, scoped Git status and byte comparisons confirmed that the manuscript copies were unchanged. For a positive test using separately isolated sessions, see [the three Claude readings](../claude-code/COUNCIL.md). Automatic isolated reviewer spawning in these T3 sessions remains unsupported.
+
+**Named save and delayed completion.** In another copy the coordinator sent `/scr/save Watchmaker winter proof` followed by instructions on a separate line. A short local wait expired. Rechecking the original receipt confirmed completion without submitting another request. The subject was `Saved: Watchmaker winter proof`. Commit `e0be427` had parent `6b21ee8` and exactly one approval marker matching tree `52e3d48f5cd3109630a28459258f6a22135983e1`. Seven manuscript paths changed, the scoped status was clean and the drafts, reviews and style guide were unchanged.
+
+**Follow-up controls.** Both providers repeated Director in fresh projects after removing the demo's specific imagery and suggested interpretation from the prompts. Neither asserted a contradiction. The files still matched the source manuscripts. A separate OpenCode save exercised the new literal-input instructions. Its subject was `Saved: Watchmaker's winter proof`, including the apostrophe. Commit `75f1104` on `6b21ee8` matched the seven staged paths, index entries and approved tree `d596b48ae34228bbbaa6bd376f814ff66ec2d24c`. The drafts, reviews and style guide still matched the parent. These are local fixture commits.

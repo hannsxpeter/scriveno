@@ -175,6 +175,32 @@ describe('Phase 48: engine computes the deliverable ledger', () => {
     }
   });
 
+  it('counts only real review files inside a real reviews directory', { skip: process.platform === 'win32' }, t => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'scriveno-ledger-review-types-'));
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    const manuscript = path.join(project, '.manuscript');
+    const reviews = path.join(manuscript, 'reviews');
+    const otherReviews = path.join(project, 'other-reviews');
+    const externalReport = path.join(otherReviews, '4-REVIEW.md');
+    write(externalReport, 'TODO: review belongs to another work.\n');
+    write(path.join(reviews, '1-REVIEW.md'), 'Completed review.\n');
+    fs.mkdirSync(path.join(reviews, '2-REVIEW.md'));
+    fs.symlinkSync(externalReport, path.join(reviews, '3-REVIEW.md'), 'file');
+    fs.symlinkSync(externalReport, path.join(manuscript, '5-EDITOR-NOTES.md'), 'file');
+
+    const withRealDirectory = engine.computeProgressLedger(manuscript);
+    assert.deepEqual(withRealDirectory.units.reviewed, [1]);
+    assert.deepEqual(withRealDirectory.units.done, [1]);
+    assert.deepEqual(withRealDirectory.units.openReviews, []);
+
+    fs.renameSync(reviews, path.join(manuscript, 'archived-reviews'));
+    fs.symlinkSync(otherReviews, reviews, 'dir');
+    const withLinkedDirectory = engine.computeProgressLedger(manuscript);
+    assert.deepEqual(withLinkedDirectory.units.reviewed, []);
+    assert.deepEqual(withLinkedDirectory.units.done, []);
+    assert.deepEqual(withLinkedDirectory.units.openReviews, []);
+  });
+
   it('returns zeros for a directory with no units', () => {
     const ledger = engine.computeProgressLedger(path.join(ROOT, 'docs'));
     assert.equal(ledger.total, 0);

@@ -65,14 +65,14 @@
       "host": "t3code",
       "provider": "claude-code",
       "status": "partial",
-      "scope": "Typed project commands, coordinated drafting and voice check, review and verified local save. The first post-save recap missed open revisions.",
+      "scope": "Desktop picker and typed commands, coordinated drafting and voice check, review, verified local save, corrected post-save recap, conditional impact check and Council isolation stop.",
       "evidence": "data/proof/runtime-parity/t3-code/TRANSCRIPT.md"
     },
     {
       "host": "t3code",
       "provider": "opencode",
       "status": "partial",
-      "scope": "Typed project commands, coordinated drafting and voice check, review and verified local save. The save used an automatic title. The return recap contradicted itself on Scene 2 review status.",
+      "scope": "Desktop picker and typed commands, coordinated drafting and voice check, review, verified local save, corrected post-save recap, conditional impact check and Council isolation stop. Verified explicit label and wait resumption.",
       "evidence": "data/proof/runtime-parity/t3-code/TRANSCRIPT.md"
     }
   ]

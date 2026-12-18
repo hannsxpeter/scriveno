@@ -28,7 +28,7 @@ describe('Phase 40: save / undo state integrity', () => {
 
     assert.match(
       save,
-      /git add \.manuscript\/[\s\S]*git commit -m "\{generated message\}"/,
+      /git add \.manuscript\/[\s\S]*git commit -F -/,
       'save.md should still stage and commit the manuscript tree after the state update'
     );
   });

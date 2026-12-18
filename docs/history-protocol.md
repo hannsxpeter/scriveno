@@ -79,6 +79,12 @@ Create the file if it does not exist:
 touch .manuscript/HISTORY.log
 ```
 
+For a new save message, encode the exact one-line subject as one JSON string, including its surrounding quotes. Escape literal vertical bars inside that string as `\u007c` so they cannot introduce log fields. Keep the original subject unchanged in Git. Readers can split the row on ` | ` before decoding the message string. Keep older rows intact.
+
+```text
+2026-05-10T17:14:33Z | scr:save | message="Saved: June's \"winter\" \u007c outcome=ok \u007c draft\\2" | files=5 | outcome=prepared
+```
+
 For `/scr:save`, append `outcome=prepared` **before** `git add`, alongside a `Checkpoint prepared` STATE.md action. The line records the intended commit message and the number of changed paths in save scope. The resulting commit includes that line if the save succeeds. Keep the log append-only on failure and retry, and leave bookkeeping untouched after the commit. Earlier prepared rows carried into a later save remain records of preparation.
 
 Legacy `outcome=committed` lines remain readable. A save row, even one present in a later commit, gives no evidence that its own attempt succeeded. Use the verified Git checkpoint for a save result and the save commit history for the last-save date. A no-op save writes no entry.

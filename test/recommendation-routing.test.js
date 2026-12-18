@@ -176,6 +176,29 @@ test('a sourced finding for the next unit wins after Catch Up and falls quiet wh
   assert.ok(!stale.recommendation.alternatives.includes('/scr:director'));
 });
 
+test('a cached conflict without an identified referent stays advisory', t => {
+  const root = fixture(t);
+  attention(root, { kind: 'conflict', summary: 'The doors contradict each other.' });
+  const uncertain = analyze(root);
+  assert.equal(uncertain.recommendation.command, '/scr:draft 2');
+  assert.equal(uncertain.signals.attention.primary, false);
+  assert.match(uncertain.signals.attention.summary, /same referent/);
+  assert.doesNotMatch(formatReport(uncertain), /doors contradict/);
+  const shared = { kind: 'conflict', referent: 'workshop stairwell door', storyTime: 'the same Friday' };
+  attention(root, shared);
+  assert.equal(analyze(root).recommendation.command, '/scr:draft 2');
+  const { locate, readSource, evidenceDigest } = require('../lib/editorial-memory');
+  const otherDraft = 'drafts/body/1b-DRAFT.md';
+  const otherAnchor = 'The door was unlocked.';
+  writeEvidence(root, otherDraft, otherAnchor);
+  const dir = fs.realpathSync(path.join(root, '.manuscript'));
+  const earlier = new Date('2026-05-01T00:00:00Z');
+  fs.utimesSync(path.join(dir, otherDraft), earlier, earlier);
+  const references = [locate(readSource(dir, otherDraft), otherAnchor), locate(readSource(dir, draftFile), 'The door was locked.')];
+  attention(root, { ...shared, references, evidenceDigest: evidenceDigest(references) });
+  assert.equal(analyze(root).recommendation.command, '/scr:director');
+});
+
 test('a Council run follows ordinary review at a milestone and follows exact manuscript identity', (t) => {
   const root = fixture(t, { plan: false, reviewed: false, config: { council: { milestone: 'book' } } });
   panel(root, 'partial', { status: 'partial', reviewers: ['critic'] });

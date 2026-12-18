@@ -87,6 +87,28 @@ The interactive installer asks for a provider. On the command line, `--runtime t
 
 Open a new thread in the installed worktree. Use the provider's shortcut or ask it to read the file shown above when its picker is unavailable. For a different worktree, check the installation there or use a global install. If a provider is disabled, first choose an enabled provider in T3 Code. The host controls worker isolation and write approvals. Next remains read-only. [Recover a blocked Codex save](codex-save.md) in the same worktree.
 
+In the T3 desktop picker with Claude Code, search for `/scr-catch`, `/scr-director` or `/scr-council`. With OpenCode, project and global entries can appear together. Search for `/scrcatch`, `/scrdirector` or `/scrcouncil` and select the matching **command**. The actual invocations are `/scr/catch-up`, `/scr/director` and `/scr/council`. Searching just for `/catch-up` may select a different skill. Run local helpers from the book's root. With OpenCode Save, keep the optional label on the command line and put instructions on the following lines.
+
+### Waiting for a long T3 run
+
+The wait helper requires a directly executable `t3` on PATH. It was exercised with T3 Code 0.1.11 on macOS. A Windows installation with only a `.cmd` wrapper can use the original T3 thread to follow progress. If you use the optional T3 CLI, save the receipt when starting a new request. Choose the enabled provider instance, model and option for the thread. In the [tested environment](../data/proof/runtime-parity/t3-code/README.md) the Claude instance was `claudeAgent` and the installer flag was `--t3-provider claude-code`. The example assumes you have set `provider`, `model`, `option` and `request`. Keep the receipt private.
+
+```sh
+receipt="$(mktemp)" &&
+  printf 'Keep this receipt %s\n' "$receipt" &&
+  t3 thread start --provider "$provider" --model "$model" --option "$option" --json . "$request" > "$receipt" &&
+  node .scriveno/lib/t3-wait.js < "$receipt"
+```
+
+To resume waiting, run only `node .scriveno/lib/t3-wait.js < "$receipt"`. A global installation uses `~/.scriveno/lib/t3-wait.js`. For a separate T3 profile, pass the same `--base-dir <directory>` to both commands. The helper polls `thread show --messages 0` for the saved project, thread and run. It never starts another turn, grants approval or retries a write. Use `--timeout <seconds>` to change the local 1,800-second limit.
+
+| Exit | What to do |
+| --- | --- |
+| 0 | The original run finished. Read its result and verify any checkpoint or files before continuing. |
+| 1 | Completion is unverified. Inspect the original thread and the saved IDs. |
+| 2 | A request needs your attention in T3. |
+| 124 | Waiting expired locally. Use the same receipt to check again. |
+
 ## OpenCode discovery
 
 [OpenCode commands](https://opencode.ai/docs/commands/) live under `.opencode/commands/scr` in a project or `~/.config/opencode/commands/scr` globally. Open the correct project and let the host finish loading. Look for `/scr/next`, `/scr/catch-up` and `/scr/director`. Nested names use slashes throughout, for example `/scr/sacred/source-tracking` in the full profile. Status, help and recommendations use those spellings. Project records and JSON keep canonical IDs such as `/scr:next`.
@@ -99,7 +121,7 @@ scriveno sync --repair --runtime opencode --project "$PWD" --apply
 scriveno smoke --runtime opencode --project "$PWD"
 ```
 
-A valid older profile is reused. If records disagree, select the intended `--profile` explicitly. The old directory stays in place. Back up and reconcile any conflicting files shown by the preview. Restart OpenCode in the same root and check the menu again. Smoke checks the files on disk. Actual discovery requires the running host.
+A valid older profile is reused. If records disagree, select the intended `--profile` explicitly. The old directory stays in place. Back up and reconcile any conflicting files shown by the preview. Restart OpenCode in the same root and check the menu again. A running T3 provider can keep its old command text even in a new thread. After updating, let active work finish, restart the provider and check the project file again. If it still uses an older prompt, ask it to read the file directly. Smoke checks the files on disk. Actual discovery requires the running host.
 
 ## Agent Surface By Runtime
 
@@ -206,7 +228,7 @@ Follow [capture status](../data/proof/runtime-parity/capture-status.json) for th
 2. Codex, because it uses the generated `$scr-*` skills and agent metadata path.
 3. One command-directory host. OpenCode uses nested `/scr/next` for Next. The other standard targets use `/scr:next`.
 
-Claude Code has a native command capture with checkpoint recovery. Its isolated Council was coordinated separately. Codex completed a typed save with scoped Git access and stopped cleanly when permission was unavailable. OpenCode 2.3.2 registered the core and full profiles and dispatched Next. [T3 Code threads](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md) used the Codex Catch Up skill and expanded project commands in Claude Code and OpenCode. The writing checks used separately coordinated threads. If Catch Up reports no open notes, verify the open revisions in `STATE.md` and the review files. A [return check](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md#reproducing-the-return-issue) missed outstanding revisions. Use the installed Markdown prompts with explicit project paths when shortcuts are unavailable. Full parity still requires isolated work and reliable native dispatch, review and save across hosts.
+Claude Code has a native command capture with checkpoint recovery. Its isolated Council was coordinated separately. Codex completed a typed save with scoped Git access and stopped cleanly when permission was unavailable. OpenCode 2.3.2 registered the core and full profiles and dispatched Next. [T3 Code threads](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md) used the Codex Catch Up skill and expanded project commands in Claude Code and OpenCode. The writing checks used separately coordinated threads. The [live retest](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md#retest-after-the-corrections) distinguished drafts without reviews from reviewed drafts with open notes. The two desktop pickers exposed all three new commands. Use the installed Markdown prompts with explicit project paths when shortcuts are unavailable. Full parity still requires isolated work and reliable native dispatch, review and save across hosts.
 
 ## See Also
 

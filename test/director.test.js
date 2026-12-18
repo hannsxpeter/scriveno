@@ -33,6 +33,8 @@ test('inspection checks sources, keeps intentional ambiguity and applies the rel
   const assessment = inspect(manuscript, options);
   const [finding] = assessment.items;
   assert.equal(finding.status, 'open');
+  assert.equal(finding.kind, 'possible-conflict');
+  assert.equal(finding.severity, 'warning');
   assert.equal(finding.references[0].line, 21);
   assert.equal(finding.references[1].line, 3);
   assert.equal(assessment.knowledge.find(entry => entry.id === 'door').kind, 'ambiguity');
@@ -46,6 +48,58 @@ test('inspection checks sources, keeps intentional ambiguity and applies the rel
   fs.appendFileSync(path.join(manuscript, changed[0].source), '\nElias visited in May.\n');
   changed[0].anchor = 'Elias visited in May.';
   assert.equal(inspect(manuscript, { observations: changed }).items[0].status, 'open');
+});
+
+test('Director distinguishes the demo door references from an explicitly anchored conflict', t => {
+  const manuscript = fixture(t);
+  const benchDoor = { id: 'bench-door', kind: 'fact', key: 'entry-route', value: 'Door beside the customer table',
+    source: workshop[0].source, anchor: 'a low table by the door where customers had once waited', method: 'observed' };
+  const stairDoor = { id: 'stair-door', kind: 'fact', key: 'entry-route', value: 'Door illuminated via the stairwell',
+    source: workshop[1].source, anchor: 'the grey coastal morning pouring down the stairwell', method: 'observed' };
+  const observations = [benchDoor, stairDoor];
+  assert.deepEqual(inspect(manuscript, { observations }).items.map(item => [item.kind, item.severity]),
+    [['possible-conflict', 'warning']]);
+  assert.deepEqual(inspect(manuscript, { observations: [benchDoor, { ...stairDoor, method: 'inferred' }] }).items, []);
+  assert.deepEqual(inspect(manuscript, { observations: [
+    { ...benchDoor, referent: 'customer-table-door' }, { ...stairDoor, referent: 'stairwell-door' },
+  ] }).items, []);
+
+  const contradictoryPassages = [
+    'At noon Friday the workshop stairwell door was locked.',
+    'At noon Friday the workshop stairwell door was unlocked.',
+  ];
+  const verified = observations.map((item, index) => {
+    const passage = contradictoryPassages[index];
+    fs.appendFileSync(path.join(manuscript, item.source), '\n' + passage + '\n');
+    return { ...item, key: 'lock-state', value: index ? 'unlocked' : 'locked', anchor: passage,
+      referent: 'workshop stairwell door', storyTime: 'Friday at noon' };
+  });
+  const [conflict] = inspect(manuscript, { observations: verified }).items;
+  assert.equal(conflict.kind, 'conflict');
+  assert.equal(conflict.severity, 'blocking');
+  assert.throws(() => revisionImpact(manuscript, null, { observations, unit: 4 }), /No matching prior/);
+  assert.equal(fs.existsSync(path.join(manuscript, 'director')), false);
+});
+
+test('current record evidence is available independently of a prior snapshot', t => {
+  const manuscript = fixture(t);
+  const missing = inspect(manuscript, { observations: workshop });
+  assert.ok(missing.gaps.includes('RECORD.md is missing.'));
+  const record = path.join(manuscript, 'RECORD.md');
+  const contents = '# Current record\n\nThe workshop entrance route remains unspecified.\n';
+  fs.writeFileSync(record, contents);
+  assert.throws(() => revisionImpact(manuscript, null, { observations: workshop, unit: 4 }), /No matching prior/);
+  const observedRecord = { id: 'record-route', kind: 'ambiguity', key: 'workshop-entrance',
+    value: 'The record leaves the workshop route unspecified.', source: 'RECORD.md',
+    anchor: 'The workshop entrance route remains unspecified.', method: 'observed' };
+  const current = inspect(manuscript, { observations: [...workshop, observedRecord] });
+  assert.ok(!current.gaps.includes('RECORD.md is missing.'));
+  assert.deepEqual(current.sources.find(item => item.source === 'RECORD.md'), {
+    source: 'RECORD.md', digest: digest(contents), unit: null,
+  });
+  assert.equal(current.knowledge.find(item => item.id === 'record-route').anchor, observedRecord.anchor);
+  assert.equal(fs.readFileSync(record, 'utf8'), contents);
+  assert.equal(fs.existsSync(path.join(manuscript, 'director')), false);
 });
 
 test('reader cutoffs and character knowledge preserve reading order and access', t => {
@@ -120,6 +174,7 @@ test('reader forms use applicable models and a hypothetical date change remains 
   });
   assert.equal(preview.changed[0].after.value, 'Elias entered the workshop on Thursday');
   assert.equal(preview.changed[0].hypothetical, true);
+  assert.deepEqual(preview.affected.map(item => item.confidence), ['possible consequence']);
   assert.deepEqual(preview.affected.map(item => item.id), ['opening']);
   assert.deepEqual(fs.readFileSync(path.join(manuscript, workshop[0].source)), before);
   fs.writeFileSync(configFile, JSON.stringify({ ...config, work_type: 'poetry_collection', group: 'poetry' }));
@@ -176,4 +231,25 @@ test('Director rotates only verified generated snapshots and leaves unknown cont
       .map(name => name.slice('snapshot-'.length)).sort());
   assert.equal(readAttention(manuscript).generation, latest.generation);
   assert.equal(fs.readFileSync(extra, 'utf8'), 'Keep these notes.');
+});
+
+test('referent comparison ignores edge whitespace, case and Unicode composition only', t => {
+  const manuscript = fixture(t);
+  const passages = [
+    'The café entrance was locked on Friday.',
+    'The café entrance was unlocked on Friday.',
+  ];
+  const observations = passages.map((anchor, index) => {
+    const source = workshop[index].source;
+    fs.appendFileSync(path.join(manuscript, source), '\n' + anchor + '\n');
+    return { id: 'entrance-' + index, kind: 'fact', key: 'friday-lock-state', value: index ? 'unlocked' : 'locked',
+      anchor, source, storyTime: 'Friday at noon', method: 'observed',
+      referent: index ? 'cafe\u0301 entrance ' : ' Café Entrance' };
+  });
+  const [finding] = inspect(manuscript, { observations }).items;
+  assert.equal(finding.kind, 'conflict');
+  assert.equal(finding.severity, 'blocking');
+  assert.deepEqual(inspect(manuscript, {
+    observations: [observations[0], { ...observations[1], referent: 'rear café entrance' }],
+  }).items, []);
 });

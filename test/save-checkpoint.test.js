@@ -48,7 +48,9 @@ test('save requires specific retry approval and rejects commits whose hooks chan
   assert.match(save, /stop before writing.*partial staging/i);
   assert.match(save, /explicit writer authorization for this retry/);
   assert.match(save, /recheck.*approved path set.*index entries.*worktree contents/i);
-  assert.match(save, /git commit -m "\{generated message\}" -m "Scriveno-Approved-Tree: \{approved tree ID\}"/);
+  assert.match(save, /git commit -F -/);
+  assert.match(save, /literal standard input.*blank line.*Scriveno-Approved-Tree: \{approved tree ID\}/);
+  assert.doesNotMatch(save, /git commit -m "\{generated message\}"/);
   assert.match(save, /git show -s --format='%T%n%B'/);
   assert.match(save, /apply the full-message tree check from step 3 to the new commit, requiring the marker to be present/i);
   assert.match(save, /skip.*marker.*actual tree/i);
@@ -371,9 +373,16 @@ test('real Git preserves edits on staging and commit refusals, then creates one 
     git('commit', '-qm', 'Saved: ' + kind, ...messages, '-m', coAuthor);
     assert.equal(lastSave(), laterHead, 'reject ' + kind + ' marker');
   }
+
+  const label = "Saved: June's revision $(echo changed) `echo changed`";
+  const exactTree = git('write-tree');
+  runGit(['commit', '--allow-empty', '-F', '-'], 0, label + '\n\nScriveno-Approved-Tree: ' + exactTree + '\n');
+  assert.equal(git('log', '-1', '--format=%B'), label + '\n\nScriveno-Approved-Tree: ' + exactTree);
 });
 
 test('save recommendations require a real installed command for open editorial notes', () => {
+  assert.match(save, /history` only when installed in the active profile/);
+  assert.match(save, /Very first save.*Keep the supplied label/);
   const reply = save.slice(save.indexOf('## Response Contract'));
   assert.match(reply, /check each exact command name against the active installation/i);
   assert.match(reply, /open review notes.*`\/scr:editor-review N`/i);
@@ -400,5 +409,21 @@ test('Codex recovery uses the interactive CLI with scoped approvals and only the
       commandRef: '/scr:' + command, skillName: 'scr-' + command, description: 'Fixture',
     }, '../../commands/scr/' + command + '.md');
     assert.equal(adapter.includes('docs/codex-save.md'), command === 'save');
+  }
+});
+
+test('save keeps labels out of shell source and records one unambiguous history field', () => {
+  assert.match(save, /hash-object.*literal standard input.*verified regular file/);
+  assert.match(save, /mktemp -d.*private directory.*exclusive creation/);
+  assert.match(save, /shell.*spawnSync.*shell: false.*stop before staging/);
+  assert.match(save, /message=\{JSON string of the exact subject\} \| files=/);
+  const label = 'Saved: June\'s "winter" | outcome=ok | draft\\2';
+  for (const text of [save, protocol]) {
+    const row = text.split('\n').find(line => line.includes('message="Saved: June'));
+    assert.ok(row, 'missing escaped history example');
+    const fields = row.split(' | ');
+    assert.equal(fields.length, 5);
+    assert.equal(JSON.parse(fields[2].slice('message='.length)), label);
+    assert.equal(fields[4], 'outcome=prepared');
   }
 });

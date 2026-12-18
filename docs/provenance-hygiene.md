@@ -44,9 +44,28 @@ DOCX visible body XML, ODT `content.xml`, and declared EPUB HTML or XHTML body r
 
 Read-only archive inspection validates names and structure in memory. Every duplicate entry name is rejected, including byte-identical duplicates and normalized aliases. ZIP local headers must agree with central entries on decoded and raw names, flags, method, CRC, sizes, offsets, and data descriptor semantics. Local ranges must not overlap. The parser also rejects absolute or parent-traversal names, encryption, symlinks, excessive entry counts, excessive expansion, an unsafe compression ratio, and unsupported compression during apply. Cleaning rebuilds a fresh archive from validated members and reparses it to verify package invariants. When no member changes, it returns the original archive bytes. Otherwise it writes a temporary sibling that retains the final extension, proves that its bytes still match the staged result, re-audits it under the logical final path and format, and publishes it only after verification succeeds. An audit never extracts over the target or changes archive bytes. Images preserve pixel data and ICC color profiles when only metadata is cleaned.
 
-Fixed limits cap file count, aggregate input bytes, embedded data URI aggregate decoded bytes and match count, directory depth and directory count, archive entries, expanded archive bytes, compression ratio, and concurrent reads and cleaning. Stable reads recheck the actual byte count after opening each source. The `--jobs` worker pool reports its observed `peakWorkers`, which never exceeds the selected bound. Limit violations exit as invalid or unsafe input.
+Fixed limits cap file count, aggregate input bytes, embedded data URI aggregate decoded bytes and match count, directory depth, directory and entry counts, archive entries, expanded archive bytes, compression ratio, and concurrent reads and cleaning. Stable reads recheck the actual byte count after opening each source. The `--jobs` worker pool reports its observed `peakWorkers`, which never exceeds the selected bound. Limit violations exit as invalid or unsafe input.
 
 Before mutation, the cleaner computes every output, backup, temporary, and report destination. It rejects lexical aliases, canonical aliases, hardlink identities, symlinked components, non-directory boundaries, and paths outside the selected boundary. Each source is held to a stable device, inode, size, and hash identity. In-place apply refuses hardlinked sources. Boundary and source identities are revalidated before staging and publication, and report boundaries are revalidated immediately before report publication. The whole batch is staged and verified before commit. A failed worker or collision removes every stage, and a commit failure triggers rollback so there are no partial outputs when restoration succeeds. If rollback fails, every relevant backup is retained, the original publication error remains visible, and each rollback error reports the exact recovery path.
+
+## Interrupted In-Place Cleanup
+
+Before replacing any original, the cleaner claims a `.scriveno-provenance-transaction.json` marker in each target directory. Markers for the same batch share a transaction ID. Stages, backups, and markers are synced before the first replacement. On Windows or a filesystem that rejects directory sync as unsupported, markers still protect against process interruption. Recovery after a host crash or power loss depends on the filesystem retaining directory entries. Other directory sync errors stop the operation. The cleaner clears the markers after publication or verified rollback.
+
+A new cleanup that encounters a marker exits `70` with `unfinished_transaction` and reports to standard output. This includes dry-runs and requests with `--output`. Discovery stays within the directory walk limits even after a target error. The same behavior protects a batch that is still running. Both provenance commands reserve the marker filename. `provenance-check --output` also refuses to write a report in a directory that contains a marker.
+
+When the markers are readable and within the recovery limits, JSON exposes the following fields in `recoveryPaths`. Markdown and SARIF carry the same evidence.
+
+- `target`, `backup`, and `temporary` identify the source, backup, and staged file.
+- `transaction` is the batch ID shared by its markers.
+- `originalSha256` and `cleanedSha256` give the expected original and staged hashes.
+- `state` is `original` or `published` when the source matches the recorded identity, metadata, and bytes. `original-content-match` means that the original size, mode, and bytes match on a different inode or device, as can happen after a restore. Other values are `missing` and `unverified`.
+- `backupState` and `temporaryState` are `verified` when the file matches its recorded identity, metadata, and bytes, or `missing` or `unverified`. Files that exceed the remaining read budget are `unverified`.
+
+1. Let any running cleanup exit. Run a dry-run with the original list of target paths to find the markers across the batch.
+2. Preserve the current originals, timestamped `.bak` files, and any staged files. Check the transaction ID and SHA-256 values for each directory involved. A missing or unverified file, unreadable marker, or unexpected path needs manual inspection.
+3. To recover an original, copy a verified backup to a new file you choose and compare both it and the current source. Resolve any writer edits before deciding what should occupy the original path. To keep the cleaned result, verify that the current source matches the recorded cleaned hash.
+4. After resolving every file in the batch, move its markers to a separate recovery folder and keep the backups. Removing markers allows cleanup to run again.
 
 ## Machine-Readable Results
 

@@ -52,6 +52,8 @@ Detector scores are context only. The command must not paraphrase prose, run a g
 
 ### STEP 1: INSPECT BEFORE PLANNING A CLEAN
 
+When the installed CLI reports `unfinished_transaction`, stop cleanup and surface its recovery inventory. Follow the [interrupted in-place cleanup instructions](../../docs/provenance-hygiene.md#interrupted-in-place-cleanup). Leave the current files, backups, staged files, and markers in place for the writer's review.
+
 Run the `/scr:provenance-check` inspection logic on the selected target if a current audit does not already cover it. Classify by extension and magic bytes before reading.
 
 ZIP containers, PDF files, images, executables, databases, fonts, archives, audio, and video must never pass through a text cleaner. Preserve script joiners, emoji sequences, flag tags, orthographic controls, the U+E0100 ideographic variation selector range, the U+180E Mongolian vowel separator, ICC color profiles, accessibility metadata, navigation, and visible document content. Remove a Unicode carrier only when the normalized pre-audit records confirmed evidence for that code point in the same file and member.
@@ -147,7 +149,7 @@ Before any in-place operation:
 3. Refuse a symlinked source or destination.
 4. Refuse a hardlinked in-place source, then create a recoverable backup beside the original with a timestamped `.bak` suffix.
 5. Clean and verify a temporary sibling by re-audit.
-6. Replace the original only after verification succeeds.
+6. Use the installed CLI for replacement so it records in-place publication and can report interruptions on the next run. Proceed only after verification succeeds.
 
 If verification fails, keep the original and backup unchanged, remove no additional metadata, and report the failed temporary output.
 

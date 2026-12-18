@@ -91,6 +91,117 @@ describe('auto-invoke engine', () => {
     }
   });
 
+  it('distinguishes the old demo handoff, pending Scene 2 notes and missing review coverage', (t) => {
+    const project = mkProject('demo-return');
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    const manuscript = path.join(project, '.manuscript');
+    fs.cpSync(path.join(ROOT, 'data/demo/.manuscript'), manuscript, { recursive: true });
+    const analysis = analyzeProject(project, { now: Date.parse('2026-12-18'), trigger: '/scr:next' });
+    assert.equal(analysis.recommendation.command, '/scr:catch-up');
+    assert.deepEqual(analysis.signals.reviewCoverage.reviewedUnits, [2]);
+    assert.deepEqual(analysis.signals.reviewCoverage.missingUnits, [1, 3, 4]);
+    const report = formatReport(analysis);
+    assert.match(report, /Open revisions: Unit 2/);
+    assert.match(report, /Review coverage: partial, reviewed units 2, missing units 1, 3, 4/);
+    assert.ok(analysis.recommendation.alternateDetails.some(item => item.command === '/scr:editor-review 2'
+      && /pending revision/.test(item.reason)));
+    assert.doesNotMatch(report, /Open revisions: Unit 1/);
+  });
+
+  it('reports a reviews path that is a file without breaking Next', t => {
+    const project = mkProject('review-path-file');
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    const manuscript = path.join(project, '.manuscript');
+    const reviews = path.join(manuscript, 'reviews');
+    write(reviews, 'Writer data that must stay intact.');
+    write(path.join(manuscript, 'drafts/body/1-DRAFT.md'), 'A draft.\n');
+    write(path.join(manuscript, 'STATE.md'), '- **Open revisions:** None\n');
+    write(path.join(manuscript, 'HISTORY.log'), '2026-05-16T12:00:00Z | scr:draft | outcome=ok\n');
+    writeVoiceProfile(manuscript);
+    const result = analyzeProject(project);
+    assert.equal(result.signals.reviewCoverage.state, 'unverified');
+    assert.equal(result.signals.reviewCoverage.inspectionComplete, false);
+    assert.deepEqual(result.signals.reviewCoverage.missingUnits, []);
+    assert.deepEqual(result.signals.reviewCoverage.unverifiedUnits, [1]);
+    assert.equal(result.recommendation.command, '/scr:progress');
+    assert.match(formatReport(result), /reviews.*directory/);
+    assert.equal(fs.readFileSync(reviews, 'utf8'), 'Writer data that must stay intact.');
+  });
+
+  it('reports a truncated review inspection without calling the remaining unit missing', t => {
+    const project = mkProject('review-budget');
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    const manuscript = path.join(project, '.manuscript');
+    write(path.join(manuscript, 'drafts/body/121-DRAFT.md'), 'The last draft.\n');
+    write(path.join(manuscript, 'STATE.md'), '- **Open revisions:** None\n');
+    writeVoiceProfile(manuscript);
+    for (let unit = 1; unit <= 121; unit++) {
+      write(path.join(manuscript, 'reviews', unit + '-REVIEW.md'), '# Review of unit ' + unit + '\n');
+    }
+    const result = analyzeProject(project);
+    assert.equal(result.signals.reviewCoverage.state, 'unverified');
+    assert.equal(result.signals.reviewCoverage.inspectionComplete, false);
+    assert.deepEqual(result.signals.reviewCoverage.missingUnits, []);
+    assert.deepEqual(result.signals.reviewCoverage.unverifiedUnits, [121]);
+    assert.equal(result.recommendation.command, '/scr:save');
+    const report = formatReport(result);
+    assert.match(report, /Review coverage: unverified, unverified units 121/);
+    assert.match(report, /120-report limit.*inspect.*by unit/i);
+    assert.doesNotMatch(report, /suggest \/scr:scan/);
+
+    write(path.join(manuscript, 'HISTORY.log'), '2026-05-16T12:00:00Z | scr:save | outcome=committed\n');
+    assert.equal(analyzeProject(project).recommendation.command, '/scr:progress');
+
+    write(path.join(manuscript, 'front-matter/title.md'), '# Title\n');
+    write(path.join(manuscript, 'back-matter/about.md'), '# About\n');
+    write(path.join(manuscript, 'marketing/BLURB.md'), '# Blurb\n');
+    write(path.join(manuscript, 'build/ebook-cover.jpg'), 'cover');
+    const release = analyzeProject(project, { trigger: '/scr:publish' });
+    assert.equal(release.recommendation.command, '/scr:prepublish-review');
+    assert.equal(release.signals.reviewCoverage.state, 'unverified');
+    assert.match(formatReport(release), /120-report limit/);
+  });
+
+  it('reports a symlinked diagnostic directory without reading its reports', { skip: process.platform === 'win32' }, t => {
+    const project = mkProject('diagnostic-directory-link');
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    const manuscript = path.join(project, '.manuscript');
+    const otherReports = path.join(project, 'other-reports');
+    write(path.join(otherReports, 'private.md'), 'TODO: private diagnosis.\n');
+    write(path.join(manuscript, 'STATE.md'), '- **Open revisions:** None\n');
+    fs.symlinkSync(otherReports, path.join(manuscript, 'reports'), 'dir');
+    const result = analyzeProject(project);
+    assert.equal(result.signals.reviews.state, 'unverified');
+    assert.equal(result.signals.reviews.diagnosticCount, 0);
+    assert.deepEqual(result.signals.reviews.files, []);
+    assert.match(formatReport(result), /Diagnostic reviews: unverified/);
+    assert.match(formatReport(result), /Diagnostic review inspection: .*reports.*symbolic link/);
+    assert.doesNotMatch(formatReport(result), /private/);
+  });
+
+  it('keeps visible diagnostic findings and reports a directory listing failure', t => {
+    const project = mkProject('diagnostic-directory-access');
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    const manuscript = path.join(project, '.manuscript');
+    const inaccessible = path.join(manuscript, 'reports', 'older');
+    fs.mkdirSync(inaccessible, { recursive: true });
+    write(path.join(manuscript, 'reports', 'visible.md'), 'TODO: verify chronology.\n');
+    write(path.join(manuscript, 'STATE.md'), '- **Open revisions:** None\n');
+    const original = fs.readdirSync;
+    const blocked = fs.realpathSync(inaccessible);
+    t.mock.method(fs, 'readdirSync', (directory, ...options) => {
+      if (directory === blocked) throw Object.assign(new Error('Access denied'), { code: 'EACCES' });
+      return original(directory, ...options);
+    });
+
+    const result = analyzeProject(project);
+    assert.equal(result.signals.reviews.diagnosticCount, 1);
+    assert.deepEqual(result.signals.reviews.files, [path.join('reports', 'visible.md')]);
+    const report = formatReport(result);
+    assert.match(report, /Diagnostic reviews: 1 potential follow-up\(s\), inspection incomplete/);
+    assert.match(report, /Diagnostic review inspection: .*reports\/older.*access/);
+  });
+
   it('detects stale context, unresolved reviews, translation work, and stale exports', () => {
     const project = mkProject('signals');
     try {

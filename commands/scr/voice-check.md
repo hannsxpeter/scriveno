@@ -28,6 +28,8 @@ You are orchestrating a **voice fidelity check**. Your job is to feed the right 
 
 ### STEP 1: LOAD CONTEXT AND VALIDATE
 
+When this thread is the isolated checker, read `.manuscript/STYLE-GUIDE.md` before any other manuscript file, including configuration. The numbered setup steps begin in the coordinator's context.
+
 1. Load `config.json` -- determine work type and structural hierarchy
 2. Load Scriveno's installed/shared `CONSTRAINTS.json` (global `~/.scriveno/data/CONSTRAINTS.json` or project `.scriveno/data/CONSTRAINTS.json`) -- check for adapted command name:
    - Sacred work types use **register-check** instead of voice-check (per CONSTRAINTS.json `adapted.sacred.rename`)

@@ -160,10 +160,36 @@ describe('first-run proof surface', () => {
 
   it('keeps the release checklist tied to local, npm, and GitHub verification', () => {
     assert.match(releaseChecklist, /npm run release:check/);
-    assert.match(releaseChecklist, /npm publish --access public/);
-    assert.match(releaseChecklist, /npm install -g @hxp-tools\/scriveno@latest/);
-    assert.match(releaseChecklist, /scriveno smoke --json/);
-    assert.match(releaseChecklist, /gh release create/);
-    assert.match(releaseChecklist, /npm cache clean --force/);
+    assert.match(releaseChecklist, /verify-release\.js "[^"]+" "[^"]+" "\$tarball"\s*&&\s*npm publish "\$tarball" --ignore-scripts --access public/);
+    assert.match(releaseChecklist, /gh release create "\$tag" "\$tarball"/);
+    assert.match(releaseChecklist, /cmp "\$tarball" "\$release_candidate_root\/npm\/\$filename"/);
+    assert.match(releaseChecklist, /cmp "\$tarball" "\$release_candidate_root\/github\/\$filename"/);
+    assert.doesNotMatch(releaseChecklist, /npm cache clean --force|npm install -g/);
+  });
+
+  it('keeps full project and isolated global smoke on both copies of the release package', () => {
+    const runtimes = releaseChecklist.match(/^\s*runtimes="([^"]+)"$/m)?.[1].split(',');
+    assert.deepEqual(runtimes, [
+      'claude-code', 'cursor', 'gemini-cli', 'codex', 'opencode', 'copilot',
+      'windsurf', 'antigravity', 'manus', 'perplexity-desktop', 'generic',
+    ]);
+    const isolatedNode = 'env -i PATH="$PATH" HOME="$smoke_root/home" node "$install_script"';
+    for (const scope of ['project', 'global']) {
+      assert.ok(releaseChecklist.includes(
+        `${isolatedNode} --runtimes "$runtimes" --${scope} --profile full --developer`
+      ), `missing isolated ${scope} install`);
+      assert.ok(releaseChecklist.includes(`${isolatedNode} smoke --${scope} --json`),
+        `missing isolated ${scope} smoke`);
+    }
+    for (const prefix of ['consumer', 'published-consumer']) {
+      assert.ok(releaseChecklist.includes(
+        `smoke_release_install "$release_candidate_root/${prefix}/node_modules/@hxp-tools/scriveno/bin/install.js"`
+      ));
+    }
+  });
+
+  it('keeps branch delivery conditional on the remote main ancestry', () => {
+    assert.match(releaseChecklist, /if git merge-base --is-ancestor "\$reviewed_commit" "\$main_tip"; then\s+git push origin "\$tag_object:refs\/tags\/\$tag"/);
+    assert.match(releaseChecklist, /git merge-base --is-ancestor "\$main_tip" "\$reviewed_commit" &&\s+git push --atomic origin "\$reviewed_commit:refs\/heads\/main" "\$tag_object:refs\/tags\/\$tag"/);
   });
 });

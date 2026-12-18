@@ -14,6 +14,12 @@ Autopilot and Cycle use the [event rules](workflow-decisions.md). Default instal
 
 Select [T3 Code](runtime-support.md#t3-code) and the provider that runs your thread. Start with `$scr-next` in Codex, `/scr-next` in Claude Code or `/scr/next` in OpenCode. Existing OpenCode project installs can [preview a repair](runtime-support.md#opencode-discovery) to populate `.opencode` while retaining the old directory.
 
+Catch Up reads both forms of the Open revisions field and separates outstanding feedback from missing reviews. Director checks whether two passages identify the same object before calling them contradictory. An OpenCode save keeps the title on its first line. For a long T3 run, [resume waiting with the original receipt](runtime-support.md#waiting-for-a-long-t3-run).
+
+### Interrupted cleanup and release checks
+
+An interrupted in-place provenance cleanup leaves a recovery record. The next cleanup stops and reports what can be verified. [Check the originals and backups](provenance-hygiene.md) before resuming. The [release checklist](release-checklist.md) now verifies the signed source and package digest, and tests every runtime in temporary project and global directories.
+
 ### Checkpoint recovery and evaluation
 
 Save records preparation and verifies the new Git checkpoint before reporting success. Earlier audit entries remain readable. A denied save keeps pending work in place. [Codex recovery](codex-save.md) covers protected Git paths and retries with staged edits. The native Claude Code recovery and the narrower Codex and OpenCode results are documented in [host captures](../data/proof/runtime-parity/README.md#capture-status).

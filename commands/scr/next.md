@@ -58,7 +58,7 @@ This engine is installed into Scriveno shared assets for every runtime, includin
 8. **Run the read-only sweep before choosing a recommendation.**
    - Check whether `CONTEXT.md` is missing, stale, or older than STATE.md or the newest draft.
    - Check whether `HISTORY.log` is missing or the last command failed.
-   - Check whether voice, continuity, editor-review, beta-reader, or translation reports contain unresolved items.
+   - Compare the Open revisions field in STATE.md with its named units and review reports. Cite the report for each unit with outstanding feedback. Check ordinary review coverage independently and name drafted units that lack a review. If the sources disagree, recommend verifying the records. Check voice, continuity, beta-reader and translation reports for other unresolved items.
    - Check whether translation folders, target language config, editor notes, track proposals, stale exports, or unsaved manuscript changes imply a better next command than the linear lifecycle.
    - Check whether STATE.md and disk disagree enough that `/scr:scan` should be recommended first.
 
@@ -68,7 +68,11 @@ Display a compact proactive block when any signal changes the recommendation:
 Proactive checks:
   State: <fresh | stale, suggest /scr:scan>
   Session: <fresh | context stale, suggest /scr:resume-work>
-  Reviews: <none | N pending, suggest review command>
+  Open revisions: <named units | none recorded | unverified>
+  Review coverage: <reviewed and missing units | unverified units>
+  Review inspection: <limit or file issue, if any>
+  Diagnostic reviews: <none | N potential follow-ups | unverified | N potential follow-ups, inspection incomplete>
+  Diagnostic review inspection: <directory or file issue, if any>
   Translation: <none | follow-up available>
   Export: <fresh | stale, suggest /scr:export>
   Save: <clean | unsaved manuscript changes, suggest /scr:save>

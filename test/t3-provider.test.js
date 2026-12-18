@@ -7,6 +7,23 @@ const { spawnSync } = require('node:child_process');
 
 const installer = path.resolve(__dirname, '../bin/install.js');
 
+test('Claude helper paths require a known scope and follow a relocated project', () => {
+  const { generateClaudeCommandContent } = require('../bin/install');
+  const entry = { commandRef: '/scr:catch-up', relativePath: 'catch-up.md' };
+  const source = 'Run `node <data-dir>/lib/catch-up.js recap`.';
+  assert.throws(() => generateClaudeCommandContent(entry, source), /scope/);
+  const local = generateClaudeCommandContent(entry, source, false, 'core');
+  assert.match(local, /node \.scriveno\/lib\/catch-up\.js recap/);
+  assert.match(local, /from the manuscript project root/);
+  assert.doesNotMatch(local, /~\/\.scriveno|<data-dir>/);
+  const council = { commandRef: '/scr:council', relativePath: 'council.md' };
+  const body = fs.readFileSync(path.resolve(__dirname, '../commands/scr/council.md'), 'utf8');
+  const render = profile => generateClaudeCommandContent(council, body, false, profile);
+  assert.doesNotMatch(render('core'), /beta[ -]reader/i);
+  assert.match(render('core'), /profile offers `\/scr-editor-review` for ordinary review/);
+  assert.match(render('full'), /profile offers `\/scr-editor-review` or `\/scr-beta-reader`/);
+});
+
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'scriveno-t3-test-'));
   t.after(() => fs.rmSync(root, { recursive: true }));
@@ -158,6 +175,10 @@ test('T3 Code uses Claude Code in global scope for profile, status, sync, repair
 
   const surface = f.json('surface', 'profile', 'core', ...select);
   assert.deepEqual(surface.profiles, { 'claude-code': 'core' });
+  const globalRecap = fs.readFileSync(path.join(f.home, '.claude/commands/scr-catch-up.md'), 'utf8');
+  assert.match(globalRecap, /node ~\/\.scriveno\/lib\/catch-up\.js recap/);
+  assert.match(globalRecap, /from the manuscript project root/);
+  assert.match(globalRecap, /installed shortcut.*`\/scr-editor-review`/);
   assert.equal(fs.existsSync(translatedFile), false);
   const profile = f.json('surface', 'status', ...select);
   assert.equal(profile.t3.provider, 'claude-code');
