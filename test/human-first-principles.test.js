@@ -213,15 +213,15 @@ describe('authenticity-check diagnostic discipline', () => {
     assert.match(drafter, /never to move an AI-slop score or an external detector score/);
   });
 
-  // check-tests: allow renamed from release metadata is aligned on 4.0.0
-  it('release metadata is aligned on 5.0.0', () => {
+  // check-tests: allow renamed from release metadata is aligned on 5.0.0
+  it('release metadata is aligned on 5.0.1', () => {
     const pkg = JSON.parse(read('package.json'));
     const cfg = JSON.parse(read('templates/config.json'));
     const constraints = JSON.parse(read('data/CONSTRAINTS.json'));
 
-    assert.equal(pkg.version, '5.0.0');
-    assert.equal(cfg.scriveno_version, '5.0.0');
-    assert.equal(constraints.version, '5.0.0');
+    assert.equal(pkg.version, '5.0.1');
+    assert.equal(cfg.scriveno_version, '5.0.1');
+    assert.equal(constraints.version, '5.0.1');
     assert.match(read('CHANGELOG.md'), /## 3\.2\.3 - /);
     assert.match(read('docs/release-notes.md'), /## 3\.2\.3 - /);
   });

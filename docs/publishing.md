@@ -217,6 +217,8 @@ Output: `.manuscript/output/query-package/` containing `query-letter.md`, `synop
 
 Prepare the full DOCX, synopsis, query letter for adapting into a cover letter, and author bio. The command collects available materials under `.manuscript/output/submission-package/` and writes `submission-checklist.md`. Verify that every file the recipient asks for is present and formatted as requested.
 
+For a freshness check before packaging, use `/scr:publish --preset submission-package`. Scriveno compares the Word manuscript with the included drafts and front and back matter. It also checks each file in an existing submission package against its source. If a file is out of date or Scriveno cannot confirm that it is current, it pauses so you can choose whether to rebuild or reuse it. An unattended run waits for your decision. You send the finished package yourself.
+
 ## Publish Wizard
 
 The publish wizard chains multiple export and build commands into a single workflow based on your publishing destination.

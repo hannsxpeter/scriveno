@@ -2,6 +2,22 @@
 
 This document is the public-facing summary of what changed between package releases. For package history, see the root [CHANGELOG](../CHANGELOG.md).
 
+## 5.0.1 - 2026-12-18
+
+### Follow a manuscript from idea to publication
+
+Start with [the sample story](quick-proof.md), [bring a draft](getting-started.md) or [browse the guides by task](README.md). The new README shows two openings written from the same brief so you can see how a voice guide changes a scene. The installer and guides explain which commands you get on a fresh install and how to add translation, illustration and publishing tools.
+
+### Corrections for editing and publication
+
+- The [command reference](command-reference.md) and Help use the same labels for academic reviews. The [translation guide](translation.md) shows how to add a language and use the same code for your glossary, translation and review.
+- The [submission preset](publishing.md#submission-and-query-packages) checks whether your Word manuscript and supporting files are current. If it cannot tell, it pauses for your decision. You still choose what to send and when.
+- The guidance for critical editions explains how to prepare and verify notes by hand. Scriveno does not automatically typeset a critical apparatus.
+
+### Update an existing installation
+
+Run `npx @hxp-tools/scriveno@5.0.1` in a terminal, select the same app and installation location, then start a new session in your app. Existing installations keep their command profile. No manuscript conversion is required.
+
 ## 5.0.0 - 2026-12-18
 
 ### A writing session across revisions

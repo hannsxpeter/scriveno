@@ -2,6 +2,13 @@
 
 All notable package-level changes to `scriveno` are documented here.
 
+## 5.0.1 - 2026-12-18
+
+- Rewrote the README, installer introduction and [guide index](docs/README.md) around a writer's path from an idea or imported draft to a finished edition.
+- Corrected setup instructions, academic review labels, translation examples and guidance for preparing a critical edition.
+- Completed the `submission-package` publishing preset. It checks the manuscript and supporting files for changes and pauses for a decision before reusing stale material.
+- Added checks for links, command profiles, review labels, publishing presets and examples in the guides.
+
 ## 5.0.0 - 2026-12-18
 
 Scriveno 5.0.0 combines the development milestones from 4.1 through 4.5 in one release.

@@ -28,24 +28,26 @@ describe('CONSTRAINTS.json schema integrity', () => {
     assert.equal(constraints.version, pkg.version);
   });
 
-  // check-tests: allow renamed from aligns every 4.0.0 release surface and preserves the Node 20 floor
-  it('aligns every 5.0.0 release surface and preserves the Node 20 floor', () => {
+  // check-tests: allow renamed from aligns every 5.0.0 release surface and preserves the Node 20 floor
+  it('aligns every 5.0.1 release surface and preserves the Node 20 floor', () => {
     const packageMetadata = JSON.parse(read('package.json'));
     const lock = JSON.parse(read('package-lock.json'));
     const template = JSON.parse(read('templates/config.json'));
     const constraintsMetadata = JSON.parse(read('data/CONSTRAINTS.json'));
 
-    assert.equal(packageMetadata.version, '5.0.0');
+    assert.equal(packageMetadata.version, '5.0.1');
     assert.equal(packageMetadata.engines.node, '>=20.0.0');
     assert.equal(packageMetadata.dependencies, undefined);
-    assert.equal(lock.version, '5.0.0');
-    assert.equal(lock.packages[''].version, '5.0.0');
-    assert.equal(template.scriveno_version, '5.0.0');
-    assert.equal(constraintsMetadata.version, '5.0.0');
-    assert.match(read('commands/scr/new-work.md'), /"scriveno_version": "5\.0\.0"/);
-    assert.match(read('docs/configuration.md'), /"scriveno_version": "5\.0\.0"/);
-    assert.match(read('README.md'), /Version:\*\* 5\.0\.0/);
+    assert.equal(lock.version, '5.0.1');
+    assert.equal(lock.packages[''].version, '5.0.1');
+    assert.equal(template.scriveno_version, '5.0.1');
+    assert.equal(constraintsMetadata.version, '5.0.1');
+    assert.match(read('commands/scr/new-work.md'), /"scriveno_version": "5\.0\.1"/);
+    assert.match(read('docs/configuration.md'), /"scriveno_version": "5\.0\.1"/);
+    assert.match(read('README.md'), /Version:\*\* 5\.0\.1/);
     assert.doesNotMatch(read('README.md'), /unreleased candidate/i);
+    assert.match(read('CHANGELOG.md'), /^## 5\.0\.1 - 2026-12-18$/m);
+    assert.match(read('docs/release-notes.md'), /^## 5\.0\.1 - 2026-12-18$/m);
     assert.match(read('CHANGELOG.md'), /^## 5\.0\.0 - 2026-12-18$/m);
     assert.match(read('docs/release-notes.md'), /^## 5\.0\.0 - 2026-12-18$/m);
   });
