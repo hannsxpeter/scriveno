@@ -168,9 +168,14 @@ Conventions not yet established. Will populate as patterns emerge during develop
 
 Architecture not yet mapped. Follow existing patterns found in the codebase.
 
+## Checks
+
+- **Fast** Run `node --test test/commands.test.js test/constraints.test.js test/auto-invoke-engine.test.js` for command and routing work. Run `npm run policy:check` for documentation and prompts.
+- **Full** Run `npm test` and `npm run policy:check`. For a release candidate, `npm run release:check` includes both checks and the package checks. Follow `docs/release-checklist.md` for the remaining release steps.
+
 <!-- godpowers:begin -->
 ## Godpowers
 
 Project state lives in `.godpowers/` (STATE.md, PLAN.md, DECISIONS.md). Before calling code work done,
-run `npx -y godpowers@7 verify "<check command>"`. `/god` shows the next step.
+run `npx -y @hxp-tools/godpowers@7 verify "<check command>"`. `/god` shows the next step.
 <!-- godpowers:end -->
