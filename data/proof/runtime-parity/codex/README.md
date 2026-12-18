@@ -4,9 +4,7 @@ Status: partial.
 
 Evidence level: host-partial.
 
-On 2026-12-18 the automated acceptance exercise ran Codex CLI 0.171.0 with GPT-6.2 Sol at high effort, local 4.0.0 from `b375700`, project scope, full profile. The [transcript](TRANSCRIPT.md) shows the installed prompt, demo and next step checks. The writing sample used the current session. Native command dispatch, isolated drafting, review and a save remain unverified. Context use per skill is unknown.
-
-The 5.0 candidate run used a separate project-scope core install on the same host and model. The transcript includes a read-only briefing, a Director inspection and a test with reviewer isolation unavailable. Use the [installation evidence](../../first-run/README.md) for the final candidate inventory.
+2026-12-18, Scriveno 5.0.0 candidate, project core. The [cross-host return](TRANSCRIPT.md#draft-fallback-typed-skills-and-a-cross-host-return-2026-12-18) used native project skills for Save and Catch Up. One Save found no changes. Another repaired the handoff and staged four files before a Git index lock refusal. The separate writing exercise reached a draft and review. A complete native write path remains open.
 
 Required command shape:
 

@@ -11,14 +11,18 @@
     {
       "runtime": "claude-code",
       "label": "Claude Code",
-      "status": "partial",
-      "evidence_level": "host-partial",
+      "status": "captured",
+      "evidence_level": "host-captured",
       "command_shape": "/scr-*",
       "capture_dir": "data/proof/runtime-parity/claude-code/",
       "required_artifacts": [
         "README.md",
-        "TRANSCRIPT.md"
-      ]
+        "TRANSCRIPT.md",
+        "COUNCIL.md"
+      ],
+      "native_dispatch": true,
+      "review_and_save": true,
+      "scope": "Native command sequence and local checkpoint recovery. Separate tool-disabled Council. No native worker claim."
     },
     {
       "runtime": "codex",
@@ -30,7 +34,8 @@
       "required_artifacts": [
         "README.md",
         "TRANSCRIPT.md"
-      ]
+      ],
+      "scope": "Typed project Save and Catch Up on clean and stale handoffs. The latter stopped at the index lock after staging four files."
     },
     {
       "runtime": "standard-command-runtime",
@@ -42,7 +47,8 @@
       "required_artifacts": [
         "README.md",
         "TRANSCRIPT.md"
-      ]
+      ],
+      "scope": "OpenCode prompt fallback through review and save. Native inventory did not list project commands."
     }
   ]
 }

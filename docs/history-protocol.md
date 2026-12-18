@@ -27,14 +27,14 @@ One line per command invocation. UTF-8 text. No trailing whitespace. LF line end
 | `ISO_TIMESTAMP` | yes | `2026-05-10T17:14:33Z` (UTC, second precision) | Use UTC always. Local time loses meaning across collaborators. |
 | `COMMAND` | yes | `scr:save`, `scr:draft`, `scr:export`, etc. | Always prefix with `scr:`. Use the canonical slash-command name without the leading `/`. |
 | Key=value pairs | optional | `unit=12`, `level=balanced`, `format=epub`, `files=12-A-DRAFT.md,12-B-DRAFT.md` | Use lowercase keys. The existing `files` field lists comma-separated filenames with no spaces between items. Quote free-text values containing spaces with double quotes. |
-| `outcome` | yes | `outcome=ok`, `outcome=committed`, `outcome=skipped`, `outcome=failed:<reason>` | Last field on the line. The `outcome=` prefix lets `/scr:scan` parse a tail-of-log status quickly. |
+| `outcome` | yes | `outcome=ok`, `outcome=prepared`, `outcome=committed` (legacy save), `outcome=skipped`, `outcome=failed:<reason>` | Last field on the line. The `outcome=` prefix lets `/scr:scan` parse a tail-of-log status quickly. |
 
 For `scr:draft`, keep `unit` and `files`. After verifying each completed file on disk, append one adjacent `file=<manuscript-relative path> | sha256=<raw lowercase SHA-256>` pair per file in writing order, ahead of `outcome`. The digest covers the final file bytes. If a filename contains a comma or a path contains the literal field separator ` | `, omit the receipt fields and retain the legacy action record. Keep older `files` entries readable. A filename can identify the action's recorded scope while the digest proves which version is still present.
 
 ### Examples
 
 ```
-2026-05-10T17:14:33Z | scr:save | message="Saved after drafting Chapter 12" | files=3 | outcome=committed
+2026-05-10T17:14:33Z | scr:save | message="Saved after drafting Chapter 12" | files=5 | outcome=prepared
 2026-05-10T17:18:02Z | scr:draft | unit=13 | files=13-A-DRAFT.md,13-B-DRAFT.md | file=drafts/body/13-A-DRAFT.md | sha256=<sha256-A> | file=drafts/body/13-B-DRAFT.md | sha256=<sha256-B> | outcome=ok
 2026-05-10T17:22:45Z | scr:plan | unit=14 | outcome=ok
 2026-05-10T17:30:11Z | scr:export | format=epub | level=- | outcome=ok
@@ -79,7 +79,11 @@ Create the file if it does not exist:
 touch .manuscript/HISTORY.log
 ```
 
-If the command being recorded is itself a `/scr:save`, the append must happen **before** `git add`. The line is part of the same commit.
+For `/scr:save`, append `outcome=prepared` **before** `git add`, alongside a `Checkpoint prepared` STATE.md action. The line records the intended commit message and the number of changed paths in save scope. The resulting commit includes that line if the save succeeds. Keep the log append-only on failure and retry, and leave bookkeeping untouched after the commit. Earlier prepared rows carried into a later save remain records of preparation.
+
+Legacy `outcome=committed` lines remain readable. A save row, even one present in a later commit, gives no evidence that its own attempt succeeded. Use the verified Git checkpoint for a save result and the save commit history for the last-save date. A no-op save writes no entry.
+
+New `/scr:save` commits carry one `Scriveno-Approved-Tree` marker recording the reviewed index tree. Verify it against the actual tree after the commit and when `/scr:save` looks up a prior checkpoint. Count marker lines across the full message using `^[ \t]*Scriveno-Approved-Tree\b` case-insensitively, as in `/scr:save`. When any are present, require exactly one detected marker line. It must read `Scriveno-Approved-Tree: <full object ID>` exactly. Reject duplicate or malformed markers. Separate paragraphs such as `Co-Authored-By` are allowed after the marker. An absent marker permits the legacy save subject rule only if the commit added no prepared save row. A mismatched commit exists in Git but does not qualify as a verified save. Report the changed paths only and leave the commit in place for inspection.
 
 ## Handoff order
 
@@ -89,7 +93,7 @@ A save, pause or resume can append its bookkeeping entry after composing `CONTEX
 
 `/scr:scan` parses the last 50 lines on every run to detect malformed entries.
 
-`.manuscript/CONTEXT.md` shows the last 5 entries as the "Recent activity" table. The CONTEXT.md regenerator (in `/scr:save`, `/scr:pause-work`, `/scr:resume-work`) reads HISTORY.log directly for that table.
+`.manuscript/CONTEXT.md` shows the last 5 entries as the "Recent activity" table. The CONTEXT.md regenerator (in `/scr:save`, `/scr:pause-work`, `/scr:resume-work`) reads HISTORY.log directly for that table. Render a prepared save as checkpoint preparation and a legacy save row as recorded activity with unverified save status. Apply the same rule to the recent activity in `PROGRESS.md` when regenerating it.
 
 `/scr:history` continues to show git-save history (writer-friendly version log). It does not read HISTORY.log -- the two surfaces are intentionally separate. Writers see saves; HISTORY.log is the AI-readable audit trail.
 

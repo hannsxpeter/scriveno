@@ -38,7 +38,7 @@ Match each outline unit to its files by unit number. Use the same evidence `/scr
 - **discussed** -- a `{N}-CONTEXT.md` exists but no plan or draft yet
 - **planned** -- a plan file exists, no draft file
 - **drafted** -- a draft file exists, no review report
-- **reviewed** -- a `.manuscript/reviews/{N}-REVIEW.md` (or legacy `{N}-EDITOR-NOTES.md`) exists; treat as *reviewed with open notes* (in progress) when the review or `STATE.md` lists unresolved items, otherwise *reviewed clean*
+- **reviewed** -- a `.manuscript/reviews/{N}-REVIEW.md` or `.manuscript/reviews/{N}-{slug}-REVIEW.md` (or legacy `{N}-EDITOR-NOTES.md`) exists; treat as *reviewed with open notes* (in progress) when the review or `STATE.md` lists unresolved items, otherwise *reviewed clean*
 - **submitted** -- `STATE.md` marks the unit submitted
 
 Map stages to buckets: `untouched` -> untouched; `discussed`, `planned`, `drafted`, `reviewed-with-open-notes`, `revisions-pending` -> in progress; `reviewed-clean` (when the flow stops at review) and `submitted` -> done.

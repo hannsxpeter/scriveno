@@ -13,10 +13,10 @@ Deliver Scriveno 4.1 through 5.0 so writers can return to a manuscript, track it
 ## Now
 - The [plan](PLAN.md) covers 4.1 through 5.0 in an unpublished 5.0.0 candidate. Catch Up, Story Director and Editorial Council are available in the 36-command core and 130-command full catalog.
 - Suggestions remain read-only. [Autopilot and Cycle](../docs/workflow-decisions.md) use explicit opt-in checkpoints and keep mandatory stops. Approved choices, voice calibration and review coverage are separate.
-- The [host captures](../data/proof/runtime-parity/README.md) cover partial Claude Code, Codex and OpenCode exercises. The Codex demo included a separate test of three separate readings on the same model. An enforced read boundary was unverified. The [upgrade rehearsal](../data/proof/first-run/README.md) restored 4.0 without changing any demo manuscript files.
+- The [host captures](../data/proof/runtime-parity/README.md) now include a verified local Claude save after a refusal, a separate isolated Council, typed Codex sessions on the saved copy and an OpenCode fallback. The [evaluation](../data/proof/voice-dna/EVALUATION.md) includes a 20-chapter exercise, two targeted edits and 18 translated passages. Blind human observations are still zero.
 
 ## Next
-- Before a public release, collect qualified language judgments and blind writer comparisons under the [registered protocol](../data/proof/voice-dna/EVALUATION.md). Complete the sustained 20-chapter exercise and capture native dispatch, review and save on supported hosts. Keep the current evidence limits in the release notes.
+- Collect both bilingual scorecards and consented materials for the [blind study](../test/helpers/reader-study.md). Recheck Codex native writes and OpenCode discovery before broadening any claims. Keep the 5.0 candidate unpublished while release evidence remains incomplete.
 
 ## Risks
 - [x] medium: Portable command references, scoped smoke checks and moved installations are covered by installer tests.

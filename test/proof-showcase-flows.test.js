@@ -141,7 +141,19 @@ describe('host-runtime parity capture protocol', () => {
     const runtimeSupport = read('docs/runtime-support.md');
 
     assert.match(runtimeEvidence, /\[HOST-CAPTURE-PROTOCOL\.md\]\(HOST-CAPTURE-PROTOCOL\.md\)/);
-    assert.match(runtimeEvidence, /No host capture folder is marked verified/);
+    const { runtimes } = JSON.parse(read('data/proof/runtime-parity/capture-status.json'));
+    assert.deepEqual(runtimes.map(({ runtime, status }) => [runtime, status]), [
+      ['claude-code', 'captured'],
+      ['codex', 'partial'],
+      ['standard-command-runtime', 'partial'],
+    ]);
+    for (const { runtime, capture_dir } of runtimes) {
+      assert.ok(runtimeEvidence.includes('(' + runtime + '/TRANSCRIPT.md)'));
+      assert.equal(capture_dir, 'data/proof/runtime-parity/' + runtime + '/');
+    }
+    assert.match(runtimeEvidence, /does not verify worker spawning or literary quality/);
+    assert.match(runtimeEvidence, /mutating save stopped before a commit/);
+    assert.match(runtimeEvidence, /incomplete native discovery/);
     assert.match(protocol, /^# Host Runtime Capture Protocol$/m);
     assert.match(protocol, /transcript or screenshot artifact/);
     assert.match(protocol, /native agent spawning happened, prompt-run fallback happened, or no worker ran/);

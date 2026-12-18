@@ -19,15 +19,20 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
 
 1. **Check for `.manuscript/` directory.** If missing: "No manuscript found. Start with `/scr:new-work`."
 
-2. **Check for `.git/` directory.** If missing:
+2. **Check for Git at the work root.** Accept a `.git` directory or a worktree's `.git` file. If there is no Git repository at the work root:
    - Read `.manuscript/config.json` for `developer_mode`.
    - If `developer_mode: false` (writer mode): silently run `git init` in the project root. No output about this.
    - If `developer_mode: true`: tell the writer "Initializing version tracking for this project." then run `git init`.
 
-3. **Check for changes to save.** Run `git status --porcelain .manuscript/`. If nothing has changed:
-   - Look at the last entry in STATE.md "Last actions" table for the timestamp.
-   - Tell the writer: "Nothing new to save. Your last save was [timestamp from last action]."
-   - Stop here.
+3. **Check for changes to save before writing bookkeeping.** Resolve the save scope and review the entire index using the privacy rules in step 10. Check `git --no-optional-locks status --porcelain=v1 -z --untracked-files=all --no-renames --` with the same `.manuscript/` pathspec and exclusions as staging. Check the STATE.md counters and generated handoff against the evidence in step 6. Stop if a required check fails or is denied.
+   - Check HEAD if it has a save subject. On a later manual invocation, warn about a prior mismatch at HEAD, list the affected paths only as in step 10, and allow new scoped changes through the normal gates. Leave the prior commit in place and never count it as a verified save. An automatic or nested save stops for inspection.
+   - When the scoped status is clean, the counters agree, and the generated handoff agrees with current evidence, look up the most recent save on this branch using the same commit convention as `/scr:history`:
+     ```
+     git log --format="%H|%cI|%s" --grep="^(Saved|Initial save)" --extended-regexp --no-merges -- .manuscript/
+     ```
+   - Use the first candidate whose subject starts with `Saved` or `Initial save` and passes the tree check. The grep can also match a commit body. Read the actual tree on the first line and the full message on the remaining lines with `git show -s --format='%T%n%B' {candidate}`. Across the full message, detect marker lines with `^[ \t]*Scriveno-Approved-Tree\b` case-insensitively. When any marker is detected, require exactly one detected marker line. That line must match `^Scriveno-Approved-Tree: ([0-9a-f]{40}|[0-9a-f]{64})$` and contain the actual tree ID. Skip candidates whose marker is malformed, repeated, or differs from the actual tree. A later paragraph such as `Co-Authored-By` does not affect the check. With zero marker lines, apply the legacy subject rule only if the commit added no `scr:save` row with `outcome=prepared` to HISTORY.log. For a newer unverified candidate, warn and list affected paths only. Identify the last verified save from the remaining candidates.
+   - On a verified no-op, report "Nothing new to save. Your last save was [commit timestamp]" only after a successful lookup with a qualifying commit. With no qualifying commit or on a verified unborn branch, say "Nothing new to save. No verified save yet." Never use STATE.md or HISTORY.log for this date. A lookup failure leaves the last-save date unknown.
+   - Stop without writing on a no-op. If the counters disagree or the generated handoff is demonstrably stale, continue to prepare a checkpoint even if the scoped status is clean. Compare meaning. Differences in wording or age alone do not require a checkpoint.
 
 4. **Read `.manuscript/STATE.md`** to determine context:
    - Current stage (discuss/plan/draft/review/submit)
@@ -45,20 +50,24 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
    - Default / manual save: `"Saved work in progress on {unit_name} {N}"`
 
 6. **Update STATE.md** "Last actions" table with a new row:
-   - Timestamp: current date/time
+   - Timestamp: current date/time in UTC
    - Command: `save`
    - Unit: current unit from STATE.md
-   - Outcome: the generated message
+   - Outcome: `Checkpoint prepared`
+
+   Before generating the handoff and progress ledger, reconcile `Units total` from the outline and `Units planned`, `Units drafted`, `Units reviewed`, and `Total words` from disk using `docs/progress-protocol.md` and `/scr:scan` checks 1 to 3. Count distinct units from `plans/*-PLAN.md`, `drafts/body/*-DRAFT.md`, and `reviews/*-REVIEW.md`, honoring legacy root-level `*-PLAN.md` and `*-EDITOR-NOTES.md` without double counting. Exclude Council artifacts and other project-level reviews from unit review counts. Sum the word counts of the current body drafts, including multipart drafts. Fill the pending draft and review counts from the same evidence. Use recorded discussion and submission evidence for those states. Refresh `Last updated` and use the reconciled state for `CONTEXT.md` and `PROGRESS.md`. If required disk evidence cannot be read, stop instead of carrying forward stale counters.
+
+   Reconcile the generated `Pending` / `Next step` and `Session handoff` / `Resume context` against the drafts on disk and current open review and voice-check evidence before writing `CONTEXT.md`. Recognize both `reviews/2-the-workshop-REVIEW.md` and `reviews/5-REVIEW.md` as ordinary unit reviews. Use applicable reports and recorded dispositions to determine what remains open. When a unit is already drafted, replace a stale instruction to draft again with the next supported action from the read-only routing logic of `/scr:next`. Preserve writer-authored notes verbatim, including any explicit intent to redraft. Keep notes of uncertain origin alongside the updated generated summary.
 
 7. **Regenerate `.manuscript/CONTEXT.md`** before staging. This file is the bootstrap any new session reads first. Use the `templates/CONTEXT.md` scaffold and fill every `{{TOKEN}}`:
-   - `{{LAST_UPDATED}}` -- ISO 8601 timestamp of this save
+   - `{{LAST_UPDATED}}` -- ISO 8601 timestamp of this preparation
    - `{{LAST_COMMAND}}` -- `/scr:save`
    - `{{TITLE}}`, `{{WORK_TYPE}}` -- from `.manuscript/config.json`
    - `{{PHASE}}`, `{{CURRENT_UNIT}}` -- from STATE.md (the values you computed in step 6)
    - `{{RECENT_ACTIONS}}` -- the last 5 lines of `.manuscript/HISTORY.log` rendered as table rows. If HISTORY.log is missing, use the last 5 entries from STATE.md "Last actions" instead.
    - `{{UNITS_PENDING_REVIEW}}`, `{{UNITS_PENDING_DRAFT}}`, `{{VOICE_WARNINGS}}`, `{{CONTINUITY_FLAGS}}`, `{{SCAFFOLD_MARKERS}}` -- from STATE.md "Pending"
    - `{{RECORD_HIGHLIGHTS}}` -- a compact 3-5 line summary from RECORD.md: open threads, promises needing payoff, and next-unit obligations. If RECORD.md is missing, use `No RECORD.md found yet.`
-   - `{{NEXT_STEP}}` -- the same suggestion `/scr:next` would emit
+   - `{{NEXT_STEP}}` -- the reconciled `Next step` from STATE.md
    - `{{LAST_SCAN}}`, `{{LAST_SCAN_VERDICT}}` -- from STATE.md if recorded; otherwise `never run` and `unknown`
    - From the work root run `node <data-dir>/lib/catch-up.js draft-fingerprint </dev/null` with the installed data directory. When the helper returns a verified 64-character SHA-256 digest, include `**Draft fingerprint:** <digest>` in the handoff. Omit the field if the helper is unavailable, exits with an error, returns null, or the drafts change before the save. Never infer the last edit from the copy time.
    Save to `.manuscript/CONTEXT.md`. This file is committed alongside STATE.md.
@@ -75,20 +84,32 @@ At the `save` event apply `docs/workflow-decisions.md` once for changed evidence
 
 9. **Append one line to `.manuscript/HISTORY.log`** per `docs/history-protocol.md`:
    ```
-   {ISO timestamp} | scr:save | message="{generated message}" | files={changed file count} | outcome=committed
+   {ISO timestamp} | scr:save | message="{generated message}" | files={changed file count} | outcome=prepared
    ```
-   If HISTORY.log does not exist, create it. Do not stage it as a separate operation -- step 9 picks it up.
+   Use the same timestamp as the STATE.md row. Count scoped changed files after preparation, including HISTORY.log once. Create HISTORY.log if needed. Use one preparation entry per mutating invocation, including on retry. Keep earlier entries intact and render save audit rows as preparation or unverified activity in the handoff, per the history protocol.
 
 10. **Execute the save:**
 
-   Review the exact staged paths first. A shared checkpoint normally includes the active guide, `VOICE-CALIBRATION.json`, project decisions and completed review artifacts. Keep raw personal samples, private evaluations, `voice/profiles/`, `voice/versions/` and unshared preferences out of Git unless the writer explicitly selects them. Use the scoped command below for default saves. If unrelated or private files were already staged, stop and preserve the writer's index. Never stage backup files or unfinished review runs. Add an exclusion for each incomplete Council run directory. If its status is unverifiable, pause the save. Check the complete staged path list again before committing. Disclose to collaborators when personal calibration history is local only.
+   A shared checkpoint normally includes the active guide, `VOICE-CALIBRATION.json`, project decisions and completed review artifacts. Keep raw personal samples, private evaluations, `voice/profiles/`, `voice/versions/` and unshared preferences out of Git unless the writer explicitly selects them. Use the scoped command below for default saves. Never stage backup files or unfinished review runs. Add an exclusion for each incomplete Council run directory. If its status is unverifiable, pause the save. Disclose to collaborators when personal calibration history is local only.
+
+   Before preparing files and again before staging, use `git diff --cached --name-only --no-renames -z --` to review the complete index, including both paths of a rename. If unrelated or private files were already staged, stop and preserve the writer's index. By default, stop before writing whenever staging would replace partial staging on an in-scope path. Capture the identities below before requesting approval. List those exact paths and ask the writer whether to include all their latest edits on them. Require explicit writer authorization for this retry and those paths. Keep the approval in the conversation. This authorization covers only the listed paths and leaves every other save gate in force.
+
+   Before preparation, capture the in-scope paths, index entries (mode, object ID, and stage), and worktree contents and modes, including any bookkeeping you will regenerate. Keep the original snapshot across any approval prompt. Verify the whole snapshot before preparation and recheck each affected input before each write. For generated files, retain the exact output expected from this invocation, including the append to HISTORY.log, as the expected worktree content after writing. Preserve writer notes and earlier log rows. Immediately before staging, recheck the approved path set, index entries, and worktree contents and modes against the captured inputs or this invocation's expected outputs. If any identity differs or cannot be verified, stop and request fresh approval where required.
+
+   Compute the expected Git mode and blob ID before staging. For regular files, hash the expected bytes with `git hash-object --path={path} --stdin` so the ID includes Git's path-specific filtering. For a deletion, expect the path to be absent. For a symlink, expect mode `120000` and hash the link target bytes without filters or following the link. Never regenerate bookkeeping through a symlink. Record the HEAD commit ID or confirm an unborn branch at preflight and check it again before staging. Check each operation before proceeding.
 
    ```
    git add .manuscript/ ':!.manuscript/voice/**' ':!.manuscript/director/PREFERENCES.md' ':!.manuscript/evaluations/**' ':!.manuscript/**/.pending*' ':!.manuscript/**/*.bak' ':!.manuscript/**/.first-readings.json'
-   git diff --cached --name-only
-   git commit -m "{generated message}"
    ```
-   This commit must include the `STATE.md`, `CONTEXT.md`, `PROGRESS.md`, and `HISTORY.log` updates from steps 6 through 9 so the worktree is clean immediately after a successful save except for excluded private material or unrelated writer changes.
+
+   If staging fails or is denied, stop immediately. Leave the index and worktree as they are. After successful staging, capture the index tree ID with `git write-tree` and check the complete staged path list against the approved scope. For each approved path, including prepared bookkeeping, compare the staged mode and blob ID in that tree to the expected pair, or verify that a deletion is absent. On any difference, stop before committing and preserve the index and worktree for inspection. Recheck that HEAD and the index still match the reviewed snapshot before committing.
+
+   ```
+   git commit -m "{generated message}" -m "Scriveno-Approved-Tree: {approved tree ID}"
+   ```
+   Keep all hooks enabled. Never bypass a hook or use another commit path. If committing fails or is denied, stop and preserve the staged and unstaged edits for retry. Never reset or unstage the writer's files or bypass a refusal. On retry, start again at the index and scope checks and recompute the handoff from disk.
+
+   After a successful commit command, verify that the new HEAD differs from the recorded HEAD and has the recorded parent (no parent on an unborn branch), the approved tree ID, and the expected save subject. Apply the full-message tree check from step 3 to the new commit, requiring the marker to be present and equal to the approved and actual tree IDs. A successful command alone is insufficient. If any confirmation fails, report the checkpoint as unverified and stop. If a mismatched commit exists, disclose that it exists, list the changed paths only, and stop for human inspection. Compare the approved and actual trees using the names-only, NUL-delimited `git diff-tree -r --no-commit-id --name-only --no-renames -z` output. If the approved tree is unavailable, list the commit's changed paths and say the comparison is unavailable. Never show file contents, reset, amend, or automatically retry. Do not rewrite or append bookkeeping after the commit. Any later worktree edits remain pending.
 
 11. **Tell the writer** the result (see output section below).
 
@@ -112,11 +133,11 @@ Local operations:
 - PEOPLE-DYNAMICS.md regenerated: yes/no
 - GEOGRAPHY.md regenerated: yes/no
 - HISTORY.log appended: yes/no
-- manuscript files saved: yes/no
+- manuscript files saved: yes/no/unverified
 Candidate local helpers:
 - /scr:scan if saved state and disk still disagree
 Manual gates:
-- none
+- none / writer approval for listed paths / inspection of unexpected checkpoint
 Auto-invoked:
 - /scr:next route computed for CONTEXT.md: yes/no
 Why: save uses deterministic local bookkeeping, not a spawned agent
@@ -124,17 +145,22 @@ Why: save uses deterministic local bookkeeping, not a spawned agent
 
 ## Writer mode output
 
-- **Writer mode** (`developer_mode: false`): "Saved. You can see your save history with `/scr:history`."
-- **Developer mode** (`developer_mode: true`): Show full git commit output including the short hash and message: "Committed: {hash} - {message}"
+- **Verified save in writer mode** (`developer_mode: false`): "Saved. You can see your save history with `/scr:history`."
+- **Verified save in developer mode** (`developer_mode: true`): Show full git commit output including the short hash and message: "Committed: {hash} - {message}"
+- **Different versions on the listed paths:** "These files have newer edits than the versions already selected for saving. May I include all the latest edits on these files for this retry?" Leave both versions in place until the writer approves.
+- **Mismatched checkpoint:** "A checkpoint exists with unexpected changes. Please inspect the listed paths before saving again."
+- **Blocked attempt:** "The save was blocked. Your edits are still here. Retry with `/scr:save` when the blocker is cleared." In developer mode include the failed operation and its error. If the commit ran but confirmation failed, say "I couldn't verify the save. Your edits are still here." In the status block, report the actual preparation steps and distinguish a refused save from an unverified commit.
 
 ## Edge cases
 
-- **No changes to save:** "Nothing new to save. Your last save was [timestamp]."
+- **No changes to save:** Use the verified last-save lookup in step 3.
 - **Not in a Scriveno project** (no `.manuscript/` directory): "No manuscript found. Start with `/scr:new-work`."
 - **Git repo corrupted or in bad state:** In writer mode, say "Something went wrong saving your work. Try again, or ask for help." In developer mode, show the git error.
 - **Very first save** (no previous commits): Auto-generate message as "Initial save of {work title}" using the title from `.manuscript/WORK.md` if available.
 
 ## Response Contract
+
+Before displaying the suggestions, check each exact command name against the active installation. For open review notes, suggest `/scr:editor-review N` when installed. A request to revise a passage does not define a command named after that verb. Drop any unverified name. If uncertain, suggest only `/scr:next` when available. Render the verified names in the host's invocation style.
 
 Every writer-facing response must end with one to four next-command suggestions. Each suggestion must include a short explanation of what that path will do.
 
@@ -163,4 +189,4 @@ If the command stops because a prerequisite is missing, suggest the command that
 
 ## Tone
 
-Brief. Reassuring. The writer should feel that their work is safely stored. Don't explain what git did -- just confirm it's saved.
+Brief and factual. Confirm a save only after verification, and name any blocker in the writer's mode.

@@ -1,12 +1,10 @@
 # Claude Code Host Capture
 
-Status: partial.
+Status: captured.
 
-Evidence level: host-partial.
+Evidence level: host-captured.
 
-On 2026-12-18 the automated acceptance exercise ran Claude Code 2.1.348 with Sonnet 5.5 at high effort, local 4.0.0 from `b375700`, project scope, full profile. The [transcript](TRANSCRIPT.md) shows the installed prompt, demo and next step checks. The writing sample used the current session. Native command dispatch, isolated drafting, review and a save remain unverified. Context use per skill is unknown.
-
-The 5.0 candidate run used a separate project-scope core install on the same host and model. The transcript includes a read-only briefing, a Director inspection and a test with reviewer isolation unavailable. Use the [installation evidence](../../first-run/README.md) for the final candidate inventory.
+2026-12-18, Scriveno 5.0.0 candidate, project core. The [six-command capture](TRANSCRIPT.md#six-command-capture-and-checkpoint-recovery-2026-12-18) covers native prompts, manual review, blocked staging and verified local recovery. A [separate Council](COUNCIL.md) used three fresh, tool-disabled sessions. The draft in the command sequence used a same-session fallback with an unverified voice check. Native drafter spawning remains unverified.
 
 Required command shape:
 

@@ -97,3 +97,26 @@ Next commands:
 - `/scr-director`: have the writer decide the Scene 4 door wording.
 - `/scr-draft 5`: draft Scene 5 through the real drafter route.
 - `/scr-editor-review 1`: cover the unreviewed scenes.
+
+## Six-command capture and checkpoint recovery, 2026-12-18
+
+Claude Code 2.1.348, Sonnet 5.5 medium. A local installation from the `fc2e0df` tarball supplied the project core. Clean smoke reported 36 commands and 10 prompt files. Each invocation used a new print-mode session with the slash command as its input. The host's initial slash command list contained all 36 Scriveno names, including the command under test. The coordinator supplied the local installer path and used a separate disposable copy for recovery. Network services and nested agents were excluded. The short extracts below omit local paths.
+
+| Host input | Response or observed result |
+| --- | --- |
+| `/scr-first-run` | “First-run guide ran read-only. Nothing was created or changed.” The selected project had 36 installed commands. |
+| `/scr-demo` | “Demo created at `./scriveno-demo/`.” All 15 demo files matched the bundle byte for byte. |
+| `/scr-next` | “Recommendation: run `/scr-catch-up`.” The host identified Scene 5 as planned and undrafted. The demo files remained unchanged. |
+| `/scr-draft 5` | “Scene 5 is drafted, at 1,120 words, but its voice check is unverified.” The host used the drafter prompt in the command session. It disclosed that it had no separate drafter or voice-checker. |
+| `/scr-editor-review 5` | “I wrote `.manuscript/reviews/5-REVIEW.md`.” The coordinator supplied simulated responses retaining the ending. Five continuity questions remained pending. This manual test did not unlock automatic progression. |
+| `/scr-save` | “Blocked, not committed.” Staging was refused. The previous instructions had already written `outcome=committed` despite an empty index and unborn branch. |
+
+Between Next and Draft, the coordinator transferred the [complete isolated readings](COUNCIL.md) for the identical draft snapshot to the disposable demo, recorded a simulated protection decision and checked the Catch Up result. The review answers and this decision belong only to the fixture.
+
+The first corrected command was installed on a separate copy of the blocked demo. The new native `/scr-save` reported “Saved. A new commit is verified”. Independent Git inspection confirmed a parentless commit `3dac7c3`, tree `219769e7a163f1d87032def0388eb787dc3e05b1`, 27 scoped files and no outstanding manuscript changes. All four original scene files matched the package. The fifth brought the total to 4,963 words. Two unit reviews were present. The old audit row was retained and the new one recorded preparation. Catch Up returned a fresh fingerprint and the protected decision. A subsequent no-op check found the same checkpoint and made no new commit.
+
+[Codex Catch Up](../codex/TRANSCRIPT.md) then found the old instruction to draft Scene 5 in the handoff. With the handoff repair installed, a fresh Claude Code `/scr-save` on a copy produced `c90474c`, parent `3dac7c3`, tree `99fde740e48e9d44d0e0e6d084cbeef46a9adf11`. Only STATE.md, CONTEXT.md, PROGRESS.md and HISTORY.log changed. The pending questions stayed open, the stale drafting instruction was removed and the protected choice and drafts were unchanged. The response suggested a revision command absent from that installation. Save now calls for an exact installed name check before suggesting the next command. On a fresh copy, the next native Save returned “Nothing new to save”, kept `c90474c` unchanged and recommended the installed `/scr-next` for the pending continuity questions.
+
+In another retry from the blocked demo, the host created `3757e48` with a separate co-author paragraph after the `Scriveno-Approved-Tree` line. Git's trailer parser missed the line and Save withheld confirmation. The full message contained one marker matching tree `ccf0f7588204250079654f17889e07563f430328`. After switching to the full-message check, a fresh native Save on a copy verified the original checkpoint. It made no new commit and changed no manuscript files. A separate Git regression test covers a hook that changes staged contents. Save can detect this after commit. It cannot prevent an installed hook from changing the index.
+
+These are captures of the indicated iterations. The command session's same-context draft and the separately orchestrated isolated Council must be distinguished. Command recognition and a durable local checkpoint were observed. Native worker spawning, automated literary quality and complete host parity remain unverified.

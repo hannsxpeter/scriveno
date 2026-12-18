@@ -46,7 +46,15 @@
       ]
     },
     {
-      "claim": "Claude Code and Codex prompt exercises",
+      "claim": "Claude Code command dispatch and checkpoint recovery",
+      "level": "host-captured",
+      "evidence": [
+        "data/proof/runtime-parity/claude-code/TRANSCRIPT.md",
+        "data/proof/runtime-parity/claude-code/COUNCIL.md"
+      ]
+    },
+    {
+      "claim": "Codex and OpenCode prompt exercises",
       "level": "host-partial",
       "evidence": [
         "data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md",

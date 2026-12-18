@@ -4,7 +4,7 @@ Status: partial.
 
 Evidence level: host-partial.
 
-[OpenCode transcript](TRANSCRIPT.md) covers a read-only recommendation in a prepared demo. For the full scenario, follow the [capture protocol](../HOST-CAPTURE-PROTOCOL.md).
+2026-12-18, Scriveno 5.0.0 candidate, project core. The [OpenCode transcript](TRANSCRIPT.md#opencode-command-directory-test-2026-12-18) covers a local Markdown fallback through a real checkpoint. Native command discovery and first-run scoping did not pass.
 
 Required command shape:
 

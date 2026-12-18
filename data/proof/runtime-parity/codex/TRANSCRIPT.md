@@ -61,3 +61,22 @@ He let go of the latch. She was holding the strap of her satchel between two lon
 “Yes. I keep it closed.”
 
 The tea had gone dark in the pot. He poured hers first and slid the cup across the bare kitchen table. She lifted it by the rim, and he tucked his own fingers into his palm.
+
+## Draft fallback, typed skills and a cross-host return, 2026-12-18
+
+Codex CLI 0.171.0, GPT-6.2 Sol medium, project core from `fc2e0df`. Smoke passed with 36 commands and ten prompts. The first sequence used text mentions with explicit project skill instructions in fresh CLI sessions. These prompts alone cannot establish typed skill dispatch.
+
+- `$scr-first-run` reported 36 installed commands. `$scr-demo` reproduced all 15 files exactly. `$scr-next` offered Catch Up after 258 days and identified Scene 5 as planned. The read-only check left the demo unchanged.
+- `$scr-draft 5` verified calibration and paused when isolated drafting was unavailable in the command session. The coordinator supplied two separate fresh read-only Codex sessions with the installed drafter and voice-checker prompts. The guide came first. The new draft measured 1,070 whitespace-delimited words. The checker returned 90 and the helper returned `pause: false`. The score is a heuristic on a demo.
+- `$scr-editor-review 5` wrote `reviews/5-REVIEW.md`, updated the project records and left questions open. Retaining the ending was a simulated response.
+- `$scr-save` reported a blocked index update. On inspection, 20 project files were staged and there was no commit. The earlier workflow permitted staging before the failed step. A model report or a staged file cannot establish a save.
+
+In a separate copy of the Claude checkpoint, the Codex app server returned 36 enabled project skills. The coordinator selected the project paths from `skills/list` and submitted typed skill inputs in separate read-only threads. Both turns completed.
+
+> Nothing new to save. The last verified checkpoint for *The Watchmaker’s Daughter* was “Initial save of The Watchmaker’s Daughter” at `2026-12-18T10:22:43-05:00` (`3dac7c3b2b3c64d0fe520d455976db29973809eb`).
+
+> All five scenes are drafted. “The Reunion” closes with Petra’s photographs beside the ticking clock. The handoff still says to draft Scene 5.
+
+The second response from `$scr-catch-up` distinguished the earlier preparation row from the actual save. It surfaced stale prose in the generated pending and handoff sections even though counters matched. The read-only requests left the saved manuscript unchanged.
+
+On a new copy of `3dac7c3`, a typed project `$scr-save` with the handoff fix and workspace write access refreshed the stale sections. The host reported “Save blocked. The four bookkeeping files are staged and earlier audit entries are intact.” It stopped when `git write-tree` could not create the index lock. Git confirmed that only CONTEXT.md, HISTORY.log, PROGRESS.md and STATE.md were staged. The new row said `outcome=prepared` and HEAD was still `3dac7c3`. A separate typed `$scr-catch-up` recognized the pending save, the protected ending and five open questions. Neither command treated preparation as a commit. A successful native commit and full native drafting sequence on Codex remain unverified.

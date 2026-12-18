@@ -23,7 +23,8 @@ Scriveno uses proof badges for claims, not feature badges. A feature can exist w
 | Voice DNA changes draft behavior | replay-tested | `data/proof/voice-dna/eval-fixtures.json`, `lib/voice-dna-eval.js` |
 | Route decisions for key workflows | replay-tested | `data/proof/replay/golden-workflows.json`, `test/proof-replay.test.js` |
 | Runtime install surfaces | install-tested | installer tests and `docs/runtime-support.md` |
-| Claude Code, Codex and OpenCode prompt exercises | host-partial | `data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md`, `capture-status.json` |
+| Claude Code command dispatch and checkpoint recovery | host-captured | [Transcript](../data/proof/runtime-parity/claude-code/TRANSCRIPT.md) |
+| Codex and OpenCode prompt exercises | host-partial | `data/proof/runtime-parity/HOST-CAPTURE-PROTOCOL.md`, `capture-status.json` |
 | Publishing export packages | external-tool-dependent | export templates plus user-installed Pandoc, Typst, and platform tools |
 
 ## Rule

@@ -167,7 +167,7 @@ Follow [capture status](../data/proof/runtime-parity/capture-status.json) for th
 2. Codex, because it uses the generated `$scr-*` skills and agent metadata path.
 3. One standard command-directory runtime, because Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, and Antigravity share the `/scr:*` command shape.
 
-Claude Code, Codex and OpenCode have partial prompt exercises. Full host parity requires dispatch, isolated work, editorial review and checkpoint evidence. Read each transcript for the tested version and limitations.
+Claude Code has a native command capture with checkpoint recovery. Its isolated Council was coordinated separately. Codex has a typed read-only return and a blocked write attempt. OpenCode 2.3.2 did not list the nested commands in the tested project. Use the installed Markdown prompts with explicit project paths when shortcuts are unavailable. Full parity still requires isolated work and reliable native dispatch, review and save across hosts.
 
 ## See Also
 

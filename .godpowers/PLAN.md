@@ -290,11 +290,11 @@ The slices were built by concern and integrated in dependency order. A check mar
 - [x] 26. (behavior) Introduce the lighter fresh-install default (R1, R10). Verify first run, demo, import, settings, `do`, core writing, all three new skills and profile expansion. Leave an upgraded full install full.
 - [ ] 27. (behavior) Validate the complete 5.0 experience (R1 through R12). Rehearse upgrade, interruption, return, Council, writer correction, a new draft, translation, export and rollback. Publish evidence with limitations before making new quality claims.
 
-### Evidence still outstanding
+## Evaluation progress
 
-- Slice 23 has working language and register selection, term conflict checks and source-guide isolation. French and Japanese examples still require qualified readers.
-- Slice 27 has a [demo and rollback exercise](../data/proof/first-run/README.md), interruptible review fixtures, [three separate readings](../data/proof/runtime-parity/codex/COUNCIL.md) and [partial host transcripts](../data/proof/runtime-parity/README.md). The 20-unit synthetic coverage test does not measure voice over 20 chapters. Blind held-out judgment, a sustained writing exercise and complete native host capture remain open.
-- The early packed relocation exercise used a 4.1 development tree that retained the 4.0.0 package version. The 5.0 tarball receives its own fresh install and relocation check.
+**Slice 23.** Both literary profiles, glossary reuse, conflict handling, isolated translation and exact source preservation were exercised. The [evaluation record](../data/proof/voice-dna/EVALUATION.md) covers nine source pairs per language. Qualified English and French and English and Japanese readers still need to return the scorecards and resolve any disputed meaning or register.
+
+**Slice 27.** The [upgrade rehearsal](../data/proof/first-run/README.md), [tool-disabled Council](../data/proof/runtime-parity/claude-code/COUNCIL.md), five-scene checkpoint and return, continuous 20-chapter short story, selective revisions and DOCX and EPUB checks have run. The [study helper](../test/helpers/reader-study.md) passed a synthetic rehearsal. Consent, writer comparisons, secondary checks and final host validation remain outstanding. The [host captures](../data/proof/runtime-parity/README.md) distinguish the verified Claude command path, partial Codex workflow and OpenCode discovery gap.
 
 ## Verification
 
