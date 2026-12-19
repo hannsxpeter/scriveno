@@ -55,6 +55,10 @@ The project guide has priority over `WRITING-RULES.md`, which contains general w
 
 If you use the project settings directly, `draft.rigor` can be `standard` or `strict`, `draft.context_profile` can be `minimal`, `standard`, or `full`, and `draft.pitfalls_enabled` controls whether to use the work-type reminders. [Drafter quality reference](drafter-quality.md)
 
+### Revising a passage
+
+With `/scr:draft N --revise` or `/scr:line-edit --selection`, say what you want to improve and which words must stay. Scriveno compares the change with the original in context before offering a diff. For example, a clearer description of a gesture can spoil a joke if it comes between the setup and the punch line. Scriveno can leave both lines together and clarify the gesture earlier, provided that spot is in your selection. If the change would cost you the joke, expect an explanation of the tradeoff. You can keep the original. Only the exact change you approve for the named file can be applied.
+
 ## Voice decisions
 
 | Available comparison | Band | Progression |
@@ -104,7 +108,8 @@ Use the installed `lib/voice-profiles.js` from the selected work's project root.
 | `preview profile <kind/name>`, `preview guide` | JSON object on stdin with proposed `text` |
 | `preview activate <kind/name>`, `preview restore <version>` | Resolve the stored profile or snapshot, then show the active guide diff |
 | `preview calibrate` | Capture the exact guide before showing a sample. Apply only after sample approval |
-| `preview selection <draft-filename>` | JSON object with exact `edits` and `protected` strings |
+| `check-length` | JSON with the exact draft `text`, one or both of `min` and `max`, and optional `locale`. Require exit 0 and `ok: true` for a hard limit. |
+| `preview selection <draft-filename>` | JSON with exact `edits` and `protected` strings. For a scene with hard bounds include `limits` with the same bounds and optional locale. Apply rechecks the full proposed file. |
 | `target <lang>/<register>`, `preview target <lang>/<register>` | Read a target profile, or propose one using JSON with `text` |
 | `terms` | Read JSON with `entries` of `{source, target, location}`. Return conflicts for a writer decision |
 

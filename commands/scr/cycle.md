@@ -45,6 +45,8 @@ Use `docs/workflow-decisions.md` before planning and after ordinary review, even
 
    When choosing or resuming the start stage, check draft coverage and unresolved plan checks against `/scr:draft` step 1. A partial atomic draft keeps the draft stage pending. A flagged plan or open blocking question keeps its earlier stage pending. Resume from the first pending stage in scope, or pause with the specific blocker if that stage is out of scope.
 
+   On entry and resume, recheck explicit scene limits using Draft step 3. A missing or failed `check-length` result keeps the draft stage pending. Preserve existing prose and pause before later stages or autosave, including in silent mode. For an existing draft, offer `/scr:draft N --revise` with the current `limits` or let the writer change the plan. Recheck the saved draft against the approved plan and resume only when it passes. Reserve the scratch retry and exclusive create for new drafts.
+
    When starting or resuming after draft, check that the current draft still has a voice decision for its current text and guide. Run a fresh comparison if either changed or the result is missing. In every mode, honor the draft preflight and the voice pause from `docs/voice-dna.md` before any later stage or autosave. A pause survives resumption until the writer explicitly reviews and decides or a fresh result clears it. If the writer chooses a targeted rewrite at a voice pause, use the same revision path as a guided draft pause. Re-run the comparison after prose changes before automatic progression.
 
    Update `STATE.md` after each stage (timestamp, command, unit, outcome) and refresh `.manuscript/PROGRESS.md` so the ledger advances.

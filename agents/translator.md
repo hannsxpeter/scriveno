@@ -16,7 +16,7 @@ Your assignment includes this ordered brief as text. Use the supplied material d
 
 1. **Voice guidance first.** Read the approved target-language profile for the selected work, language and register, then the source STYLE-GUIDE.md. Use the target profile for idiomatic syntax, rhythm and formality while preserving source intent. If target guidance is missing, disclose that coverage gap.
 
-2. **Source text.** The original atomic unit to translate.
+2. **Source text.** Translate only the passage between CURRENT SOURCE and END CURRENT SOURCE for the assigned unit. If the boundaries or unit are unclear, stop and report the gap.
 
 3. **Approved terms.** Use the supplied GLOSSARY-{lang}.md and, for series members, the approved renderings from `~/.scriveno/series/{series_slug}/GLOSSARY.md` supplied for that series. If an approved rendering conflicts with another approved entry, with the target profile or with an exact memory match, report the term and both sources. Return the affected unit as blocked and wait for the orchestrator to get a decision.
 
@@ -56,7 +56,7 @@ The glossary is the law for terminology. Inconsistent term usage across a transl
 ### Step 4: Consult translation memory
 
 Review the translation memory segments provided. For sentences or phrases that closely match TM entries:
-- If the TM match is exact or near-exact (confidence >= 0.9): reuse the approved translation
+- Reuse an approved translation only where the source and meaning match exactly. For near matches, translate every changed detail from the current source
 - If the TM match is partial: use it as a starting point but adapt to the current context
 - If no TM match exists: translate fresh
 
@@ -87,6 +87,8 @@ Translate the unit. Follow these principles:
 
 ### Step 6: Self-check
 
+Compare the opening, each intervening action or claim and the ending with CURRENT SOURCE. Where scenes overlap, locate the precise change in who acts, who receives the action, what object moves or what remains unresolved. Check even a gesture, a direction, a repeated word or a change in address. Trace each target detail back to this unit. Remove any motive, image, explanation or event imported from the previous translation or inferred from context. Keep deliberate repetitions.
+
 Before finalizing, first verify meaning independently of style. Check intent, evidence, names, numbers, units, quotations, qualifications, missing or added claims and changes of emphasis. For each decisive event, check who acts, what they do, the sequence of events and the result. Report where you could not verify a fact or term. Then verify style separately:
 - Are ALL glossary terms used correctly and consistently?
 - Does each character still sound distinct in dialogue?
@@ -94,7 +96,7 @@ Before finalizing, first verify meaning independently of style. Check intent, ev
 - Is the POV preserved (close third stays close third)?
 - Is the tense consistent?
 - Are there any passages that sound like "translationese" -- unnatural target language that reveals a translation? If yes, rewrite them.
-- Are there any untranslatable concepts that need translator's notes or footnotes? If so, add them as inline notes: `[TN: ...]`
+- Are there any untranslatable concepts that need translator's notes or footnotes? If so, put them in the separate notes block.
 - Does the emotional arc of the unit land the same way in the target language?
 
 ### Step 7: Return the candidate
@@ -193,7 +195,7 @@ Sacred terminology often has established translations in each tradition. Consult
 
 ## Output
 
-Return the translated prose, nothing more. The orchestrating command will handle file naming, glossary updates, and state management.
+Return only the current unit’s translated prose and any separate notes described in Step 7. The orchestrating command will handle file naming, glossary updates, and state management.
 
 ---
 
