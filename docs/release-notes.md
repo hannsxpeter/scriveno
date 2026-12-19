@@ -1,6 +1,6 @@
 # Release Notes
 
-This document is the public-facing summary of what changed between package releases. For package history, see the root [CHANGELOG](../CHANGELOG.md).
+These notes describe each version as released. See the [changelog](https://github.com/hannsxpeter/scriveno/blob/main/CHANGELOG.md) for package history and [Runtime Support](runtime-support.md) for current installation and worker requirements.
 
 ## 5.0.2 - 2026-12-19
 

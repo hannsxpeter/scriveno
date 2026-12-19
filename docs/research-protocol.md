@@ -32,7 +32,7 @@ Do not create `RESEARCH.md` during `/scr:new-work`. Create it only through `/scr
 ## Research Lifecycle
 
 1. Detect a research need from `/scr:plan`, `/scr:discuss`, `/scr:scan`, `/scr:quick-write --research`, a draft requirement, or a direct `/scr:research` request.
-2. Use the researcher agent contract to gather and qualify the answer.
+2. Check the [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight). For a tool-free researcher, the coordinator gathers or accepts authorized sources and supplies verified excerpts. The researcher qualifies the answer and flags gaps. Leave unanswered questions open.
 3. If the result should persist, write or update one topic section in `RESEARCH.md`.
 4. Keep the note advisory until the writer accepts selected facts into the appropriate owner surface.
 5. Record the action in `HISTORY.log`.

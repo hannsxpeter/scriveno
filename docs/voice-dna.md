@@ -49,7 +49,7 @@ Read the work type and source options in the [Sacred text guide](sacred-texts.md
 
 ## How the drafter uses your guide
 
-Scriveno starts a fresh drafting context for each scene, section, or other smallest unit where its AI app supports isolation. It loads the style guide first, then the relevant plan and project material. When available, the previous unit's last 200 words help carry the rhythm across a break. Scriveno reports when it has to fall back to a different way of drafting or checking voice.
+For each scene, section or other atomic unit, Draft needs a [verified, isolated session](subagent-spawning-protocol.md#worker-isolation-preflight). The drafter reads the approved style guide first, followed by the plan and relevant project material. Up to 200 words from the end of the previous unit can help carry the rhythm across a break. If the host cannot isolate the drafter, Draft pauses before sharing the brief.
 
 The project guide has priority over `WRITING-RULES.md`, which contains general writing guidance. The project file `PITFALLS.md` or the installed guide for your work type adds reminders about common problems, such as a procedure with missing prerequisites. These reminders sit below the other two guides.
 
@@ -64,7 +64,7 @@ If you use the project settings directly, `draft.rigor` can be `standard` or `st
 | Score 90 or above | Pass | Continue unless drift exceeds the threshold |
 | Comparison unavailable | Unverified | Pause automatic progression and show what verification is missing |
 
-Only a fresh comparison supplies a score. Where the host supports an isolated prompt but no native worker, run the comparison in that context and disclose the fallback. Where only the drafter's self-check is available, disclose it and report unverified. Use the cited passages and your own reading to judge the result.
+Only a fresh, isolated comparison supplies a score. If the request permits fallback, the host can run a verified separate session and must disclose it. A native-only request stops when no eligible native worker is available. A drafter's self-check leaves the score unverified. Use the cited passages and your own reading to judge the result.
 
 All scored rows use `drift = (100 - score) / 100`. Pause when drift **exceeds** the threshold. Equality is permitted. The default threshold is 0.3. Keep the existing `voice.drift_threshold` value and report all reasons that fired. On upgrade, scores 70 through 74 now pause under the below-75 rule even when the stored threshold permits them. A tighter threshold can pause a result in any scored band. A score in the warning band is still reported if drafting can continue.
 

@@ -4,7 +4,7 @@
 
 It works inside an AI app you already use, such as Claude Code, Codex or OpenCode. Your drafts, notes and editorial decisions live together in a folder you can open in any text editor.
 
-[Get started](docs/getting-started.md) · [Read a sample scene](data/demo/.manuscript/drafts/body/1-the-letter-DRAFT.md) · [Browse the guides](docs/README.md) · [What's new in 5.0](docs/release-notes.md)
+[Get started](docs/getting-started.md) · [Read a sample scene](data/demo/.manuscript/drafts/body/1-the-letter-DRAFT.md) · [Browse the guides](docs/README.md) · [Release notes](docs/release-notes.md)
 
 ## Start writing
 
@@ -58,7 +58,7 @@ A fresh install includes **36 core commands**. Use the ones that fit the way you
 | Put the work away | Use `/scr:save` for a local checkpoint or `/scr:pause-work` for a handoff. Saving uses Git and may require permission. |
 | Return after a break | `/scr:catch-up` separates drafts, plans and open decisions. `/scr:next` suggests one step and waits for you. |
 
-**Want three opinions?** Ask `/scr:council 1-4` for a strict Critic, a generous Advocate and a balanced Editor. Each reads the same draft separately using your current model. You see where they agree and where they disagree. If the app can't isolate those readings, Scriveno offers ordinary editorial review. [How the Council works](docs/editorial-council.md)
+**Want three opinions?** Ask `/scr:council 1-4` for a strict Critic, a generous Advocate and a balanced Editor. Each reads the same draft separately using your current model. You see where they agree and where they disagree. If the app can't isolate the readers, you can request an ordinary editorial review instead. A native-only request stops without sending the brief. [How the Council works](docs/editorial-council.md)
 
 **Want to work in batches?** `/scr:cycle 5` takes one section through discussion, drafting, revision and a save. `/scr:autopilot` can cover several sections. In `/scr:settings`, you can opt into recaps, story checks and editorial panels. Required decisions still pause the run. [Choose your checkpoints](docs/workflow-decisions.md)
 
@@ -100,4 +100,4 @@ For a read-only report, run `npx @hxp-tools/scriveno@latest status --project .` 
 
 </details>
 
-**Version:** 5.0.2 · [Release history](CHANGELOG.md) · [MIT license](LICENSE)
+**Version:** 5.0.2 · [Release history](https://github.com/hannsxpeter/scriveno/blob/main/CHANGELOG.md) · [MIT license](LICENSE)

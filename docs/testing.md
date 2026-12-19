@@ -1,54 +1,22 @@
 # Testing
 
-Scriveno uses Node’s built-in test runner to lock the shipped command, docs, installer, and package surfaces against regression.
-
-## Test runner
-
-The root `package.json` defines:
-
-```json
-"scripts": {
-  "test": "node --test --test-concurrency=3 test/*.test.js",
-  "pack:check": "npm pack --dry-run",
-  "pack:repro": "node scripts/check-pack-reproducibility.js",
-  "policy:check": "node scripts/check-writing-policy.js",
-  "release:check": "npm test && npm run policy:check && npm run pack:repro && npm run pack:check",
-  "prepublishOnly": "npm run release:check"
-}
-```
-
-That means:
-
-- `npm test` runs the whole test suite
-- `npm run pack:check` verifies the package contents that would ship
-- `npm run pack:repro` packs twice with lifecycle scripts disabled and network access blocked, then compares exact digests and normalized manifests
-- `npm run policy:check` scans tracked text files for the repo writing policy
-- `npm run release:check` runs tests, policy checks, and package checks
-- publishing is guarded by `release:check` through `prepublishOnly`
+Run these commands from the checkout. The scripts in `package.json` define the checks.
 
 ## Run the suite
 
-Full run:
+| Change | Command |
+| --- | --- |
+| Commands or routing during development | `node --test test/commands.test.js test/constraints.test.js test/auto-invoke-engine.test.js` |
+| Guides, README or package links | `node --test test/writer-docs.test.js test/package.test.js` |
+| Documentation or prompts | `npm run policy:check` |
+| Full verification | `npm test` and `npm run policy:check` |
+| Release candidate | `npm run release:check` |
 
-```bash
-npm test
-```
+The release check includes full verification, compares two offline package builds and lists the files that would ship. The `prepublishOnly` hook runs it again during publication. Follow the [release checklist](release-checklist.md) for signing and publication.
 
 Use Node 24 for development. On Node 20, the test runner needs [20.10 or later for `--test-concurrency`](https://nodejs.org/docs/latest-v20.x/api/cli.html#--test-concurrency). The installer still supports Node 20.0 and later.
 
 The suite runs up to three test files at once. This limits disk contention when several tests install full profiles into temporary projects. Each installer keeps its existing timeout.
-
-To run the same suite directly with Node, use
-
-```bash
-node --test --test-concurrency=3 test/*.test.js
-```
-
-Target one or two files while iterating:
-
-```bash
-node --test test/package.test.js test/constraints.test.js
-```
 
 ## What is covered
 
@@ -78,7 +46,9 @@ Use these when changing command registration, work-type counts, or adaptive term
 
 Use these when touching `bin/install.js`, runtime docs, or installer target messaging:
 
-- `test/installer.test.js`
+- `test/install.test.js` checks scoped repair, backups and repeat installs.
+- `test/installer.test.js` covers installer output.
+- `test/worker-isolation.test.js` checks preflight instructions, role names and launch settings. Only a [live host check](subagent-spawning-protocol.md#worker-isolation-preflight) can establish isolation.
 - `test/phase14-runtime-credibility.test.js`
 - `test/phase16-trust-regression.test.js`
 
@@ -86,6 +56,8 @@ Use these when touching `bin/install.js`, runtime docs, or installer target mess
 
 Use these when changing README, docs, shipped-assets claims, or milestone trust wording:
 
+- `test/writer-docs.test.js` checks local links, section titles and command examples in the checkout.
+- `test/package.test.js` checks linked files and directories against the npm package listing.
 - `test/phase13-launch-surface-integrity.test.js`
 - `test/phase15-proof-artifacts-positioning.test.js`
 - `test/first-run-proof-surface.test.js`
@@ -107,7 +79,7 @@ Use these when changing milestone-specific capabilities:
 
 - `test/recommendation-routing.test.js` covers Catch Up, Director and Council recommendations.
 - `test/workflow-decisions.test.js` covers authorized checkpoints and pauses.
-- `test/council.test.js` covers isolation and saved reports.
+- `test/council.test.js` checks the isolation evidence required by Council and the saved reports.
 - `test/save-checkpoint.test.js` and `test/history-version-contract.test.js` cover save verification and version history.
 - `test/t3-provider.test.js`, `test/t3-wait.test.js` and `test/opencode-runtime.test.js` cover provider routing, wait receipts and OpenCode installs.
 
@@ -139,19 +111,7 @@ Add or extend tests when a change affects:
 
 If a user-facing claim can silently drift, it probably deserves a test.
 
-## Package checks outside the test runner
-
-Use the standard release gate to run the tests, writing policy scan, two-pack reproducibility comparison and package listing.
-
-```bash
-npm run release:check
-```
-
-For docs, prompt, command markdown, and release-note changes, run:
-
-```bash
-npm run policy:check
-```
+## Additional checks
 
 When changing proactive routing, runtime install paths, or agent surfaces, also run:
 
@@ -172,19 +132,6 @@ node --test test/proof-replay.test.js
 ```
 
 That test replays the flagship novel, technical runbook, and publishing-package fixtures from `data/proof/replay/golden-workflows.json`, checks the Voice DNA paired samples through `lib/voice-dna-eval.js`, and verifies the host-capture queue stays honest.
-
-Use the [Release Checklist](release-checklist.md) for publishing, tagging and verifying the package.
-
-## Practical workflow
-
-For most changes:
-
-1. run the targeted test files first
-2. make the fix
-3. rerun the targeted files
-4. run `npm test`
-5. if docs, prompts, commands, or release notes changed, run `npm run policy:check`
-6. if packaging or release docs changed, run `npm run release:check`
 
 ## Related docs
 

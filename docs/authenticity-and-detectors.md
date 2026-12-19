@@ -35,17 +35,7 @@ The workflow is a calm path from "a detector flagged me" to "what should I inspe
 
 ## Scriveno Policy
 
-The project config records this policy:
-
-```json
-"authenticity": {
-  "external_detector_scores": "context_only",
-  "preserve_process_evidence": true,
-  "detector_optimization": "never"
-}
-```
-
-This means:
+The [project config](configuration.md#project-config) sets `external_detector_scores` to `context_only`, `preserve_process_evidence` to `true` and `detector_optimization` to `never`.
 
 - External detector scores may be recorded in reports, but they do not set Scriveno's score.
 - Diagnostics inspect the prose itself, with STYLE-GUIDE.md as the voice authority.

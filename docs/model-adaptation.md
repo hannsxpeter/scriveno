@@ -27,7 +27,7 @@ This guide is the codebase-level bridge between runtime installation and model b
 
 ## Shared Workflow Prompts
 
-The shared prompts define these workflows. Use the active profile to determine which commands are installed. Follow the [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight) before dispatch.
+The shared prompts define these workflows. Use the active profile to determine which commands are installed. Follow the [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight) before dispatch. A native-only request excludes every fallback. When no native launch qualifies, withhold the brief, report `unverified` and stop.
 
 - neutral `RESEARCH.md` notes governed by `docs/research-protocol.md`
 - `/scr:research` researcher fan-out for source-grounded advisory notes

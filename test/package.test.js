@@ -113,6 +113,24 @@ describe('npm pack dry-run', () => {
     assert.ok(!packFiles.has('agents/catalog.yaml'), 'npm pack should exclude the project pillar catalog');
   });
 
+  it('ships the local link targets in the README, guides and proof notes', () => {
+    const missing = [];
+    for (const file of packFiles) {
+      if (file !== 'README.md' && !/^(?:docs|data\/proof)\/.+\.md$/.test(file)) continue;
+      const text = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+      for (const [, url] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        const relative = url.split(/[?#]/)[0];
+        if (!relative || /^[a-z][a-z\d+.-]*:/i.test(relative)) continue;
+        const target = path.posix.join(path.posix.dirname(file), decodeURIComponent(relative));
+        // The tarball lists files, including children of linked directories.
+        if (packFiles.has(target)) continue;
+        const prefix = path.posix.join(target, '/');
+        if (![...packFiles].some(entry => entry.startsWith(prefix))) missing.push(`${file} links to ${url}`);
+      }
+    }
+    assert.deepEqual(missing, []);
+  });
+
   it('includes demo manuscript files', () => {
     assert.ok(
       packFiles.has('data/demo/.manuscript/STYLE-GUIDE.md'),

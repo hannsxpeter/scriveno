@@ -8,6 +8,8 @@ Commands marked with **adaptive terminology** use your work type's `command_unit
 
 Use the terminal CLI for runtime and project audits such as `scriveno status --project .`, `scriveno sync --check`, `scriveno smoke`, `scriveno agents`, and `scriveno routes`. See [Auto-Invoke Policy](auto-invoke-policy.md) and [Route Graph Audit](route-graph.md).
 
+Commands that delegate work must pass the [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight). A prompt listed by `scriveno agents` does not establish isolation. If you request native workers only and no verified launch qualifies, Scriveno withholds the brief and reports `unverified`.
+
 ## Table of Contents
 
 1. [Core](#core) -- The main workflow: create, discuss, plan, draft, review, submit
@@ -2360,7 +2362,7 @@ Complements `/scr:health` (structural fixer) by interrogating whether the *recor
 ```
 /scr:sync --repair --runtime codex --project
 ```
-Preview one scoped repair. Add `--apply` to apply the reviewed changes.
+Preview one [scoped repair](runtime-support.md#runtime-smoke-and-agent-checks). Check the shared worker protocol as well as the selected runtime’s files. Add `--apply` to apply the reviewed changes.
 
 ---
 
@@ -2556,12 +2558,7 @@ Start a dedicated conversation about your magic system that you can return to an
 ```
 Review and adjust your project configuration -- work type, autopilot profile, developer mode, voice drift threshold, and the `draft` block (drafter quality controls).
 
-**Drafter quality knobs (1.6.0+):**
-- `draft.rigor`: `standard` or `strict`. Strict prepends a per-sentence rules check, useful when routing to weaker models.
-- `draft.context_profile`: `minimal`, `standard`, or `full`. Controls how much context the drafter loads per atomic unit. `minimal` saves tokens; `full` loads cross-document references for sacred-work continuity.
-- `draft.pitfalls_enabled`: `true` or `false`. When `false`, skip loading the per-work-type pitfall pack from `templates/pitfalls/<work_type>.md`. WRITING-RULES.md still loads.
-
-See [Drafter Quality](drafter-quality.md) for the full system and model-tier recommendations.
+Adjust `draft.rigor`, `draft.context_profile` and `draft.pitfalls_enabled` to control how the drafter uses context and checks each passage. See the [project defaults](configuration.md#project-config) and [drafter quality settings](drafter-quality.md#choosing-drafting-settings).
 
 ---
 
