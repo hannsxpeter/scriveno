@@ -2,6 +2,20 @@
 
 These notes describe each version as released. See the [changelog](https://github.com/hannsxpeter/scriveno/blob/main/CHANGELOG.md) for package history and [Runtime Support](runtime-support.md) for current installation and worker requirements.
 
+## 5.0.4 - 2026-12-19
+
+### Keep the current scene clear in translation
+
+The [translation brief](translation.md) labels the current source and marks the verified previous ending as context. Before saving, Scriveno checks for outdated inputs and rejects copies of the previous translation when the source differs.
+
+### Honor draft limits and preserve linked passages
+
+[Drafting](drafter-quality.md) checks explicit word limits on the exact scene before accepting it, including after a restart or research retry. Existing drafts can be corrected through an approved edit. During [revision](voice-dna.md), protect a setup and its payoff as one passage and compare the full scene before proposing a change.
+
+### Update to 5.0.4
+
+Run `npx @hxp-tools/scriveno@5.0.4`, select your existing app and installation location, then start a new session.
+
 ## 5.0.3 - 2026-12-19
 
 ### Keep native-only assignments private

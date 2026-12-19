@@ -100,4 +100,4 @@ For a read-only report, run `npx @hxp-tools/scriveno@latest status --project .` 
 
 </details>
 
-**Version:** 5.0.3 · [Release history](https://github.com/hannsxpeter/scriveno/blob/main/CHANGELOG.md) · [MIT license](LICENSE)
+**Version:** 5.0.4 · [Release history](https://github.com/hannsxpeter/scriveno/blob/main/CHANGELOG.md) · [MIT license](LICENSE)

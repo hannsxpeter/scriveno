@@ -2,6 +2,12 @@
 
 All notable package-level changes to `scriveno` are documented here.
 
+## 5.0.4 - 2026-12-19
+
+- Label the current source and previous translation separately, including without a glossary. Reject stale inputs and copies of the previous scene before saving.
+- Check hard word limits against the exact draft before accepting it, including after a restart. Check the full scene again when previewing and applying an approved edit.
+- Protect the setup and payoff together during revisions. Compare the whole passage and withhold edits that weaken it.
+
 ## 5.0.3 - 2026-12-19
 
 - Documented the restricted Claude Code 2.1.353 setup that passed native worker isolation checks. A trusted host must verify each assignment outside the writing project.
