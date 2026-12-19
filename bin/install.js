@@ -233,7 +233,7 @@ ${PKG.description}
 - This \`SKILL.md\` is the generic host surface for Manus, Kimi-compatible hosts, and any runtime without a dedicated adapter.
 - Scriveno does not choose the underlying model. The host owns model selection and native worker support.
 - Use the installed files as source of truth: \`commands/scr/\`, \`agents/\`, shared \`.scriveno/templates/RESEARCH.md\`, shared \`.scriveno/docs/model-adaptation.md\`, and shared \`.scriveno/docs/subagent-spawning-protocol.md\`.
-- Apply the installed command's worker isolation preflight before dispatch. If native isolation is unverified, use the named prompt from \`agents/\` in a separate session with enforced isolation and report \`prompt-run fallback used\` only if it ran.
+- Apply the installed command's worker isolation preflight before dispatch. A native-only request without a qualified path launches nothing. Report it unverified and stop. Otherwise, if native isolation is unverified, use the named prompt from \`agents/\` in a separate session with enforced isolation as the verified fallback and report \`prompt-run fallback used\` only if it ran.
 - Latest shared adaptations include neutral \`RESEARCH.md\` notes, \`/scr:research\` researcher fan-out, \`/scr:scan --deep\` read-only auditors, planning preflight workers, editor diagnostic workers, and autopilot lookahead workers.
 - For smaller or weaker models, keep \`STYLE-GUIDE.md\` sovereign and prefer \`draft.rigor: strict\` plus \`draft.context_profile: minimal\` when drafting.
 
@@ -533,7 +533,7 @@ ${argumentsLine}
 
 ## Model and Runtime Rules
 ${entry.commandRef === '/scr:save' ? '- Check the active Git write permissions before any preparation. Read-only Git access and workspace writes do not imply permission to lock the index. Use the installed Save permission rules and see the matching .scriveno/docs/codex-save.md for recovery. Never change the sandbox or Git configuration.\n' : ''}- Codex owns the underlying model and any native agent APIs. Scriveno supplies source prompts, context limits, fallback behavior, and merge rules.
-- Use shared \`.scriveno/docs/model-adaptation.md\` and \`.scriveno/docs/subagent-spawning-protocol.md\` for worker fan-out. Apply the installed command's worker isolation preflight before dispatch. If native isolation is unverified, use the matching installed prompt from \`.codex/agents\` in a separate session with enforced isolation and report \`prompt-run fallback used\` only if it ran.
+- Use shared \`.scriveno/docs/model-adaptation.md\` and \`.scriveno/docs/subagent-spawning-protocol.md\` for worker fan-out. Apply the installed command's worker isolation preflight before dispatch. A native-only request without a qualified path launches nothing. Report it unverified and stop. Otherwise, if native isolation is unverified, use the matching installed prompt from \`.codex/agents\` in a separate session with enforced isolation as the verified fallback and report \`prompt-run fallback used\` only if it ran.
 - Treat \`templates/RESEARCH.md\` and project \`RESEARCH.md\` files as advisory research context, never canon by themselves.
 - Preserve the latest shared adaptations: \`/scr:research\` researcher fan-out, \`/scr:scan --deep\` read-only auditors, planning preflight workers, editor diagnostic workers, and autopilot lookahead workers.
 </codex_skill_adapter>
@@ -2996,6 +2996,8 @@ function renderRuntimeInstall(paths, profile, projectRoot) {
   }
 }
 
+const GOVERNING_PROTOCOL = 'docs/subagent-spawning-protocol.md';
+
 function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}) {
   const desired = renderRuntimeInstall(paths, profile, projectRoot);
   const { manifest } = autoInvokeEngine.readRuntimeManifest(paths);
@@ -3049,8 +3051,9 @@ function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}
     });
   }
   if (repair) {
-    const shared = [...autoInvokeEngine.REQUIRED_SHARED_FILES, ...autoInvokeEngine.MODEL_ADAPTATION_DOCS,
-      ...autoInvokeEngine.runtimeGuides(paths.runtimeKey)];
+    // Each shared key is listed once so no file gets two operations in one apply.
+    const shared = new Set([...autoInvokeEngine.REQUIRED_SHARED_FILES, ...autoInvokeEngine.MODEL_ADAPTATION_DOCS,
+      ...autoInvokeEngine.runtimeGuides(paths.runtimeKey)]);
     for (const key of shared) {
       const file = path.join(paths.root, '.scriveno', key);
       const current = scopedFile(paths.root, file, paths.scope);
@@ -3058,7 +3061,9 @@ function planRuntimeInstall(paths, profile, projectRoot, { repair = false } = {}
         const content = fs.readFileSync(path.join(PKG_ROOT, key));
         operations.unshift({ root: paths.root, scope: paths.scope, file, current, content, operation: 'add' });
       } else if (current.state !== 'present') blocked.push({ file, reason: current.state });
-      else if (paths.runtimeKey === 'opencode' && autoInvokeEngine.REQUIRED_SHARED_FILES.includes(key)) {
+      // A prior install can keep the old deny-all protocol, which smoke counts as present. Refresh only that governing file.
+      else if (key === GOVERNING_PROTOCOL
+        || (paths.runtimeKey === 'opencode' && autoInvokeEngine.REQUIRED_SHARED_FILES.includes(key))) {
         const content = fs.readFileSync(path.join(PKG_ROOT, key));
         if (!content.equals(current.content)) {
           operations.unshift({ root: paths.root, scope: paths.scope, file, current, content, operation: 'replace' });
