@@ -2,6 +2,18 @@
 
 These notes describe each version as released. See the [changelog](https://github.com/hannsxpeter/scriveno/blob/main/CHANGELOG.md) for package history and [Runtime Support](runtime-support.md) for current installation and worker requirements.
 
+## 5.0.3 - 2026-12-19
+
+### Keep native-only assignments private
+
+If you request native workers only, Scriveno now stops before sharing your text when the host cannot verify isolation. It reports the step as `unverified` and leaves it open. It will not switch to a separate prompt session.
+
+The [verified Claude Code 2.1.353 setup](subagent-spawning-protocol.md#native-agents-file-profile) requires a trusted host outside your writing project. The host starts a fresh session for each assignment. Readers have no tools, and a drafter can write only the assigned new draft. Installing Scriveno alone does not set up this host.
+
+### Update to 5.0.3
+
+Run `npx @hxp-tools/scriveno@5.0.3`, choose your existing app and installation location, then start a new session. If you use installation repair, it now backs up an outdated worker protocol before replacing it. Your manuscript needs no conversion.
+
 ## 5.0.2 - 2026-12-19
 
 ### Resume a chapter without skipping earlier scenes

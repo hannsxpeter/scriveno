@@ -210,8 +210,8 @@ describe('provenance hygiene command surface', () => {
     assert.match(changelog, /provenance-clean/);
   });
 
-  // check-tests: allow renamed from documents the 5.0.1 installed-package and release contract
-  it('documents the 5.0.2 installed-package and release contract', () => {
+  // check-tests: allow renamed from documents the 5.0.2 installed-package and release contract
+  it('documents the 5.0.3 installed-package and release contract', () => {
     const guide = read('docs/provenance-hygiene.md');
     const readme = read('README.md');
     const releaseNotes = read('docs/release-notes.md');

@@ -2,6 +2,12 @@
 
 All notable package-level changes to `scriveno` are documented here.
 
+## 5.0.3 - 2026-12-19
+
+- Documented the restricted Claude Code 2.1.353 setup that passed native worker isolation checks. A trusted host must verify each assignment outside the writing project.
+- Fixed native-only requests so Scriveno withholds the brief and stops when the host cannot verify isolation.
+- Updated installation repair to back up and replace an outdated worker protocol. Corrected command examples and added checks for links in the packaged guides.
+
 ## 5.0.2 - 2026-12-19
 
 - Fixed handoffs between planning, research, drafting and review. A missing source or unresolved plan issue now keeps the affected work open.
