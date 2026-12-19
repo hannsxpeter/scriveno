@@ -3,7 +3,7 @@ godpowers: 7
 project: scriveno
 stage: review
 verify: npm test
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 # scriveno
 
@@ -11,7 +11,7 @@ updated: 2026-12-18
 Deliver Scriveno 4.1 through 5.0 so writers can return to a manuscript, track its story, review it with three editors and preserve their own voice. Recommend the next useful action while keeping creative decisions with the writer.
 
 ## Now
-- The maintainer approved 5.0.1 for release under the [signed release checklist](../docs/release-checklist.md) and deferred the reader studies. Catch Up, Story Director and Editorial Council are available in the 36-command core and 130-command full catalog.
+- The maintainer requested 5.0.2 for release under the [signed release checklist](../docs/release-checklist.md) and deferred the reader studies. Catch Up, Story Director and Editorial Council are available in the 36-command core and 130-command full catalog.
 - Suggestions remain read-only. [Autopilot and Cycle](../docs/workflow-decisions.md) use explicit opt-in checkpoints and keep mandatory stops. Approved choices, voice calibration and review coverage are separate.
 - The [host captures](../data/proof/runtime-parity/README.md) now include a verified local Claude save after a refusal, a separate isolated Council, a typed Codex save with scoped Git access, native OpenCode discovery and Next, and [T3 Code](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md) with Codex, Claude Code and OpenCode. The [evaluation](../data/proof/voice-dna/EVALUATION.md) includes a 20-chapter exercise, two targeted edits and 18 translated passages. Blind human observations are still zero.
 - The [T3 retest](../data/proof/runtime-parity/t3-code/TRANSCRIPT.md#retest-after-the-corrections) verified the Claude Code and OpenCode pickers, both live returns, a conditional impact check, a named OpenCode save and resuming a local wait. All twelve state and view combinations have regression coverage.

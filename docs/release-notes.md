@@ -2,6 +2,24 @@
 
 This document is the public-facing summary of what changed between package releases. For package history, see the root [CHANGELOG](../CHANGELOG.md).
 
+## 5.0.2 - 2026-12-19
+
+### Resume a chapter without skipping earlier scenes
+
+If you finish the second scene after a break, the [voice check](voice-dna.md) now reviews both scenes against your guide. A missing scene or a change to the text during review prevents Scriveno from accepting a stale score. Drafting also pauses when a plan still needs revision or a required source is missing.
+
+### Keep manuscript access within the assignment
+
+Before handing work to another agent, Scriveno checks the host against the [verified launch list](subagent-spawning-protocol.md#verified-launch-list). On Claude Code 2.1.353, the native agent could see material outside its assignment in a live test. Scriveno now requires a verified separate session on that version. If none is available, it tells you which step could not run and keeps the brief private.
+
+### Carry translated wording into the next scene
+
+When you have an approved [target-language profile](translation.md), the translator receives it before the source guide. Scenes run in order. After a restart, the next translator can use the ending of the previous translation when its source, saved text, profile and register still match. Review the suggested wording before accepting it.
+
+### Update to 5.0.2
+
+Run `npx @hxp-tools/scriveno@5.0.2`, select your existing app and install location, then start a new session. Your manuscript needs no conversion.
+
 ## 5.0.1 - 2026-12-18
 
 ### Follow a manuscript from idea to publication

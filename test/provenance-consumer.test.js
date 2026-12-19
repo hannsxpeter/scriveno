@@ -355,7 +355,7 @@ describe('P-MUST-16: packed provenance consumer proof', { concurrency: 1 }, () =
     assert.equal(typeof installer.runProvenanceCheck, 'function');
     assert.equal(typeof installer.runProvenanceClean, 'function');
     assert.equal(typeof installer.parseArgs, 'function');
-    assert.equal(require(path.join(packageRoot, 'package.json')).version, '5.0.1');
+    assert.equal(require(path.join(packageRoot, 'package.json')).version, '5.0.2');
   });
 
   it('runs provider audit success as normalized JSON', async () => {

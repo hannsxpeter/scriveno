@@ -2,6 +2,13 @@
 
 All notable package-level changes to `scriveno` are documented here.
 
+## 5.0.2 - 2026-12-19
+
+- Fixed handoffs between planning, research, drafting and review. A missing source or unresolved plan issue now keeps the affected work open.
+- Required a verified isolation boundary before sharing manuscript material with a worker. When no eligible session is available, Scriveno withholds the brief and reports the blocked step.
+- Fixed chapter voice checks after a restart or edit. Reviews must cover every current scene in order, including unchanged scenes.
+- Put the approved target-language profile first in translation briefs and carried verified endings forward between scenes. Changes to the source, translation, profile or register invalidate the previous ending.
+
 ## 5.0.1 - 2026-12-18
 
 - Rewrote the README, installer introduction and [guide index](docs/README.md) around a writer's path from an idea or imported draft to a finished edition.
