@@ -17,7 +17,7 @@ This guide is the codebase-level bridge between runtime installation and model b
 | Runtime family | Installed surface | Model adaptation |
 |----------------|-------------------|------------------|
 | Codex | `$scr-*` skills, mirrored command files, agent prompts, and `.toml` metadata | Run the isolation preflight before using a native worker or a separate session with the matching prompt. |
-| Claude Code | flat `/scr-*` command files plus agent prompts | Use a verified separate session with the installed prompt for isolated work on affected or unproven native hosts. |
+| Claude Code | flat `/scr-*` command files plus agent prompts | Use native `Agent` only through the trusted-host profile [`claude-2.1.353-agents-file`](subagent-spawning-protocol.md#native-agents-file-profile), or a verified separate session with the installed prompt. Other native launches are ineligible. |
 | Cursor, Gemini CLI, OpenCode, Copilot, Windsurf, Antigravity | nested `/scr:*` commands plus agent prompts (OpenCode uses `/scr/name`) | Run the isolation preflight before using a native worker or a separate session with the matching prompt. |
 | Manus and generic skill hosts | bundled `SKILL.md`, mirrored commands, and agent prompts | Treat `SKILL.md` as the command index. Use the matching command file and agent prompt under the same isolation preflight. |
 | Perplexity Desktop | guided local-MCP setup | Do not assume workers. Use connector-backed file reads and report no native spawned agents. |
