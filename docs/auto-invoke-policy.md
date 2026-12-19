@@ -84,11 +84,11 @@ Run these read-only checks in `/scr:next`, `/scr:progress`, and closeouts for ma
 
 - If `STATE.md`, `CONTEXT.md`, `HISTORY.log`, or draft mtimes disagree, suggest `/scr:scan`.
 - If voice or continuity reports have unresolved issues, suggest `/scr:voice-check`, `/scr:continuity-check`, or `/scr:editor-review`.
-- If plan files exist with no corresponding drafts, suggest `/scr:draft` before reopening planning.
+- If a unit has a ready plan and needs drafting, suggest `/scr:draft`. Suggest `/scr:discuss` for an unresolved blocking question and `/scr:plan` for a flagged plan check. Suggest `/scr:scan` when plan evidence cannot be verified.
 - If drafts exist without review coverage, suggest `/scr:editor-review` before export.
 - If editor notes or track proposals exist, suggest `/scr:editor-review --notes`, `/scr:editor-review --respond`, or `/scr:track`.
 - If note files contain unresolved items, suggest `/scr:check-notes`.
-- If translation folders exist or config lists target languages, suggest translation follow-ups.
+- For a language with translated drafts, suggest `/scr:back-translate` if the full-language report is missing, unreadable, older than the source or translated drafts, or explicitly partial, blocked, or unverified. A scoped review file does not satisfy the full-language check.
 - If front matter, back matter, blurb, or cover handoff assets are missing, surface the specific publishing prerequisite before packaging. Front matter and back matter should route to `/scr:front-matter` and `/scr:back-matter`, not be described as export work.
 - If publishing prerequisites look present but `.manuscript/reviews/PREPUBLISH-REVIEW.md` is missing, suggest `/scr:prepublish-review` before technical packaging.
 - If export outputs are older than source files, suggest `/scr:export` or `/scr:publish`.
@@ -122,6 +122,9 @@ Spawn or prompt-run fallback is appropriate when the command already implies a s
 - `/scr:voice-check` invokes `voice-checker`.
 - `/scr:continuity-check` invokes `continuity-checker`.
 - `/scr:translate` invokes `translator` per unit.
+- `/scr:back-translate` uses two command-local roles, `blind meaning reviewer` and `target style reviewer`, in separate contexts. Suggest verification when translated drafts need a current full-language report.
+- `/scr:quick-write --research` adds `researcher`. `--full` adds `researcher`, `continuity-checker`, and `voice-checker`. Default and `--discuss` run in context without workers. All modes draft in the current conversation.
+- `/scr:director --deep` may invoke `story-director` for a targeted read-only diagnostic. Ordinary inspection runs in context, and `--refresh` requires writer authorization.
 - `/scr:beta-reader` invokes a beta reader persona.
 - `/scr:map-manuscript` invokes analysis workers, or isolated sequential analysis if parallel workers are unavailable.
 - `/scr:editor-review` invokes revision diagnostics only for flagged issue groups.

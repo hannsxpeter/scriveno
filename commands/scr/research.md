@@ -28,6 +28,8 @@ Load:
 
 ## Worker Fan-Out
 
+The explicit `/scr:research` request authorizes public-source lookup within the requested topic and the writer's stated limits. In each worker brief, state the bounded question, relevant evidence and authorized sources and tools, including WebSearch and WebFetch or the host equivalents when available. Carry any local-only instruction into the brief and keep private project excerpts and identifiers out of public queries.
+
 Use the installed `agents/researcher.md` prompt as the research authority. If the topic spans multiple angles, spawn one focused researcher worker per relevant angle and merge the findings into one topic section:
 
 - craft and genre

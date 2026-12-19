@@ -28,11 +28,11 @@ Use `docs/workflow-decisions.md` before planning and after ordinary review, even
 
 0. **Bootstrap (context-cost protocol).** Read `.manuscript/CONTEXT.md` first if it exists and is fresh (its `Updated` timestamp is newer than `STATE.md` and the newest file in `.manuscript/drafts/body/`); use it for orientation and skip the matching raw-file loads. Still read `OUTLINE.md` for unit ordering, `RECORD.md` when present, and `config.json` for the `autosave` and `command_unit` settings. See `docs/context-protocol.md` for the contract.
 
-1. **Resolve the unit.** If `N` was omitted, infer the earliest unit that has not completed the cycle from `.manuscript/PROGRESS.md` or `STATE.md`, and state it before proceeding. Confirm the unit exists in `OUTLINE.md`; if it does not, route to `/scr:outline` or `/scr:discuss`. Never re-draft a unit that `STATE.md` shows as submitted unless the writer explicitly asks.
+1. **Resolve the unit.** If `N` was omitted, infer the earliest unit that has not completed the cycle from `.manuscript/PROGRESS.md` or `STATE.md`, and state it before proceeding. Confirm the unit exists in `OUTLINE.md`; if it does not, route to `/scr:outline` or `/scr:discuss`. A submitted unit stays locked during a cycle. To revise it, start an authorized new revision first.
 
 2. **Read `.manuscript/config.json`** for `command_unit` (adaptive naming), the `autosave` block (`enabled`, `after`), and `voice.drift_threshold`.
 
-3. **Determine the start stage.** Default to the first incomplete stage for this unit (discuss if undiscussed, plan if unplanned, draft if undrafted, and so on). If `--from <stage>` is set, start there instead. Run each remaining stage in order through `save`.
+3. **Determine the start stage.** Default to the first incomplete stage for this unit (discuss if undiscussed, plan if unplanned, draft if undrafted, and so on). Treat an explicit `--from` as the lower bound of the authorized scope. Run each remaining stage in order through `save` after checking the handoff.
 
 4. **Run each stage** by invoking the canonical command for the unit, in order:
    - `/scr:discuss N` -- shape the unit
@@ -43,14 +43,18 @@ Use `docs/workflow-decisions.md` before planning and after ordinary review, even
    - `/scr:submit N` -- lock the unit
    - `/scr:save` -- bank the git checkpoint (always the final stage)
 
-   When starting or resuming after draft, check that the current draft still has a voice decision for its current text and guide. Run a fresh comparison if either changed or the result is missing. In every mode, honor the draft preflight and the voice pause from `docs/voice-dna.md` before any later stage or autosave. A pause survives resumption until the writer explicitly reviews and decides or a fresh result clears it. Re-run the comparison after prose changes before automatic progression.
+   When choosing or resuming the start stage, check draft coverage and unresolved plan checks against `/scr:draft` step 1. A partial atomic draft keeps the draft stage pending. A flagged plan or open blocking question keeps its earlier stage pending. Resume from the first pending stage in scope, or pause with the specific blocker if that stage is out of scope.
+
+   When starting or resuming after draft, check that the current draft still has a voice decision for its current text and guide. Run a fresh comparison if either changed or the result is missing. In every mode, honor the draft preflight and the voice pause from `docs/voice-dna.md` before any later stage or autosave. A pause survives resumption until the writer explicitly reviews and decides or a fresh result clears it. If the writer chooses a targeted rewrite at a voice pause, use the same revision path as a guided draft pause. Re-run the comparison after prose changes before automatic progression.
 
    Update `STATE.md` after each stage (timestamp, command, unit, outcome) and refresh `.manuscript/PROGRESS.md` so the ledger advances.
 
 5. **Guided pauses (default).** Unless `--silent` is set, pause after each prose-touching stage and wait for the writer:
    - after **draft**, after **editor-review** when it produced revision plans, and after **line-edit**
    - show a one-sentence summary plus the last ~200 words touched (so the writer can spot-check voice without opening files), then prompt **"approve / revise / stop"**
-   - **approve** -- continue to the next stage; **revise** -- re-run the current stage with the writer's feedback incorporated; **stop** -- save the current position to `STATE.md` and exit with a `Next commands:` block (resume later with `/scr:cycle N --from <stage>`)
+   - **approve** continues to the next stage when its gates permit.
+   - To **revise** a draft, ask for the writer's direction and use `/scr:draft N --revise`. Keep the draft stage pending until the writer approves the exact edit and the fresh voice decision permits progression. For a different stage, re-run that stage with the writer's feedback.
+   - **stop** saves the current position to `STATE.md` and exits with a `Next commands:` block. Resume later with `/scr:cycle N --from <stage>`.
    - `submit` and `save` are deterministic bookkeeping; they do not pause.
 
 6. **Silent mode.** With `--silent`, run all stages in order without pausing, then end with the save. Still honor blocking conditions rather than pushing past them: if `draft` hits a `QUESTION: Blocking`, if `editor-review` surfaces an unresolved issue, or if the canonical voice decision pauses progression, stop and report.

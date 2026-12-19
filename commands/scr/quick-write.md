@@ -19,7 +19,7 @@ Write a scene, passage, or chapter outside the full planning workflow.
 
 ## Instruction
 
-Quick write is the fast path. It loads STYLE-GUIDE.md, drafts in the current conversation context (not a fresh per-unit context), and commits atomically. It runs continuity and voice checks only when you pass `--full`. For voice-critical work, prefer `/scr:draft`, which requires a calibrated guide and drafts each unit in a fresh context before verification. If this quick run uses an uncalibrated guide, say so.
+Quick-write loads STYLE-GUIDE.md, drafts in the current conversation context, and commits atomically. It runs continuity and voice checks only with `--full`. Use `/scr:draft` for a calibrated guide and fresh-context drafting per unit. If this quick run uses an uncalibrated guide, say so.
 
 ### STEP 1: GATHER INTENT
 
@@ -40,21 +40,21 @@ Load relevant files based on characters/settings mentioned:
 - `WORLD.md` (relevant sections)
 - Previous relevant drafts (for continuity)
 
-If `--discuss`: Ask 3-5 targeted questions about tone, pacing, and purpose for this passage.
+With either `--discuss` or `--full`, ask 3-5 targeted questions about tone, pacing, and purpose for this passage.
 
-If `--research`: Spawn a focused researcher for technique guidance.
-
-If the host runtime cannot spawn a focused researcher, run the research pass in an isolated fresh context and report `prompt-run fallback used` in the status block.
+With either `--research` or `--full`, invoke the installed `researcher.md` agent in fresh context for one focused technique question. Give it only the brief it needs and limit lookup to the writer's requested craft scope. Keep private manuscript material out of external queries. If both flags are present, run one research pass.
 
 ### STEP 3: DRAFT
 
 Write the passage following all established style guide constraints. Target whatever length feels natural unless the writer specified a target.
 
-Quick-write drafts in the current conversation context rather than spawning the drafter in a fresh per-unit context; this trades some voice isolation for speed. When fresh-context voice fidelity matters, use `/scr:draft` instead.
+Keep the writing in this context for every flag combination. Do not invoke the drafter agent.
 
 ### STEP 4: VERIFY (if --full)
 
-Run continuity checks and run the canonical voice comparison on the new passage using the project guide. Apply the voice decision from `docs/voice-dna.md` and disclose whether the comparison ran in isolation. Label ordinary quick writes unverified, and disclose a self-check if used.
+With `--full`, invoke the installed `continuity-checker.md` and `voice-checker.md`, each in its own fresh context. Give the continuity checker the passage and the relevant established continuity evidence. Give the voice checker the project guide first and use the canonical comparison from `/scr:voice-check` on the new passage. Keep both checks read-only. Apply the voice decision from `docs/voice-dna.md` and disclose whether the comparison ran in isolation. Label ordinary quick writes unverified.
+
+If a native specialist is unavailable, use its installed prompt in an isolated fresh context and report `prompt-run fallback used` for that role. If isolation is unavailable, report which check or research pass could not run. Label any local continuity or voice self-check unverified.
 
 ### OUTPUT
 
@@ -71,7 +71,9 @@ Every response must include a short status block that makes invocation visible:
 Agent status:
 Trigger: /scr:quick-write {flags}
 Spawned agents:
-- researcher: yes/no
+- researcher: {native, prompt-run fallback used, unavailable, or none}
+- continuity-checker: {native, prompt-run fallback used, unavailable, or none}
+- voice-checker: {native, prompt-run fallback used, unavailable, or none}
 Local operations:
 - context files loaded: {count}
 - draft file written: yes/no
@@ -79,10 +81,10 @@ Local operations:
 Auto-invoked:
 - /scr:continuity-check: yes/no
 - /scr:voice-check: yes/no
-Why: --full runs verification after drafting; --research spawns a focused technique pass
+Why: {flags and checks actually run}
 ```
 
-In default mode, report `researcher: none` and both auto-invoked checks as `no`.
+In default mode, report no spawned agents and both auto-invoked checks as `no`. With flags, report the specialists that ran and whether a command was actually invoked or the coordinator ran a scoped diagnostic.
 
 ## Response Contract
 

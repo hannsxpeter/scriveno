@@ -83,7 +83,7 @@ Each language is independent and can conceptually run as a parallel agent. For e
 
 Check if `.manuscript/translation/GLOSSARY-{lang}.md` exists:
 - **If exists:** Skip with note: `"Glossary for {lang} already exists, skipping."`
-- **If missing:** Run `/scr:translation-glossary --language {lang}` to create it
+- **If missing:** Run `/scr:translation-glossary {lang}` to create it
 
 #### Phase 2: Translate
 
@@ -98,14 +98,14 @@ The translate command uses the fresh-context-per-unit pattern -- each unit gets 
 
 #### Phase 3: Translation Memory
 
-After all units are translated, run `/scr:translation-memory --build --language {lang}` to capture segment-aligned pairs from the completed translation.
+After all units are translated, run `/scr:translation-memory {lang} --build` to capture segment-aligned pairs from the completed translation.
 
 Log: `"[fr] Phase 3/6: Building translation memory... 847 segments captured."`
 
 #### Phase 4: Cultural Adaptation (unless `--skip-adaptation`)
 
 If `--skip-adaptation` is NOT set:
-- Run `/scr:cultural-adaptation --language {lang}`
+- Run `/scr:cultural-adaptation {lang}`
 - Log flagged items count per severity:
   ```
   [fr] Phase 4/6: Cultural adaptation... 3 high, 7 medium, 12 low flags.
@@ -116,7 +116,7 @@ If `--skip-adaptation` IS set:
 
 #### Phase 5: Back-Translate
 
-Run `/scr:back-translate --language {lang}` for quality verification.
+Run `/scr:back-translate {lang} --report` for quality verification. Require a current full-language report with independently verified meaning and target style coverage for every unit and no outstanding blocking decisions. If either review is partial or unverified or a decision is still needed, leave phase 5 incomplete and skip phase 6 for that language. Record the reason, preserve completed translations and continue with other authorized languages.
 
 Log drift annotation counts:
 ```
@@ -144,7 +144,7 @@ If `--skip-publish` IS set:
 
 **Resume support (`--resume`):**
 - Read STATE.md for last completed phase per language
-- Skip already-completed phases for each language
+- Skip already-completed phases for each language. Before resuming at phase 6, check that phase 5 still has a current full-language report with both reviews verified for the current source and translations. Return to phase 5 if that evidence is missing, stale, scoped or partial.
 - Resume from the last incomplete phase/unit
 - Example: If Arabic completed phases 1-3 and French completed 1-5, resume Arabic at phase 4 and French at phase 6
 
@@ -156,10 +156,10 @@ If `--skip-publish` IS set:
 
 ### STEP 5: COMPLETION SUMMARY
 
-After all languages complete their pipelines, show a comprehensive summary:
+When all languages have completed or paused, summarize the last phase reached, the output produced and any open decisions for each language.
 
 ```
-Autopilot Translate Complete
+Autopilot Translation Summary
 =============================
 Source language: en (English)
 Duration: ~15 minutes
@@ -235,6 +235,8 @@ Auto-invoked commands per language:
 - /scr:multi-publish: yes/no
 Spawned agents:
 - translator: {count} fresh-context invocation(s)
+- blind meaning reviewer: {isolated, prompt-run fallback used, unverified, or none}
+- target style reviewer: {isolated, prompt-run fallback used, unverified, or none}
 Local operations:
 - glossary files written: {count}
 - translation memory files updated: {count}

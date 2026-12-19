@@ -38,19 +38,16 @@ If `--deep` is passed, load `docs/subagent-spawning-protocol.md` and run the dee
 
 ### CHECK 1: STATE.md unit counts vs. filesystem
 
-Read `STATE.md` for `Units drafted`, `Units planned`, `Units reviewed`, and `Total words`. Then count what is actually on disk:
+Read `STATE.md` for `Units drafted`, `Units planned`, `Units reviewed`, and `Total words`. Use `computeProgressLedger(manuscriptDir)` for the live unit counts. With the shared engine command selected as in `/scr:progress`, pass `--trigger /scr:scan --json` and read `progress.drafted`, `progress.planned`, and `progress.reviewed` from a verified result. If `progress.state` is `unverified`, report `progress.reason` and skip unit count comparisons and repairs.
 
-- **Units drafted** = files matching `.manuscript/drafts/body/*-DRAFT.md`
-- **Units planned** = files matching `.manuscript/plans/*-PLAN.md`; legacy root-level `.manuscript/*-PLAN.md` also counts
-- **Units reviewed** = files matching `.manuscript/reviews/*-REVIEW.md`; legacy root-level `.manuscript/*-EDITOR-NOTES.md` also counts
-- **Total words** = `wc -w` summed across all `drafts/body/*-DRAFT.md` files
+Without shell access or an installed engine, derive those counts using `docs/progress-protocol.md`. Count each unit once and keep partially drafted units in progress. Use `.manuscript/reviews/*-REVIEW.md` or legacy root-level `*-EDITOR-NOTES.md` files as review evidence. If you cannot verify an input, report the affected counts as unverified and leave them out of count repairs. Sum the words in the existing body drafts, including the drafted material from partial units, for `Total words`.
 
 For each metric where STATE.md value != filesystem value, emit:
 
 ```
 DRIFT  STATE.md units-drafted = 12, on disk = 14 (delta +2)
        Likely cause: drafts written outside /scr:draft, or STATE.md not updated.
-       Fix: re-run /scr:draft on the missing units, or update STATE.md to match disk.
+       Fix: correct the recorded count to match the verified ledger.
 ```
 
 For total words, allow a 10-word slack (writers tweak prose without re-saving).
@@ -70,12 +67,12 @@ For each orphan, emit one finding with the unit identifier and the file path.
 
 ### CHECK 3: Plan vs. draft alignment
 
-For each `*-PLAN.md` file in `.manuscript/plans/` (and any legacy root-level `*-PLAN.md` file), check whether the corresponding `*-DRAFT.md` exists in `drafts/body/`. If a plan exists but no draft:
+Use the coverage rules in `docs/progress-protocol.md` to match `.manuscript/plans/*-PLAN.md` or legacy root-level plans with `.manuscript/drafts/body/*-DRAFT.md`. For each unit with missing planned draft work, report which scenes, sections or other atomic units still need drafts. Check the current unit discussion and plans, plus that unit's latest successful plan check in `HISTORY.log`, before giving a next step.
 
-```
-INFO   Unit 8 has a plan ({N}-{A}-PLAN.md) but no draft yet.
-       Next: /scr:draft 8
-```
+- An unresolved `QUESTION: Blocking` in the unit discussion or plans routes to `/scr:discuss N`. Ignore examples, placeholders and non-blocking questions.
+- A latest successful plan check marked flagged routes to `/scr:plan N` to fix and recheck the plan. A later successful READY check for the same unit clears the flag.
+- A clear plan with missing planned work routes to `/scr:draft N` once state and voice prerequisites are satisfied.
+- If readiness evidence is unverified, report what needs inspection and hold the draft suggestion.
 
 For each draft, check whether the corresponding plan exists. If a draft exists but no plan:
 
@@ -158,6 +155,8 @@ If CONTEXT.md does not exist, emit INFO with a one-line suggestion to run `/scr:
 
 If `.manuscript/HISTORY.log` exists, scan the last 50 lines for malformed entries (lines that don't match the pipe-delimited contract from `docs/history-protocol.md`). Report the count of malformed lines as INFO. Do not auto-fix.
 
+If the live recommendation reports that HISTORY.log exceeds the 10 MiB plan-check inspection limit, report the size warning. Before manually archiving, the writer must verify unresolved plan checks and preserve the latest successful check rows in the active log per `docs/history-protocol.md`. Keep drafting on hold if those checks cannot be verified. Scan report and `--fix` never rotate, truncate or delete history.
+
 If HISTORY.log does not exist, emit INFO that history-tracking is not active.
 
 ---
@@ -219,7 +218,7 @@ WARNING .manuscript/PROGRESS.md is older than the recorded state.
         Fix: /scr:save to rebuild it (or /scr:scan --fix).
 ```
 
-Recompute per-unit status from disk per `docs/progress-protocol.md`. If the bucket counts (done / in progress / untouched) disagree with what PROGRESS.md records, emit a DRIFT finding citing both. If PROGRESS.md does not exist, emit INFO with a one-line suggestion to run `/scr:save` once to generate the openable ledger.
+Use the live ledger from CHECK 1 for the per-unit status. If it is unverified, skip bucket comparisons and regeneration. If the bucket counts (done / in progress / untouched) disagree with what PROGRESS.md records, emit a DRIFT finding citing both. If PROGRESS.md does not exist, emit INFO with a one-line suggestion to run `/scr:save` once to generate the openable ledger.
 
 ---
 
@@ -360,7 +359,7 @@ When `--fix` is passed, after the report, group findings by auto-fixability:
 - **Requires writer decision** -- finding needs a judgment call (e.g. character orphans, scaffold pending, voice drift). List with suggested next command.
 - **Manual** -- finding requires manual cleanup (e.g. malformed HISTORY.log lines).
 
-If the writer accepts auto-fixes, apply them in one batch and re-emit the affected findings as RESOLVED.
+If the writer accepts auto-fixes, apply them in one batch and re-emit the affected findings as RESOLVED. If progress is unverified, leave the recorded unit counts and saved progress ledger as they are.
 
 After any auto-fix, append a single line to HISTORY.log per `docs/history-protocol.md`:
 

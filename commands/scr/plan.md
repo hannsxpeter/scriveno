@@ -29,7 +29,7 @@ At the `before-plan` event apply `docs/workflow-decisions.md` once for changed e
    From RECORD.md, extract established facts, open threads, promises, payoffs, continuity facts, movement, and next-unit obligations that apply to this unit.
    From REFERENCES.md, SYSTEM.md, PROCEDURES.md, DOCTRINES.md, QUESTIONS.md, the adapted world surface, PLACES.md, GEOGRAPHY.md, the adapted themes surface, the adapted cast surface, or other adapted equivalents, extract any canonical terminology, source-of-truth notes, operating rules, doctrine, world rules, place constraints, route or travel rules, subject definitions, character knowledge boundaries, or procedure constraints that apply to this unit.
 
-2. **Research and preflight (if enabled).** If the work type is academic, research the literature. If it's sacred, check canonical sources and traditional commentaries. If it's historical, verify period details. For fiction, research anything the writer flagged in {N}-CONTEXT.md (e.g., "I need to know how 18th century sailing worked"). If a unit relies on a real place, historical figure, era detail, law, public data, transit, weather, or contested factual claim and RESEARCH.md does not already cover it, add a plan note suggesting `/scr:research <topic>` rather than inventing support.
+2. **Research and preflight (if enabled).** If the work type is academic, research the literature. If it's sacred, check canonical sources and traditional commentaries. If it's historical, verify period details. For fiction, research anything the writer flagged in {N}-CONTEXT.md (e.g., "I need to know how 18th century sailing worked"). If a unit relies on a real place, historical figure, era detail, law, public data, transit, weather, or contested factual claim and RESEARCH.md does not already cover it, record the missing support in the plan. Suggest `/scr:research <topic>` when installed. Otherwise offer a scoped researcher lookup with the writer's authorization or ask the writer for evidence.
 
    When the loaded context shows bounded risk, follow `docs/subagent-spawning-protocol.md` and spawn read-only preflight workers before writing the plan:
    - record-drift worker for promises, payoffs, established facts, and next-unit obligations
@@ -37,6 +37,8 @@ At the `before-plan` event apply `docs/workflow-decisions.md` once for changed e
    - place-logic worker for PLACES.md and GEOGRAPHY.md constraints
    - subject-dynamics worker for claims, procedures, doctrines, themes, objects, or reader-state movement
    - cast-pressure worker for persona, relationship, and motivation risks
+
+   Pass the research-gap worker the bounded question, relevant existing evidence and authorized sources and tools. When planning research is enabled for the question or the writer requests it, include the permitted public-source scope and WebSearch and WebFetch or host equivalents. Use local evidence only and report missing support when no external lookup is authorized. Keep private project excerpts and identifiers out of public queries.
 
    Merge preflight findings into `## Domain Model Notes`, `## Record Notes`, `## Character Persona Notes`, `## Subject Dynamics Notes`, or blocking questions. These workers are command-local and read-only; they do not update project files. If native worker spawning is unavailable, run each selected preflight in an isolated fresh context sequentially and report `prompt-run fallback used`.
 
@@ -93,15 +95,15 @@ At the `before-plan` event apply `docs/workflow-decisions.md` once for changed e
 
 6. **Write a short summary** for the writer: "Planned {unit} {N}: X {atomic_units}, main arc goes from Y to Z, voice notes applied from STYLE-GUIDE.md. Plan check: {READY | N items flagged}."
 
-7. **Update STATE.md** and suggest: "Ready to draft? Run `/scr:draft N`." (Suppress the draft suggestion if any plan came back NEEDS REVISION; suggest addressing the flagged items first.)
-
-   If `.manuscript/config.json` has `autopilot.enabled: true`, all plan checks are READY, and the active profile is `full-auto`, immediately proceed to `/scr:draft N` instead of stopping at a suggestion. In `supervised`, pause here and show the plan-check summary before drafting. In `guided`, ask for approval before drafting.
-
-8. **Append one line to `.manuscript/HISTORY.log`** per `docs/history-protocol.md`:
+7. **Update STATE.md and record the check.** Append one line to `.manuscript/HISTORY.log` per `docs/history-protocol.md`. Complete the record before offering or starting a draft.
    ```
    {ISO timestamp} | scr:plan | unit={N} | atomic-units={count} | check={READY|N-flagged} | outcome=ok
    ```
    If the run failed, use `outcome=failed:<short-reason>` instead. Create HISTORY.log if it does not exist.
+
+8. **Choose the next action.** For an unresolved blocking question in the discussion or plan, offer `/scr:discuss N`. For a flagged plan check, offer `/scr:plan N` to address the findings and recheck the plan. A later successful READY check for this unit clears the previous flagged result. If every plan is READY and there are no blocking questions, suggest `/scr:draft N`.
+
+   If `.manuscript/config.json` has `autopilot.enabled: true` and the active profile is `full-auto`, proceed to `/scr:draft N` only after the ready handoff in this step. In `supervised`, pause and show the plan-check summary. In `guided`, ask for approval before drafting.
 
 ## Agent and Automation Status
 

@@ -202,10 +202,10 @@ Back-translation is the primary quality verification tool. It translates the tra
 
 ### How It Works
 
-1. Scriveno reads the translated text (without looking at the original)
-2. Translates it back to the source language
-3. Compares the back-translation with the original
-4. Annotates each segment with a drift marker
+1. The blind meaning reviewer receives only the translated text and the language to back-translate into.
+2. After that result is sealed, the coordinator opens the original, compares the texts and annotates each segment for drift.
+3. The target style reviewer checks the translated text in a separate fresh context with its approved target profile loaded first.
+4. The coordinator reports the two reviews separately. Missing inputs or unavailable isolation leave the affected review unverified.
 
 ### Drift Markers
 
@@ -227,6 +227,8 @@ Scope to a specific unit or generate a full report:
 /scr:back-translate fr --unit chapter-3
 /scr:back-translate fr --report
 ```
+
+A complete, verified run with `--report` writes `BACK-TRANSLATION-REPORT.md` under the target language. A scoped, incomplete or blocked review writes `BACK-TRANSLATION-REVIEW.md` and leaves the full-language report unchanged.
 
 ## RTL and CJK Support
 
@@ -300,7 +302,7 @@ The autopilot pipeline per language:
 2. **Translate** -- Translates all units with fresh-context-per-unit
 3. **Translation Memory** -- Builds TM from completed translations
 4. **Cultural Adaptation** -- Flags culturally sensitive content
-5. **Back-Translate** -- Runs back-translation quality verification
+5. **Back-Translate** runs both reviews and saves the full-language report when both verify the complete scope. Unverified units or unresolved decisions pause that language before export
 6. **Multi-publish** prepares local files in available formats. Use `--skip-publish` to stop after review
 
 ### Autopilot Options

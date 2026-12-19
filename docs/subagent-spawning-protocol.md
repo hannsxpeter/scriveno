@@ -9,7 +9,7 @@ Scriveno's contract is the same across runtimes:
 1. The command owns the workflow.
 2. Workers receive a narrow task, the minimum context needed, and a read/write boundary.
 3. Diagnostic workers return findings for the command to review.
-4. The command merges outputs and resolves conflicts before updating project files. The drafter may write its assigned atomic draft under the draft command’s scope.
+4. The command merges outputs and resolves conflicts before updating project files. In Draft, the drafter writes its assigned atomic draft and returns the path and any nudges separately. The coordinating command verifies the file and owns project state updates.
 5. The response reports what spawned, what fell back to prompt-run, and what ran locally.
 
 Hosts can use native workers or run the installed prompt in a fresh context. If the host cannot provide a fresh context, report that limitation.
@@ -56,7 +56,7 @@ Do not let workers update `RECORD.md`, `PLACES.md`, adapted cast or subject file
 - public data, institutions, places, transit, weather, or geography
 - comparable works
 
-The command merges findings into one `RESEARCH.md` topic section and keeps all notes advisory.
+The research command merges findings into one `RESEARCH.md` topic section and keeps all notes advisory. A drafter that needs factual grounding returns a focused question to Draft. The coordinator handles research authorization, invokes the installed researcher role when appropriate and resumes drafting in a fresh context once the evidence supports the agreed plan.
 
 ### Planning Preflight
 
@@ -69,6 +69,10 @@ The command merges findings into one `RESEARCH.md` topic section and keeps all n
 - cast and relationship pressure
 
 Preflight findings become plan constraints, questions, or watchpoints. They do not write project files.
+
+### Quick Write
+
+Ordinary quick writing stays in the current context. Both `--research` and `--full` opt into one focused researcher. With `--full`, the installed continuity-checker and voice-checker run scoped, read-only diagnostics in separate fresh contexts after the passage is drafted. Report unavailable isolation and mark local self-checks unverified.
 
 ### Deep Scan
 
@@ -103,6 +107,8 @@ The review command merges findings into the review report and keeps writer decis
 ### Translation
 
 `/scr:translate` and `/scr:autopilot-translate` may run translator workers per language and per unit. Each translation worker gets fresh context, glossary, translation memory, and voice guidance.
+
+`/scr:back-translate` uses two command-local roles. The blind meaning reviewer receives only the translated text and the language to back-translate into, without manuscript access. The coordinator opens the original after sealing the back-translation. The target style reviewer receives the approved target profile first and reviews the target text in a separate fresh context. Unverified results cannot advance an unattended translation pipeline.
 
 ## Merge Rules
 

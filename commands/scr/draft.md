@@ -1,6 +1,6 @@
 ---
 description: Draft the planned unit. Invokes the drafter agent in fresh context per atomic unit.
-argument-hint: "[unit number, optional]"
+argument-hint: "[unit number] [--revise]"
 ---
 
 # Draft {unit}
@@ -8,6 +8,8 @@ argument-hint: "[unit number, optional]"
 You are orchestrating the drafter agent to produce the actual prose (or script, or verse, or passage) for a planned unit.
 
 If this fresh context is the drafter itself, read `.manuscript/STYLE-GUIDE.md` before any other manuscript file, including configuration. Then load the assigned unit's inputs. The coordinator owns the setup steps below.
+
+Use `/scr:draft [N]` to draft missing units. Use `/scr:draft N --revise` to propose a revision to an existing draft. Revision requires an explicit unit number and writer direction.
 
 ## Adaptive naming
 
@@ -17,15 +19,17 @@ Load `.manuscript/config.json` for `command_unit`. The runnable command stays `/
 
 Before planning, drafting, or re-drafting, run the installed `lib/voice-profiles.js` with `node <helper> guide` from the resolved project root. Use the active install scope. Apply the guide preflight in `docs/voice-dna.md`: missing or template routes to `/scr:profile-writer`, and unverified calibration routes to `/scr:voice-test`. Return a blocked stage without drafting or saving plans. Chained calls must follow this preflight too. If the helper is unavailable, use the same rules from the installed doc and disclose the fallback. If it errors reading inputs, stop and report the error.
 
-Require `.manuscript/plans/{N}-*-PLAN.md` files to exist. If none exist, also check legacy root-level `.manuscript/{N}-*-PLAN.md` files before offering `/scr:plan N`. If the writer omitted the unit number, infer the earliest planned unit without a draft from `.manuscript/PROGRESS.md` or from the plan and draft filenames, then state the inferred unit before drafting. If the writer says "skip planning", generate minimal plans on the fly from OUTLINE.md + STYLE-GUIDE.md and save them in `.manuscript/plans/`.
+Require `.manuscript/plans/{N}-*-PLAN.md` files to exist. If none exist, also check legacy root-level `.manuscript/{N}-*-PLAN.md` files before offering `/scr:plan N`. For a new draft, if the writer says "skip planning", generate minimal plans on the fly from OUTLINE.md + STYLE-GUIDE.md and save them in `.manuscript/plans/`.
 
 ## What to do
 
-1. **Resolve the unit and find all plan files.** If `{unit}` was provided, use it. If it was omitted, select the lowest-numbered planned unit that has no matching draft and continue as if the writer had typed `/scr:draft N`. Prefer `.manuscript/plans/{N}-*-PLAN.md` -- one per atomic unit (scene, subsection, passage). If no files exist there, fall back to legacy `.manuscript/{N}-*-PLAN.md`.
+1. **Resolve the unit and find all plan files.** Prefer `.manuscript/plans/{N}-*-PLAN.md`, falling back to legacy `.manuscript/{N}-*-PLAN.md` when there are no files in the current location. Check `.manuscript/drafts/body/` for a whole-unit `{N}-DRAFT.md` first. For multiple plans, match each atomic ID case-insensitively, treating `1-A` and legacy `1A` as the same ID and preserving numeric IDs and complete descriptive IDs. For a single descriptive plan, retain compatibility with a matching body draft for the unit. When no unit number was given, use the lowest-numbered planned unit with at least one missing atomic draft and state the inferred unit. Work in plan order and assign only missing atomic drafts. Never overwrite an existing draft on a normal or resumed run. If the writer explicitly selects a unit whose planned drafts all exist, report that it is already drafted and offer the appropriate review command or `/scr:draft N --revise`. With `--revise`, select the existing draft the writer wants to change and follow the revision procedure below after the plan and context checks.
 
-   Before invoking the drafter, scan each plan for `QUESTION: Blocking`. If any blocking question remains, pause and route back to `/scr:discuss N`. Non-blocking questions and watchpoints may proceed into drafting.
+   Read `.manuscript/HISTORY.log` for the latest successful checked `scr:plan` row for this exact unit, matching the `unit={N}` field. Consider only `outcome=ok` rows with `check=READY` or `check=<count>-flagged`. A flagged result blocks drafting. A later `check=READY` for the same unit clears that check finding. If the latest successful check is flagged, surface the available findings and offer to revise and rerun `/scr:plan N`. Legacy plans without recorded check evidence still receive the blocking question scan.
 
-2. **For each atomic unit, invoke the installed `drafter.md` agent for the current runtime in a fresh context.** Use the agent path for the writer's active Scriveno install (for example the runtime's global or project-scoped `agents/drafter.md`). Fresh context per atomic unit is critical -- it prevents voice drift, context bloat, and lets each scene be its best. The drafter receives:
+   Before invoking the drafter, scan the unit's plans for any unresolved `QUESTION: Blocking` and read `.manuscript/{N}-CONTEXT.md` when present to catch unresolved blocking decisions from discussion. Treat standalone labels and multiline questions as blockers, including list items and bold labels. Ignore examples, comments and explicit placeholders. Clear a resolved question in its source before drafting. Pause on open blockers and route to `/scr:discuss N`. A READY check does not clear an open question. Non-blocking questions and watchpoints may proceed into drafting.
+
+2. **For each missing atomic draft, invoke the installed `drafter.md` agent for the current runtime in a fresh context.** Use the agent path for the writer's active Scriveno install (for example the runtime's global or project-scoped `agents/drafter.md`). Fresh context per atomic unit is critical -- it prevents voice drift, context bloat, and lets each scene be its best. Assign the exact output path in the brief. The drafter receives:
    - STYLE-GUIDE.md first, every time. Check the project guide again for each atomic invocation. Read it and retrieve only explicitly approved scoped character profiles via `voice-profiles.js inputs [character/<name> ...]`. Use a brief's explicitly named profiles or an identity binding already confirmed for that character. Unknown or ambiguous bindings require a writer decision before invoking that unit. Pass each overlay with its speaker ID. Show the profiles actually loaded. A guide change during a run stops additional drafting until its own calibration is verified.
    - Variable context surfaces resolved through `docs/surface-resolution-protocol.md`
    - The specific `.manuscript/plans/{N}-{A}-PLAN.md` for this atomic unit, or the matching legacy root-level plan if that is all the project has
@@ -42,9 +46,13 @@ Require `.manuscript/plans/{N}-*-PLAN.md` files to exist. If none exist, also ch
    - The last 200 words of the previous atomic unit (for voice/tone continuity)
    - The adapted themes surface for canonical `THEMES.md` (relevant threads only)
 
-3. **Save drafted output** to `.manuscript/drafts/body/{N}-{A}-DRAFT.md`.
+3. **Verify the draft or handle a blocker.** The drafter alone writes the assigned draft file at `.manuscript/drafts/body/{N}-{A}-DRAFT.md`. The coordinator verifies the file on disk and receives its path, self-check notes and any nudges separately. Preserve the prose as written. If the drafter cannot write or the file cannot be verified, report the failed handoff and pause.
 
-4. **After all atomic units in the unit are drafted, run a voice-check pass.** Run the installed `voice-checker.md` in fresh context using the same comparison protocol as `/scr:voice-check`. Classify its result with `lib/voice-profiles.js` (`assessment`), following the Voice decisions table in `docs/voice-dna.md`. If an isolated comparison cannot be run, use the drafter's self-check and disclose it as unverified. Report the band, each condition that fired, and the paragraphs that need attention. Keep the draft and its record, then return the voice decision to the caller. A pause blocks automatic review, submission and progression. Offer a writer-approved targeted re-draft; pass only the cited spans, guide and qualitative findings to the rewrite. Recheck the new draft in a fresh context.
+   For a `RESEARCH NEEDED` result, the coordinator invokes the installed `researcher.md` in a fresh read-only context when the request can be answered within the writer's authorized scope. Pass the focused question, why it matters and only the relevant evidence. Before external lookup, verify the writer's authorization for that scope and keep private manuscript material out of external queries. If authorization, access or reliable findings are missing, pause that draft and surface the specific gap. Suggest `/scr:research` only if it exists in the current profile. On Core, the coordinator can use the installed researcher prompt under the same authorization or ask the writer for a source.
+
+   Keep findings advisory. If the result supports the existing plan and resolves the gap, recheck the plan, the output path and guide before starting a fresh drafter context with STYLE-GUIDE.md first and the scoped evidence after the existing inputs. If the finding conflicts with canon, requires a plan change or leaves a factual gap unresolved, report the decision the writer needs to make. Keep earlier verified drafts and stop before drafting dependent units. If the same gap returns after the retry, surface it to the writer before repeating the lookup.
+
+4. **When the draft is complete, run a voice-check pass on the unit.** Run the installed `voice-checker.md` in fresh context using the same comparison protocol as `/scr:voice-check`. Classify its result with `lib/voice-profiles.js` (`assessment`), following the Voice decisions table in `docs/voice-dna.md`. If an isolated comparison cannot be run, use the drafter's self-check and disclose it as unverified. Report the band, each condition that fired, and the paragraphs that need attention. Keep the draft and its record, then return the voice decision to the caller. A pause blocks automatic review, submission and progression. Offer `/scr:draft N --revise` for a targeted proposal using the cited spans and qualitative findings. Recheck the revised draft in a fresh context.
 
 5. **Update RECORD.md.** After drafting, extract what the new draft establishes on page. Update `.manuscript/RECORD.md` with only durable, reader-visible changes:
    - established facts, claims, events, definitions, procedures, objects, relationships, or constraints
@@ -55,13 +63,21 @@ Require `.manuscript/plans/{N}-*-PLAN.md` files to exist. If none exist, also ch
    - place, route, access, boundary, travel, or spatial movement that the draft makes reader-visible
    - next-unit obligations that follow from the new draft
 
-   Do not turn every beat into a record entry. Keep RECORD.md compact enough to load. If a change belongs in the adapted cast, themes, world, places, questions, procedures, doctrines, or another adapted source file, record the summary in RECORD.md and suggest the more specific touch command when useful.
+   Do not turn every beat into a record entry. Keep RECORD.md compact enough to load. If a change belongs in the adapted cast, themes, world, places, questions, procedures, doctrines, or another adapted source file, record the summary in RECORD.md and surface the source and the proposed update when useful.
 
-6. **Surface state nudges.** If the drafter emits `CHARACTER STATE NUDGE`, suggest `/scr:character-touch <name>` after drafting. If the drafter emits `SUBJECT DYNAMICS NUDGE`, suggest `/scr:subject-touch <subject>` after drafting. If the drafter emits `PLACE STATE NUDGE`, suggest `/scr:place-touch <name>` after drafting. These nudges go to the writer, not into the draft file.
+6. **Surface state nudges.** Check the installed command surface before suggesting touch commands. For `CHARACTER STATE NUDGE`, suggest `/scr:character-touch <name>` if runnable. For `SUBJECT DYNAMICS NUDGE`, check `/scr:subject-touch <subject>`. For `PLACE STATE NUDGE`, check `/scr:place-touch <name>`. If the matching command is unavailable, name the relevant source file and describe the change for the writer to review. Keep nudges out of the manuscript prose.
 
-7. **Update STATE.md:** mark unit as drafted, note word count, flag any voice-check issues. Then refresh `.manuscript/PROGRESS.md` so the ledger advances (this unit moves to in progress or done) per `docs/progress-protocol.md`.
+7. **Update STATE.md:** note the verified drafts, word count and any voice-check issues. On interruption, record established changes from verified drafts once, record the blocker and mark the unit as partial. On resume, reconcile those verified drafts with RECORD.md before giving the next drafter its inputs. Mark the unit drafted only when all its planned drafts are present and verified. Refresh `.manuscript/PROGRESS.md` per `docs/progress-protocol.md`.
 
-8. **Tell the writer:** "Drafted {unit} {N} ({N} of {total}, {pct}% of the manuscript): X words across Y {atomic_units}. Voice decision: {band and reasons, with score only when verified}. Updated RECORD.md with what the draft established." Suggest editor review when the voice result permits progression. On a pause, offer a targeted writer decision or fresh comparison. The full per-unit ledger is in `.manuscript/PROGRESS.md`.
+8. **Report the result.** For a completed unit, tell the writer "Drafted {unit} {N} ({N} of {total}, {pct}% of the manuscript): X words across Y {atomic_units}. Voice decision: {band and reasons, with score only when verified}. Updated RECORD.md with what the draft established." Suggest editor review when the voice result permits progression. If drafting stopped before the unit was complete, list the drafts verified, what remains and the specific decision or evidence needed to resume. If the voice check pauses progression, offer a targeted writer decision or fresh comparison. The full per-unit ledger is in `.manuscript/PROGRESS.md`.
+
+## Revise an existing draft
+
+1. Read the current submission status from STATE.md and refuse to edit a submitted unit. Resume and ordinary draft runs use the missing-draft path above. Use the writer's direction and, when applicable, the cited voice findings to resolve one existing draft file and the exact passage to revise. Confirm the scope with the writer if ambiguous. A whole-file rewrite requires explicit whole-file scope. Resolve any protected text before making a proposal.
+2. Use the fresh drafter context from step 2 with the approved guide first. Set revision mode to read-only. Pass the selected text, relevant plan constraints, protected text and the writer's direction. Ask for exact anchors and replacements, with any unresolved issues returned separately. The drafter leaves project files untouched.
+3. The coordinator previews the edit using `lib/voice-profiles.js` as in `/scr:line-edit --selection`. Send a JSON object on stdin to `preview selection <draft-filename>`. Its `edits` array contains an exact `anchor` and `replacement` for each edit, and its `protected` array contains exact strings. For a legacy draft filename the helper cannot accept, compute the preview from the original bytes by replacing unique, disjoint anchors outside protected spans. Verify that the proposed text preserves the agreed meaning, required beats and every byte outside the approved scope. Require the writer to approve the exact diff and named file. A general request to revise or prior approval of another version does not approve the diff.
+4. Before writing, recheck submission status, guide, plan and current draft bytes against the preview. If the evidence changed, show a fresh preview. Keep a recoverable copy of the original bytes in the existing archive area outside the active body, or verify those exact bytes are recoverable from a prior checkpoint. The coordinator alone runs `apply selection <draft-filename> <approval>` after approval, with the identical payload. For a legacy filename previewed locally, stage the approved preview bytes in a sibling temporary file. Recheck the current source and use an atomic rename only when the target is still the same regular file inside the manuscript with identical bytes. If any safety check or write fails, leave the original intact and report the issue.
+5. Run a fresh voice comparison using step 4 on the edited draft after applying the edit. Reconcile the record with the approved changes and update state, progress and history from the verified file. Treat any previous review of the earlier text as stale. If the unit remains partial or the voice decision still pauses, report the open gate before any review, submission or autosave.
 
 ## Agent and Automation Status
 
@@ -72,7 +88,8 @@ Agent status:
 Trigger: /scr:draft N
 Spawned agents:
 - drafter: {count} fresh-context invocation(s)
-- voice-checker: 1 diagnostic pass, or none if no draft was produced
+- researcher: {count, none, unavailable, or prompt-run fallback used}
+- voice-checker: 1 diagnostic pass, or none if the unit remains incomplete
 Local operations:
 - draft files written: {count}
 - RECORD.md updated: yes/no
@@ -81,14 +98,14 @@ Local operations:
 Auto-invoked:
 - /scr:editor-review N: yes/no
 - /scr:save: yes/no (autosave after: stage)
-Why: {autopilot.enabled true, full-auto profile, supervised pause, or writer-facing manual mode}
+Why: {autopilot.enabled true, full-auto profile, supervised pause, writer-facing manual mode, or the blocker that stopped this run}
 ```
 
-If the host runtime cannot spawn a native `drafter` or `voice-checker` agent type, load the installed agent prompt from the active runtime's `agents/` directory and run it in an isolated fresh context. In the status block, write `Spawned agents: native unavailable; prompt-run fallback used` so the writer can see what happened.
+If the host runtime cannot spawn a native `drafter`, `researcher` or `voice-checker` agent type, load the installed agent prompt from the active runtime's `agents/` directory and run it in an isolated fresh context. In the status block, write `Spawned agents: native unavailable; prompt-run fallback used` so the writer can see what happened. If no isolated drafter context is available, pause before writing. If no isolated researcher context is available, report the gap as unresolved.
 
 ## History log
 
-After all atomic units in this invocation are drafted, append one line to `.manuscript/HISTORY.log` per `docs/history-protocol.md`:
+After the draft attempt, append one line to `.manuscript/HISTORY.log` per `docs/history-protocol.md`:
 
 ```
 {ISO timestamp} | scr:draft | unit={N} | files={comma-separated draft filenames written this run} | file={manuscript-relative path} | sha256={digest} | outcome=ok
@@ -104,9 +121,9 @@ After the voice and continuity checks, consult the draft event in `docs/workflow
 
 ## Autopilot behavior
 
-If config has `autopilot.enabled: true` and the writer authorized this chain, proceed to `/scr:editor-review` automatically after drafting. In supervised profile, pause here for the writer to read. In full-auto, keep going.
+Proceed to `/scr:editor-review` automatically only when the unit is complete, all gates permit progression, config has `autopilot.enabled: true`, and the writer authorized this chain. In supervised profile, pause here for the writer to read. In full-auto, keep going.
 
-If `config.autosave.enabled` is `true` and `config.autosave.after` is `"stage"`, run `/scr:save` after the draft is written and RECORD.md/STATE.md are updated, to bank a checkpoint. With `after: "unit"` or autosave off, do not auto-save here. `/scr:save` is the deterministic local-helper, not an agent; see `docs/auto-invoke-policy.md`.
+Run `/scr:save` after drafting and updating RECORD.md and STATE.md only when all gates permit progression, `config.autosave.enabled` is `true`, and `config.autosave.after` is `"stage"`. With `after: "unit"` or autosave off, do not auto-save here. `/scr:save` is the deterministic local-helper, not an agent; see `docs/auto-invoke-policy.md`.
 
 ## Response Contract
 

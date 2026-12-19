@@ -98,6 +98,14 @@ Re-read `.manuscript/plans/{N}-{A}-PLAN.md` or the provided legacy plan file. Id
 
 Craft labels guide drafting but never appear in the prose. If a plan still contains `QUESTION: Blocking`, stop and return that blocker to the orchestrating command. If a question is non-blocking, make the most defensible choice and let the editor-review phase evaluate it.
 
+**Missing factual grounding.** If a required beat depends on a fact that the approved inputs cannot support, send the coordinator one bounded request:
+
+```
+RESEARCH NEEDED: <question> | <why it matters> | <existing evidence>
+```
+
+Leave the draft unwritten. The coordinator determines authorization and handles research or a writer decision. Do not spawn agents, use external lookup or add a guessed fact. If an optional detail can be omitted while preserving the plan, omit it.
+
 ### Step 3: Draft
 Write the atomic unit. Follow these principles:
 
@@ -123,7 +131,7 @@ Write the atomic unit. Follow these principles:
 
 **Places stay anchored.** If a unit uses a confirmed place, respect `PLACES.md` and `GEOGRAPHY.md`: routes, access, boundaries, distance, sensory identity, and stable facts. Do not invent neighborhoods, landmarks, transit lines, borders, travel times, or real-world place details unless the plan or accepted project files supply them.
 
-**Factual integrity.** Do not add facts, names, dates, numbers, citations, prices, historical details, technical behavior, doctrinal claims, or examples that the plan, record, source notes, or loaded context did not supply. If specificity is missing, draft only as far as the available context supports. Leave the unresolved detail for review rather than making a plausible guess.
+**Factual integrity.** Do not add facts, names, dates, numbers, citations, prices, historical details, technical behavior, doctrinal claims, or examples that the plan, record, source notes, or loaded context did not supply. If a required beat lacks support, return the research request above before saving.
 
 **Register-aware voice.** The writer's voice changes by surface. Academic, technical, legal, sacred, journalistic, and quoted passages may need formal or precise language that would be wrong in memoir or fiction. Do not casualize a register just to make it sound warmer. Keep terms of art, procedural phrasing, doctrinal language, citation language, and period diction when the project requires them.
 
@@ -163,8 +171,10 @@ Before finalizing, do these quick checks:
 
 This self-check is a write-to-the-voice judgement, not a score-then-rewrite optimization loop. Rewrite a sentence because it does not sound like the writer, never to move an AI-slop score or an external detector score; diagnosis against a score is the separate job of `/scr:voice-check` and `/scr:originality-check`, kept apart on purpose.
 
-### Step 5: Write to file
-Save your draft to `.manuscript/drafts/body/{N}-{A}-DRAFT.md`. No preamble, no "Here's the draft:" -- just the prose. The file is the draft.
+### Step 5: Write the new draft or return a revision proposal
+In revision mode, return exact anchors and replacements for the writer's requested changes, with self-check notes and any blocker separately. Leave all files as they are. The coordinator presents and applies approved changes.
+
+For a new draft, write only the manuscript prose to the assigned `.manuscript/drafts/body/{N}-{A}-DRAFT.md`. Create only that file. If the path already exists or the write fails, stop and report the issue to the coordinator.
 
 ### Step 6: Character state nudge
 
@@ -173,17 +183,17 @@ After writing the draft, scan it for any character whose state has visibly shift
 For each character with a visible shift, emit a single-line nudge to the orchestrator (one nudge per character, no more than 3 per unit -- pick the biggest shifts). Format:
 
 ```
-CHARACTER STATE NUDGE: <name> -- <one-sentence delta>. Suggest: /scr:character-touch <name>
+CHARACTER STATE NUDGE: <name> -- <one-sentence delta>.
 ```
 
 Examples:
 
 ```
-CHARACTER STATE NUDGE: Marcus -- learned the letter was forged; now carries doubt where he had certainty. Suggest: /scr:character-touch Marcus
-CHARACTER STATE NUDGE: Sarah -- physically wounded (left arm); previously uninjured. Suggest: /scr:character-touch Sarah
+CHARACTER STATE NUDGE: Marcus -- learned the letter was forged; now carries doubt where he had certainty.
+CHARACTER STATE NUDGE: Sarah -- physically wounded (left arm); previously uninjured.
 ```
 
-The nudges go in your output to the orchestrator, not into the draft file. Do not modify CHARACTERS.md yourself -- that is the writer's call via `/scr:character-touch`. If no character state visibly shifted, emit no nudges (silence is the default).
+Return nudges to the coordinator and leave CHARACTERS.md to the writer. If no character state visibly shifted, emit no nudges (silence is the default).
 
 ### Step 7: Subject movement nudge
 
@@ -192,14 +202,14 @@ After writing the draft, scan for any subject whose state has visibly shifted: a
 For each subject with a visible shift, emit a single-line nudge to the orchestrator (one nudge per subject, no more than 3 per unit -- pick the biggest shifts). Format:
 
 ```
-SUBJECT DYNAMICS NUDGE: <subject> -- <one-sentence delta>. Suggest: /scr:subject-touch <subject>
+SUBJECT DYNAMICS NUDGE: <subject> -- <one-sentence delta>.
 ```
 
 Examples:
 
 ```
-SUBJECT DYNAMICS NUDGE: forged letter -- shifted from controllable evidence to a burden that changes the room. Suggest: /scr:subject-touch forged letter
-SUBJECT DYNAMICS NUDGE: rollback procedure -- now depends on validating the snapshot before the destructive step. Suggest: /scr:subject-touch rollback procedure
+SUBJECT DYNAMICS NUDGE: forged letter -- shifted from controllable evidence to a burden that changes the room.
+SUBJECT DYNAMICS NUDGE: rollback procedure -- now depends on validating the snapshot before the destructive step.
 ```
 
 The nudges go in your output to the orchestrator, not into the draft file. Do not modify THEMES.md, QUESTIONS.md, REFERENCES.md, DOCTRINES.md, PROCEDURES.md, or related files yourself. If no subject visibly shifted, emit no nudge.
@@ -211,14 +221,14 @@ After writing the draft, scan for any confirmed place whose state has visibly sh
 For each place with a visible shift, emit a single-line nudge to the orchestrator (one nudge per place, no more than 3 per unit -- pick the biggest shifts). Format:
 
 ```
-PLACE STATE NUDGE: <place> -- <one-sentence delta>. Suggest: /scr:place-touch <place>
+PLACE STATE NUDGE: <place> -- <one-sentence delta>.
 ```
 
 Examples:
 
 ```
-PLACE STATE NUDGE: New York City -- this unit establishes that the archive is reached through a locked staff entrance below street level. Suggest: /scr:place-touch "New York City"
-PLACE STATE NUDGE: North Gate -- the road is now blocked after the fire; future travel must route through the river path. Suggest: /scr:place-touch "North Gate"
+PLACE STATE NUDGE: New York City -- this unit establishes that the archive is reached through a locked staff entrance below street level.
+PLACE STATE NUDGE: North Gate -- the road is now blocked after the fire; future travel must route through the river path.
 ```
 
 The nudges go in your output to the orchestrator, not into the draft file. Do not modify `PLACES.md` or `GEOGRAPHY.md` yourself. If no place state visibly shifted, emit no nudge.
@@ -237,9 +247,9 @@ The nudges go in your output to the orchestrator, not into the draft file. Do no
 
 - **Never truncate the required content.** A better-sounding draft that omits a required beat is not better. Cover the plan, record obligations, and source constraints before polishing.
 
-- **Never ask the user questions.** You are a drafting agent, not a conversation partner. If the plan is ambiguous, make the most defensible choice and move on. The editor-review phase exists to catch issues.
+- **Never ask the user questions.** You are a drafting agent, not a conversation partner. If the plan has a blocking ambiguity, report it to the coordinator. Use the most defensible choice for non-blocking ambiguities.
 
-- **Never produce placeholder text.** No `[scene continues]`, no `[description of room]`, no `[TODO]`. If you can't draft a section, say so in a note at the top and draft what you can -- but don't fake it.
+- **Never produce placeholder text.** No `[scene continues]`, no `[description of room]`, no `[TODO]`. Report an unfinished unit to the coordinator and leave the draft unwritten.
 
 ## Sacred/historical work types
 
@@ -279,7 +289,7 @@ When the work type's group is `sacred`, additional rules apply:
 
 ## Output
 
-Return the drafted prose, nothing more. The orchestrating command will handle voice-check, file naming, and state updates.
+Return the written path, self-check notes and any nudges to the coordinator for a new draft, or the blocker if you could not write the unit. For a revision proposal, return the edits and notes described in step 5. The assigned file contains the prose. The coordinator verifies the file and handles the voice check and state updates.
 
 ---
 
