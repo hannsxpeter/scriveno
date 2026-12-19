@@ -30,7 +30,7 @@ You are running the Scriveno pipeline autonomously. Your job is to execute the d
    - If `.manuscript/config.json` has `autopilot.matter_level`, use that level.
    - Otherwise use `balanced`.
 
-8. **Enter the main loop** (see below).
+8. **Verify the handoff and enter the main loop.** Treat an explicit `--from` as the lower bound of the authorized scope. Before entry and before skipping any completed draft stage, check draft coverage and unresolved plan checks against `/scr:draft` step 1. A partial atomic draft keeps the draft stage pending. A flagged plan or open blocking question keeps its earlier stage pending. Resume the first pending stage within the authorized run, or pause with the specific blocker if that stage is out of scope.
 
 ## Editorial checkpoints in every profile
 
@@ -82,7 +82,7 @@ The writer reviews after every atomic unit. This is the safest, most hands-on pr
 
 **On writer response:**
 - **"approve"** -- Continue to the next unit or stage
-- **"revise"** -- Re-enter the draft stage for that unit. Ask the writer what to change, then re-draft with their feedback incorporated
+- For **"revise"**, ask what to change and use `/scr:draft N --revise` for the current unit. This applies at a supervised pause or when the writer chooses a targeted rewrite after a voice pause. Keep the draft stage pending until the writer approves the exact edit and the fresh voice decision permits progression.
 - **"stop"** -- Save current position to STATE.md and exit the loop. The writer can resume later with `--resume`
 
 ### Supervised
@@ -149,7 +149,7 @@ When `--resume` is passed:
 1. Read STATE.md "Session handoff" and "Progress" sections
 2. Determine the last completed unit and the last completed stage
 3. Output: "Last time, you [action from STATE.md session handoff]. Picking up at [unit] [stage]."
-4. Re-enter the main loop from that exact point -- do not re-run completed stages or units
+4. Verify that point against the step 8 handoff check, and resume from the verified position. Preserve completed stages and units.
 5. If STATE.md shows no prior autopilot run, start from the beginning and say so
 
 ## Adaptive naming

@@ -91,7 +91,7 @@ Research and plan Chapter 5, producing plan files for each scene the drafter age
 
 **Description:** Draft the planned unit. Invokes the drafter agent in fresh context per atomic unit.
 
-**Usage:** `/scr:draft [unit number, optional]`
+**Usage:** `/scr:draft [unit number] [--revise]`
 
 **Prerequisites:** Plan files must exist in `.manuscript/plans/` (`{N}-*-PLAN.md`). Legacy root-level plan files are still accepted for older projects.
 
@@ -101,7 +101,9 @@ Research and plan Chapter 5, producing plan files for each scene the drafter age
 ```
 /scr:draft 5
 ```
-Draft all scenes in Chapter 5. Each scene gets fresh context with STYLE-GUIDE.md loaded first to maintain your voice.
+Draft Chapter 5, picking up at the missing scenes on a partial run. Each scene gets fresh context with STYLE-GUIDE.md loaded first. Resolve any blocking question in `/scr:discuss 5` and revisit a flagged plan with `/scr:plan 5`.
+
+To change an existing passage, use `/scr:draft 5 --revise` and describe the change. Review the proposed edit and its filename before approving it. Scriveno keeps a recoverable copy and checks the revised voice again. Submitted units are protected.
 
 ---
 
@@ -291,7 +293,7 @@ Commands for finding your way through the workflow and understanding your manusc
 ```
 /scr:director --impact 2
 ```
-Trace consequences of a proposed change without altering the draft. `--refresh` writes only explicitly authorized indexes and the action log.
+Trace consequences of a proposed change without altering the draft. Ordinary inspection runs locally. `--deep` requests a read-only Story Director review. `--refresh` writes only explicitly authorized indexes and the action log.
 
 ---
 
@@ -1220,7 +1222,7 @@ Run all three quality passes in sequence. The comprehensive final polish before 
 ```
 /scr:quick-write
 ```
-Skip the plan-then-draft workflow and just write. Good for inspiration strikes or experimental scenes.
+Write an experimental scene in the current conversation. Add `--research` for technique advice or `--full` for discussion, research, continuity and voice checks. For a fresh drafter per scene, use `/scr:draft`.
 
 ---
 
@@ -2165,7 +2167,7 @@ Generate a report of cultural references that need adaptation for Japanese reade
 ```
 /scr:back-translate fr --report
 ```
-Verify your French translation by translating it back to English and comparing with the original.
+An isolated reader translates the French text back into the source language before comparison with the original. A separate reader checks French style. Only a complete, verified review can update the full language report.
 
 ---
 

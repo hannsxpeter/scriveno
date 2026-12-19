@@ -18,7 +18,7 @@ node "$HOME/.scriveno/lib/auto-invoke-engine.js" --project "$PWD" --trigger /scr
 node .scriveno/lib/auto-invoke-engine.js --project "$PWD" --trigger /scr:progress
 ```
 
-This engine is installed into Scriveno shared assets for every runtime, including Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, Antigravity, Manus, Perplexity Desktop, and the generic skill fallback. The engine exposes `computeProgressLedger(manuscriptDir)` (see `lib/auto-invoke-engine.js` and `docs/progress-protocol.md`), which returns the deliverable bar, percent, and the done / in progress / untouched bucket counts deterministically from disk; a runtime that loads the module should prefer it over re-deriving counts by hand. Without shell access or an installed engine, use the read-only progress logic below. Report any inputs you could not inspect.
+This engine is installed into Scriveno shared assets for every runtime, including Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot, Windsurf, Antigravity, Manus, Perplexity Desktop, and the generic skill fallback. The engine exposes `computeProgressLedger(manuscriptDir)` (see `lib/auto-invoke-engine.js` and `docs/progress-protocol.md`), which returns the deliverable bar, percent, and the done / in progress / untouched bucket counts deterministically from disk; a runtime that loads the module should prefer it over re-deriving counts by hand. Without shell access or an installed engine, use the read-only progress logic below. If the engine reports `progress.state` as `unverified`, show the reported reason and omit live counts, the bar, and conclusions from those counts. Label any saved PROGRESS.md as a snapshot. Use the same handling in a manual inspection when the evidence is incomplete.
 
 ## Prerequisites
 
@@ -42,10 +42,10 @@ This engine is installed into Scriveno shared assets for every runtime, includin
 6. Read the existing project evidence in this order.
    - Setup, failed command, state reconciliation or stale context.
    - A pending proposal or missing writer profile or calibration.
-   - Active translation verification or release gates.
+   - Active translation verification or release gates. Hold release suggestions based on existing artifacts when the next plan is blocked, flagged or unverified, or some planned draft work in a started unit is missing.
    - A dated handoff at least seven days old or a recorded milestone since the handoff. Suggest Catch Up only before a recap has been shown in this conversation.
    - An open, verified finding that affects the next unit. Suggest Director for inspection and keep the underlying action available.
-   - A planned undrafted unit, an unresolved ordinary review or writer note, then missing draft or ordinary review coverage.
+   - The next planned unit. Route a blocking question to `/scr:discuss N` or a latest successful flagged check in HISTORY.log to `/scr:plan N`. A later successful READY check for the same unit clears the flag. If its plan is clear, route missing or partial draft work to `/scr:draft N`. Then check unresolved ordinary reviews or writer notes and missing draft or ordinary review coverage.
    - A reviewed milestone with no complete matching panel. Suggest Council when installed and eligible. Recover partial matching reports or compare compatible completed reports. Send open panel decisions to editor review.
    - Continue the existing lifecycle, translation, publishing, export or save route. If the project is consistent, offer an existing read-only route such as `/scr:help`.
 

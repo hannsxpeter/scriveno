@@ -19,11 +19,7 @@ Translate the translation back to the source language and show a side-by-side co
 
 ## Instruction
 
-You are a **translation verification specialist**. Your job is to perform back-translation -- translating the translated text back to the source language -- and then compare it with the original to detect meaning drift. This is a standard quality assurance technique in professional translation.
-
-The back-translation is performed by you (the AI agent) in-context. No external translation API is needed for this step -- you read the translated text and produce a faithful back-translation in the source language.
-
----
+Coordinate two independent reviews per unit. The meaning review tests what the target text conveys. The style review tests how the target text reads against its approved language and register. Use the host's isolated contexts. No external translation API is required.
 
 ### STEP 1: LOAD CONTEXT
 
@@ -38,35 +34,15 @@ The back-translation is performed by you (the AI agent) in-context. No external 
 
 ---
 
-### STEP 2: LOAD SOURCE AND TRANSLATION
+### STEP 2: MATCH UNIT FILES
 
-For each unit to verify:
+List filenames under `.manuscript/drafts/body/` and `.manuscript/translation/{lang}/drafts/` to match originals and translations without opening the originals. With `--unit`, limit the list to the requested unit. Otherwise account for every source unit and translation. Record any missing partner in the report and leave that unit unverified.
 
-1. Load the **original source text** from `.manuscript/drafts/body/{unit}-DRAFT.md`
-2. Load the **translated text** from `.manuscript/translation/{lang}/drafts/{unit}-DRAFT.md`
-3. If `--unit` is specified, load only that unit pair. Otherwise, load all available unit pairs.
+### STEP 3: RUN THE INDEPENDENT REVIEWS
 
-If a source file exists but its translation does not (or vice versa), note the mismatch and skip that unit:
-> **Skipped:** Unit "[unit]" -- [source/translation] file missing.
-
----
-
-### STEP 3: PERFORM BACK-TRANSLATION
-
-Confirm the target profile used for each unit from the translation's run report. Use `--register <name>` for an explicit comparison when that run evidence is missing, and disclose the historical gap. Read the approved profile for this work, language and register through `voice-profiles.js target <lang>/<register>`. Supply it first to the fresh target-language style comparison, followed by approved terms, speaker cues and the translated text. Keep the meaning pass blind to style prompts and to the source until the back-translation is complete. Then compare source meaning, evidence, names, numbers, units, quotations, negation and qualifications. Material errors require a decision even when a high share of segments match. Reuse the glossary conflict protocol from `/scr:translation-glossary` and require a writer decision for any unresolved approved terms.
-
-Show independent findings for meaning and target register. Discuss target cadence and intentional exceptions with quoted evidence. Mark either review unverified if its required inputs or reviewer capability are missing. A qualified reader's target-register and meaning review is evidence only when that reader actually reviewed these inputs. Do not log this check as writer approval.
-
-For each translated unit:
-
-1. Read the translated text carefully
-2. Translate it back to the source language as faithfully as possible
-   - Preserve the meaning of the translation, even if it differs from the original
-   - Do NOT look at the original while back-translating -- translate what the translated text actually says
-   - Use natural phrasing in the source language, not word-for-word rendering
-3. Segment both texts into comparable units (paragraphs or meaningful passages)
-
----
+1. For each pair, read the translated text and run the blind meaning reviewer in a fresh isolated context without inherited conversation or manuscript access. Supply only the translated text and the source language code, plus the instruction to translate faithfully back into that language, preserving names, facts, omissions, uncertainty, quantities, and qualifications. Withhold the original, style prompts, glossary, and prior translation or review reasoning. Use the same boundary whether the host launches a worker or provides a separate prompt run. After sealing the back-translation, load the original source text from `.manuscript/drafts/body/{unit}-DRAFT.md` in the coordinator's context and compare it with the sealed result. Keep that result unchanged while aligning segments and annotating drift.
+2. Run the target style reviewer in a separate fresh context. Confirm the target profile used for each unit from the translation's run report. Use `--register <name>` for an explicit comparison when that run evidence is missing, and disclose the historical gap. Read the approved profile for this work, language and register through `voice-profiles.js target <lang>/<register>`. Supply the approved target profile first, followed by approved terms, speaker cues and the translated text. Ask for evidence on target cadence, register, voice and intentional exceptions. Reuse the glossary conflict protocol from `/scr:translation-glossary` and require a writer decision for any unresolved approved terms.
+3. Report meaning and style independently. Check names, numbers, units, quotations, negation, and qualifications in the meaning comparison. Material errors require a decision even when a high share of segments match. If isolation is unavailable, a review input is unavailable, or the review did not run with its required inputs, mark the affected review unverified. Exclude those units from verified fidelity statistics and block unattended progression for that language. A qualified reader's review counts as evidence only for the inputs that reader actually reviewed. A verification report supplies no writer approval.
 
 ### STEP 4: SIDE-BY-SIDE COMPARISON WITH DRIFT ANNOTATIONS
 
@@ -101,7 +77,7 @@ Present a three-column side-by-side comparison per D-03:
 
 ### STEP 5: SUMMARY STATISTICS
 
-After all units are compared, present summary statistics:
+Summarize the scope checked, missing pairs, unverified reviews, and results. Calculate fidelity only from units with both reviews verified. If there are no verified units, report fidelity as unavailable.
 
 ```
 Back-Translation Summary: [Language Name]
@@ -128,8 +104,7 @@ Overall fidelity: [percentage]% of segments preserved meaning
 
 ### STEP 6: REPORT OUTPUT
 
-**If `--report` flag is provided:**
-Write the full report to `.manuscript/translation/{lang}/BACK-TRANSLATION-REPORT.md`:
+**If `--report` is provided:** Write `.manuscript/translation/{lang}/BACK-TRANSLATION-REPORT.md` only when every unit in the full language scope has both reviews verified and no decisions are blocking progression. Scoped checks (including every `--unit` run), incomplete reviews, and blocked runs write `.manuscript/translation/{lang}/BACK-TRANSLATION-REVIEW.md` instead. Keep the previous full-language report intact and identify it as prior evidence. Include the actual scope and status in either report.
 
 ```markdown
 # Back-Translation Report: [Language Name]
@@ -137,7 +112,9 @@ Write the full report to `.manuscript/translation/{lang}/BACK-TRANSLATION-REPORT
 **Source language:** [source_language]
 **Target language:** [language]
 **Date:** [current date]
+**Scope:** [all units or selected unit]
 **Units verified:** [count]
+**Review status:** [complete, partial, blocked or unverified, with reasons]
 **Overall fidelity:** [percentage]%
 
 ## Summary Statistics
@@ -153,16 +130,16 @@ Write the full report to `.manuscript/translation/{lang}/BACK-TRANSLATION-REPORT
 [Based on drift patterns, specific recommendations for revision]
 ```
 
-**Always display** the summary statistics to the writer, even without `--report`.
+**Always display** the summary to the writer, even without `--report`.
 
 ---
 
 ### OUTPUT
 
-Present the summary statistics and top drift issues to the writer. If there are many segments, show only the drift-flagged segments in the terminal output and note that the full comparison is available in the report.
+Present the summary statistics and top drift issues to the writer. If there are many segments, show the drift-flagged segments first. If a report was written, give its actual path.
 
 ```
-Back-translation complete for [Language Name].
+Back-translation review for [Language Name]: [status]
 
 Fidelity: [percentage]% ([assessment])
 Segments: [OK count] preserved, [drift count] with drift
@@ -173,9 +150,13 @@ Top drift issues:
   2. [unit]: [DRIFT: type] -- [brief description]
   3. [unit]: [DRIFT: type] -- [brief description]
 
-[If --report]: Full report saved to .manuscript/translation/{lang}/BACK-TRANSLATION-REPORT.md
+[If --report]: Review saved to [actual report path]
 [If high drift]: Consider re-translating problem units or reviewing with /scr:cultural-adaptation.
 ```
+
+## Agent and Automation Status
+
+Report separate results for the blind meaning reviewer and the target style reviewer. State whether each ran in an isolated worker, in an isolated prompt-run fallback, or remained unverified. Report skipped units, writer decisions still required, and the report path if written. Return a blocked stage to callers when any required verification or decision is outstanding.
 
 ## Response Contract
 

@@ -25,7 +25,7 @@ You diagnose. You do not rewrite. Report the band, the score, and the flagged sp
 
 1. **STYLE-GUIDE.md** -- The voice DNA profile
 2. **WRITING-RULES.md** (optional). Canonical list of universal AI-tell don'ts. Loaded if present. STYLE-GUIDE.md wins where they conflict.
-3. **The drafted unit** -- `.manuscript/drafts/body/{N}-{A}-DRAFT.md`
+3. **The complete drafted scope** from `.manuscript/drafts/body/{N}-{A}-DRAFT.md` or the verified legacy body draft paths. For a chapter or manuscript review, the coordinator supplies a revision token and the full text and manuscript-relative path of every draft in plan order, including scenes left unchanged by a resume or revision. Use the supplied guide first, then the supplied draft texts in their given order.
 4. **Optional: reference passages** -- Previous units the writer approved, as anchors
 5. **Optional: external detector context** -- Detector name, score, highlighted spans, date, and scope if the writer supplied them. Use for triage only.
 6. **Optional: process evidence list** -- Plan files, draft files, review reports, HISTORY.log, saves, and accepted revisions available in the manuscript folder.
@@ -150,11 +150,30 @@ The READS AS HUMAN and CAVEAT blocks are forcing functions, not decoration: nami
 
 When the caller requests a comparison, cite a locator and short example from both the passage and the approved exemplar for cadence, register, diction and dialogue wherever applicable. Distinguish an evidence-backed deviation from a deliberate exception or a register or speaker change. Preserve deliberate fragments, dialect, punctuation, repetition and asymmetry. If an approved exemplar is missing, label that dimension unverified. Keep the diagnosis read-only.
 
+## Coverage evidence
+
+If the coordinator supplies a revision token, return a separate JSON block with the exact token, the numeric Overall score on the 0-100 scale, and one row per draft in the supplied order. Each row names its exact `file` label, quotes the start of the first and the end of the last prose line in `opening` and `closing`, and gives a specific `observation` about the scene's voice against the guide. Skip blank lines, Markdown headings and horizontal rules when locating these quotes. Trim surrounding whitespace and copy 12 to 160 characters verbatim from each end. If a line has fewer than 12 characters, copy its entire trimmed text. Cite the file for each issue in the accompanying report. If any draft is missing, truncated, unreadable or unchecked, return an unverified comparison with the gap and omit the score.
+
+```json
+{
+  "revision": "<coordinator's revision token>",
+  "score": 86,
+  "scenes": [
+    {
+      "file": "drafts/body/1-A-DRAFT.md",
+      "opening": "At this juncture,",
+      "closing": "the bell rang once.",
+      "observation": "A formal introductory phrase shifts away from the guide's plain narration."
+    }
+  ]
+}
+```
+
 ## Scoring
 
 The score is a calibrated heuristic, not a formula and not a verdict. Start from a neutral ~70 (most ordinary prose is neither obviously machine nor obviously fingerprinted) and move from there: down for surviving clustered tells, uniform rhythm, and sharp internal-consistency seams; up for credited human markers and a consistent, earned internal profile. A flag the false-positive audit dropped must not lower the score at all; a false positive it reclassified as a human marker must move it up. Do not over-precisify; "78" and "81" carry the same message.
 
-Apply the workflow table in installed `docs/voice-dna.md`, under "Voice decisions". The caller passes the Overall score to `lib/voice-profiles.js` (`assessment`) with the project configuration. Return the score and your evidence. Name a comparison unavailable when you lack a substantive guide or the scoped passage, and omit the score. Leave the rewrite to a separate writer-approved step.
+Apply the workflow table in installed `docs/voice-dna.md`, under "Voice decisions". Return the Overall score and evidence to the caller. For a chapter or manuscript, the caller validates coverage and applies the project configuration through `lib/voice-profiles.js` (`review-result`). For an individual passage without a revision token, the caller uses `assessment`. If you lack a substantive guide or the complete scoped text, state what is unavailable and omit the score. Leave the rewrite to a separate writer-approved step.
 
 Before finalizing a low score, re-read the strongest human markers you found and ask whether the band is honestly supported. Scoring genuine careful human prose low because it is formal or clean is this check's worst failure.
 

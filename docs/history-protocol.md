@@ -10,7 +10,9 @@ This document is the single source of truth for the line format. Every command t
 
 - Path: `.manuscript/HISTORY.log`
 - Committed to git (cross-session recovery is the whole point; do not gitignore)
-- Append-only. Commands never rewrite, truncate, or rotate the file. If size becomes a real problem (>10MB) the writer can manually archive it via `mv .manuscript/HISTORY.log .manuscript/HISTORY-{date}.log` and start a fresh file. Scriveno does not auto-rotate.
+- Append-only. Commands never rewrite, truncate, rotate or delete the file.
+
+The plan reader inspects up to 10 MiB of active history. Above that limit, it holds an unverified draft handoff. Before manually archiving a large log, verify unresolved plan checks and retain the complete original archive. Preserve the original latest successful plan-check row for each unit in the active log, including any flagged results, in chronological order. If you cannot verify the prior results, keep the draft handoff on hold until you can. Moving a log to an archive does not clear a flagged check.
 
 ## Line format
 
@@ -31,12 +33,15 @@ One line per command invocation. UTF-8 text. No trailing whitespace. LF line end
 
 For `scr:draft`, keep `unit` and `files`. After verifying each completed file on disk, append one adjacent `file=<manuscript-relative path> | sha256=<raw lowercase SHA-256>` pair per file in writing order, ahead of `outcome`. The digest covers the final file bytes. If a filename contains a comma or a path contains the literal field separator ` | `, omit the receipt fields and retain the legacy action record. Keep older `files` entries readable. A filename can identify the action's recorded scope while the digest proves which version is still present.
 
+For `scr:plan`, include the unit, the number of atomic plans and the check result. A successful planning run can still have a flagged plan. Use the latest check for the same unit. A later `check=READY` clears its flagged result. A save, a check for another unit or an older entry without a check field cannot clear it. Check the current plan and discussion for blocking questions even after a ready result.
+
 ### Examples
 
 ```
 2026-05-10T17:14:33Z | scr:save | message="Saved after drafting Chapter 12" | files=5 | outcome=prepared
 2026-05-10T17:18:02Z | scr:draft | unit=13 | files=13-A-DRAFT.md,13-B-DRAFT.md | file=drafts/body/13-A-DRAFT.md | sha256=<sha256-A> | file=drafts/body/13-B-DRAFT.md | sha256=<sha256-B> | outcome=ok
-2026-05-10T17:22:45Z | scr:plan | unit=14 | outcome=ok
+2026-05-10T17:22:45Z | scr:plan | unit=14 | atomic-units=2 | check=1-flagged | outcome=ok
+2026-05-10T17:26:00Z | scr:plan | unit=14 | atomic-units=2 | check=READY | outcome=ok
 2026-05-10T17:30:11Z | scr:export | format=epub | level=- | outcome=ok
 2026-05-10T17:32:08Z | scr:publish | preset=ebook-wide | matter=front:present,back:present | outcome=ok
 2026-05-10T17:35:54Z | scr:front-matter | level=balanced | elements=4 | outcome=ok

@@ -251,21 +251,25 @@ Writer: /scr:draft 3
   commands/scr/draft.md
   (orchestration command)
         |
-        |  For each atomic unit (scene):
+        |  Check for blocking questions and flagged plans.
+        |  On resume, select only missing scenes.
         |
         v
   agents/drafter.md          <-- fresh context per unit
   receives: STYLE-GUIDE.md first, atomic plan, and selected context
             from the work, such as the previous unit’s last 200 words
-  produces: .manuscript/drafts/body/3-1-DRAFT.md
+  writes: .manuscript/drafts/body/3-1-DRAFT.md
+  returns: file path and any state nudges to the coordinator
         |
+        |  After the coordinator verifies every planned scene:
         v
   agents/voice-checker.md    <-- fresh context
-  receives: STYLE-GUIDE.md, .manuscript/drafts/body/3-1-DRAFT.md
-  produces: voice score + issues list
+  receives: STYLE-GUIDE.md and all the chapter's scenes
+  produces: voice comparison and issues
         |
         v
-  draft.md updates STATE.md, reports to writer
+  draft.md updates RECORD.md, STATE.md and PROGRESS.md
+  and reports any pause to the writer or outer workflow
 ```
 
 The autopilot command (`/scr:autopilot`) chains multiple stages:
@@ -293,8 +297,8 @@ Key points:
 
 - Commands are orchestrators. They read instructions and coordinate work.
 - Agents are workers. They receive specific files and produce specific output.
-- Each agent invocation is independent. No shared state between invocations.
-- STYLE-GUIDE.md is always the first file loaded into any agent that produces or evaluates prose.
+- Each worker starts with the context supplied by the coordinator. A drafter that needs a fact returns the question to the coordinator, which can arrange a scoped research pass. [Research protocol](research-protocol.md)
+- Drafters and voice reviewers load the approved voice guide first. Translation verification has two separate tasks. The meaning reviewer receives only the translation and language directions. The style reviewer starts with the target voice profile. [Translation guide](translation.md)
 
 ## Fresh Context per Unit
 
@@ -373,7 +377,7 @@ The engine now reports three automation lanes:
 
 Every command registry category has an automation lane through `getCommandAutomationPolicy()`. Command-specific entries can override the category default. Use `scriveno routes --json` to inspect the effective lane for each command.
 
-This turns disconnected side features into visible routes. A plan without a draft recommends `/scr:draft` and lists the drafter route as a candidate agent path. Drafts without reviews recommend `/scr:editor-review` before export. Notes route to `/scr:check-notes`. Revision proposals route to `/scr:editor-review --proposal` or `/scr:track`. Publishing gaps route to `/scr:front-matter`, `/scr:back-matter`, `/scr:blurb`, `/scr:cover-art`, or `/scr:publish` depending on disk evidence.
+For a planned chapter, a blocking question leads to `/scr:discuss` and a flagged check leads back to `/scr:plan`. When the plan is ready, any missing scene keeps the chapter at `/scr:draft`. Completed drafts without reviews lead to `/scr:editor-review` before export. Notes route to `/scr:check-notes`. Revision proposals route to `/scr:editor-review --proposal` or `/scr:track`. Publishing gaps route to `/scr:front-matter`, `/scr:back-matter`, `/scr:blurb`, `/scr:cover-art`, or `/scr:publish` depending on disk evidence.
 
 The route graph uses `command_intents` for lifecycle discovery and `command_families` for specialist hubs. See the [route graph audit](route-graph.md) for family membership and recommendation priorities.
 
@@ -423,7 +427,7 @@ The result is saved to `.manuscript/STYLE-GUIDE.md`.
 
 ### Loading
 
-Every agent that produces or evaluates prose loads STYLE-GUIDE.md **first**, before any other file. This is a hard rule -- the voice profile must be the agent's primary frame of reference.
+The drafter and voice checker read STYLE-GUIDE.md **first**, before any other manuscript file. For translated voices, see the [separate guidance for meaning and style](translation.md).
 
 ### Enforcement
 

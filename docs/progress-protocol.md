@@ -36,12 +36,17 @@ Match each outline unit to its files by unit number. Use the same evidence `/scr
 
 - **untouched** -- no `.manuscript/plans/{N}-*-PLAN.md` (or legacy `.manuscript/{N}-*-PLAN.md`) and no `.manuscript/drafts/body/{N}-*-DRAFT.md`
 - **discussed** -- a `{N}-CONTEXT.md` exists but no plan or draft yet
-- **planned** -- a plan file exists, no draft file
-- **drafted** -- a draft file exists, no review report
+- **planned** -- plan files exist and no draft has started
+- **partially drafted** -- some draft files exist and at least one planned scene, section or other atomic unit still has no draft
+- **drafted** -- the unit has complete draft coverage and no review report
 - **reviewed** -- a `.manuscript/reviews/{N}-REVIEW.md` or `.manuscript/reviews/{N}-{slug}-REVIEW.md` (or legacy `{N}-EDITOR-NOTES.md`) exists; treat as *reviewed with open notes* (in progress) when the review or `STATE.md` lists unresolved items, otherwise *reviewed clean*
 - **submitted** -- `STATE.md` marks the unit submitted
 
-Map stages to buckets: `untouched` -> untouched; `discussed`, `planned`, `drafted`, `reviewed-with-open-notes`, `revisions-pending` -> in progress; `reviewed-clean` (when the flow stops at review) and `submitted` -> done.
+For multiple plans, match each plan and draft by unit number and the rest of its filename before `-PLAN.md` or `-DRAFT.md`. An explicit `{N}-DRAFT.md` covers the whole unit. Existing units with one descriptive plan and a differently named body draft retain whole-unit coverage. For a partially drafted unit, keep it in progress even if an earlier review or submission exists. Prefer `plans/` for a unit and use its legacy root-level plans when it has no plans there.
+
+A planned unit can still need discussion or plan fixes. Check its plan and discussion artifacts for unresolved blocking questions and find its latest successful plan check in `HISTORY.log`. Recommend `/scr:discuss N` for a blocking question and `/scr:plan N` for a flagged check. A later successful READY check for that unit clears its flag. For a clear plan with missing draft coverage, recommend `/scr:draft N` to finish it before review and release.
+
+Map stages to buckets: `untouched` -> untouched; `discussed`, `planned`, `partially drafted`, `drafted`, `reviewed-with-open-notes`, `revisions-pending` -> in progress; `reviewed-clean` (when the flow stops at review) and `submitted` -> done.
 
 Word count per unit comes from the unit's draft file(s); show `--` for units with no draft.
 
@@ -129,4 +134,4 @@ A regenerator fills these tokens in `templates/PROGRESS.md`:
 - **Read-only views** (`/scr:progress`, `/scr:manuscript-stats`, `/scr:outline`) consume and render the derivation but do not write `PROGRESS.md`.
 - **First-write commands** (`/scr:new-work`, `/scr:import`) -- no units exist yet; the ledger is generated on the first status-changing command or save.
 
-The protocol is a hint, not a hard gate. A command that cannot parse the outline cleanly should fall back to the aggregate `STATE.md` counts and say so, rather than emit a wrong per-unit ledger.
+The live engine reports `progress.state` as `verified` when it can reconcile the unit coverage. When it cannot inspect the plan or draft inventory, it returns `unverified` and a reason, with no live counts or unit lists. Show the reason in read-only views. An existing ledger or state file can be shown as a dated snapshot. Keep recorded counts and derived ledgers intact until a complete inspection can support an update. If only the outline cannot be parsed cleanly, show the recorded aggregate counts and identify their source.

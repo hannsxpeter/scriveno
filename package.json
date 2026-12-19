@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node bin/install.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-concurrency=3 test/*.test.js",
     "pack:check": "npm pack --dry-run",
     "pack:repro": "node scripts/check-pack-reproducibility.js",
     "policy:check": "node scripts/check-writing-policy.js",
