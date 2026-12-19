@@ -354,3 +354,68 @@ test('a linked verification directory cannot receive a record', (t) => {
   assert.match(result.stderr, /Unsafe manuscript path/);
   assert.deepEqual(fs.readdirSync(other), []);
 });
+
+test('without glossary the labeled prompt isolates the source and both gates reject predecessor copies', (t) => {
+  const { run, invoke, write, cwd } = fixture(t);
+  const next = { ...request, unit: '1-B' };
+  const first = run('prepare', request);
+  const prior = target + ' Fermé.';
+  write('translation/fr/drafts/1-A-DRAFT.md', prior);
+  run('record', { ...request, identity: first.identity, target: prior });
+  const { identity, prompt, inputs } = run('prepare', next);
+  const tail = inputs.find(input => input.kind === 'predecessor-tail').text;
+  assert.ok(prompt.startsWith(profile));
+  assert.ok(run('prepare', { ...next, register: 'formal' }).prompt.startsWith(sourceGuide));
+  let cursor = 0;
+  for (const part of [profile, sourceGuide, 'CURRENT SOURCE 1-B', sourceB, 'END CURRENT SOURCE 1-B',
+    'PREVIOUS TRANSLATION 1-A', 'continuity only', tail, 'Translate only CURRENT SOURCE 1-B']) {
+    const index = prompt.indexOf(part, cursor);
+    assert.ok(index >= cursor, part);
+    cursor = index + part.length;
+  }
+  assert.ok(!prompt.includes('mot1 '));
+  const prose = 'Elle est sortie avec le gant. Le guichet du soir.';
+  const candidate = { ...next, identity, target: prose };
+  const checked = run('check', candidate);
+  const destination = 'translation/fr/drafts/1-B-DRAFT.md';
+  assert.ok(!fs.existsSync(path.join(cwd, '.manuscript', destination)));
+  for (const copy of [prior.normalize('NFD'), tail.replaceAll(' ', '\n')]) {
+    write(destination, copy);
+    for (const operation of ['check', 'record']) {
+      assert.match(invoke(operation, { ...candidate, target: copy }).stderr, /copies previous translation/);
+    }
+  }
+  write(destination, prose);
+  assert.deepEqual(run('record', candidate), checked);
+  write('drafts/body/1-A-DRAFT.md', sourceA + ' Edited.');
+  assert.match(invoke('check', candidate).stderr, /brief changed/);
+  const stale = run('prepare', next);
+  assert.ok(!stale.prompt.includes(tail));
+  assert.match(invoke('check', { ...next, identity: stale.identity, target: prior }).stderr, /copies previous translation/);
+  write('drafts/body/1-B-DRAFT.md', sourceA + ' Edited.');
+  write(destination, prior);
+  const unverified = { ...next, identity: run('prepare', next).identity, target: prior };
+  for (const operation of ['check', 'record']) {
+    assert.match(invoke(operation, unverified).stderr, /copies previous translation/);
+  }
+  write('drafts/body/1-A-DRAFT.md', sourceA);
+  write('drafts/body/1-B-DRAFT.md', sourceA);
+  const repeated = { ...next, identity: run('prepare', next).identity, target: prior };
+  assert.deepEqual(run('record', repeated), run('check', repeated));
+  assert.match(invoke('check', { ...repeated, target: tail }).stderr, /copies previous translation/);
+});
+
+test('prompt identifies missing guidance and continuity gaps after the leading voice text', (t) => {
+  const { run, write } = fixture(t);
+  const next = { ...request, unit: '1-B' };
+  const complete = run('prepare', request);
+  assert.ok(complete.prompt.startsWith(profile + '\n\n[source-guide]\n' + sourceGuide));
+  assert.ok(!complete.prompt.includes('Reported gaps include'));
+  const missing = run('prepare', next);
+  assert.ok(missing.prompt.startsWith(profile + '\n[END target-profile]'));
+  assert.match(missing.prompt, /Reported gaps include predecessor-missing/);
+  write('translation/fr/drafts/1-A-DRAFT.md', target);
+  const provisional = run('prepare', { ...next, register: 'formal' });
+  assert.ok(provisional.prompt.startsWith(sourceGuide + '\n[END source-guide]'));
+  assert.match(provisional.prompt, /Reported gaps include target-profile-missing, predecessor-unverified/);
+});

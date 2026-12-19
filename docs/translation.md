@@ -221,6 +221,10 @@ Back-translation is the primary quality verification tool. It translates the tra
 
 ### Fidelity Assessment
 
+The translator receives a labeled current source and, when available, a separate previous translation for continuity. Before saving, Scriveno checks for stale inputs and copies of the entire previous translation or its last 200 words, even without a glossary. A repeated source can reuse the full verified translation only while the preceding unit’s verification record is current. The check ignores whitespace differences and repeats when recording the saved draft.
+
+This check cannot detect a paraphrased scene or a subtle change of meaning. Compare each passage with the current source in both directions. If two scenes share a setting, check what changed, down to who picked up an object, which hand they used and how they addressed the other person. Watch for invented details as well as omissions.
+
 Use the fidelity report to find units to review. Check names, quotations, numbers, units, qualifiers, negation, and omissions even when the report scores highly. Confirm that the same characters perform decisive actions in the same sequence and with the same results. Review cadence, speaker voice, and register separately.
 
 Scope to a specific unit or generate a full report:

@@ -96,6 +96,8 @@ Track progress per unit:
 
 For each language and register, wait for each unit's checks and verified save before assembling its successor's fresh translator context through the translate command. The ordered brief puts the approved target profile before the source guide. On resume, retain the full atomic draft order and start translation at the first incomplete unit. Use only the current, verified tail of the immediate predecessor in the same language and register. Surface any gap in that handoff in the language report.
 
+Pass the labeled `prompt` intact. Follow the translate command's source comparison and pre-save `check` even without glossary terms. Pause this language if the candidate repeats another scene, changes a detail or speaker's register, or fails verification. Resume with a fresh brief for the affected unit.
+
 #### Phase 3: Translation Memory
 
 After all units are translated, run `/scr:translation-memory {lang} --build` to capture segment-aligned pairs from the completed translation.

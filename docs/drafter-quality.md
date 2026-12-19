@@ -8,6 +8,33 @@ Scriveno's drafter agent loads three layers of rule context, in this order, on e
 
 Conflict resolution is top-down. STYLE-GUIDE.md beats WRITING-RULES.md beats the pitfall pack. The writer's voice is sovereign; the rule layers are scaffolding to keep weaker models from drifting into generic AI prose, not constraints to override the writer.
 
+## Scene length
+
+An explicit range of 130 to 190 words includes both endpoints. A 198-word draft stays in scratch space. The coordinator reports the count and the eight-word excess. With permission, one fresh drafting pass can correct the length. If that still misses, the writer decides what to change. Approximate targets guide pacing without blocking the draft.
+
+For a hard limit, the coordinator runs `node <data-dir>/lib/voice-profiles.js check-length` with JSON on stdin. Omit an unused bound. Use equal bounds for an exact count. The helper counts word-like segments with Node's `Intl.Segmenter` for the supplied language tag (default `en`), including languages without spaces between words. Counts can differ from whitespace totals and across runtime dictionaries. In English and French, “don't”, “l’école” and “U.S.” each count once, while “G4/17” counts twice. Punctuation alone adds nothing.
+
+Check the full candidate, including the complete proposed scene after any revision, before accepting it. Require exit 0 and `ok: true`. A successful measurement returns `digest`, `count`, `ok` and `reason` (`within-range`, `below-minimum` or `above-maximum`). Invalid input exits 1. Pause if the helper cannot verify the limit.
+
+For example, set `SCRATCH_FILE` to the authorized scratch path and `DATA_DIR` to the active installation's data directory. Read the file into a buffer once. This example checks the count and confirms that the helper measured those exact bytes, including line endings.
+
+```sh
+node - "$SCRATCH_FILE" "$DATA_DIR/lib/voice-profiles.js" <<'NODE'
+const bytes = require('node:fs').readFileSync(process.argv[2]);
+const input = JSON.stringify({ text: bytes.toString('utf8'), min: 130, max: 190, locale: 'en' });
+const output = require('node:child_process').execFileSync(
+  process.execPath, [process.argv[3], 'check-length'], { input, encoding: 'utf8' }
+);
+const result = JSON.parse(output);
+console.log(result);
+const digest = require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+if (result.digest !== digest || result.ok !== true) process.exit(1);
+// Only this bytes buffer is eligible for the authorized exclusive create.
+NODE
+```
+
+This example stops after verification. In a live handoff, perform the authorized exclusive create with the same `bytes` buffer before the process exits. If the buffer is lost, start verification again. Never reopen the file for transfer, retype the scene or normalize its whitespace.
+
 ## WRITING-RULES.md
 
 Ships as `templates/WRITING-RULES.md` and lands in every new project's `.manuscript/` via `/scr:new-work` and `/scr:import`. The file is a universal restraint layer covering:

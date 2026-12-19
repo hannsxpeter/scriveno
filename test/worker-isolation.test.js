@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -140,7 +141,31 @@ function smokeInstalledHelpers({ project, run }) {
     ['target-profile', profile], ['source-guide', guide], ['source', draft],
   ]);
   assert.equal(brief.inputs.at(-1).sacred_mode.translation_philosophy, 'formal_equivalence');
+  // Exercise the helpers from the installed package, including the text the host actually sends.
+  const length = JSON.parse(run([path.join(project, '.scriveno/lib/voice-profiles.js'), 'check-length'],
+    JSON.stringify({ text: draft, min: 2, max: 3 })));
+  assert.equal(length.count, 4);
+  assert.equal(length.digest, createHash('sha256').update(draft).digest('hex'));
+  assert.equal(length.ok, false);
+  assert.ok(brief.prompt.startsWith(profile));
+  assert.ok(brief.prompt.includes(draft));
+  const check = JSON.parse(run([path.join(project, '.scriveno/lib/translation-brief.js'), 'check'],
+    JSON.stringify({ language: 'fr', register: 'default', unit: '1-A', units: ['1-A'],
+      identity: brief.identity, target: 'La cloche a sonné une fois.' })));
+  assert.equal(check.unit, '1-A');
+  assert.equal(check.language, 'fr');
 }
+
+test('the host checks hard limits before transfer and both automatic workflows recheck on resume', () => {
+  const native = section(protocolSource, '### Native Agents-File Profile');
+  assert.match(native, /check-length[^\n]*digest[^\n]*exclusive create/);
+  assert.match(native, /translation-brief\.js prepare[\s\S]+`prompt`/);
+  for (const ref of ['/scr:autopilot', '/scr:cycle']) {
+    const command = sourceCommands.find(entry => entry.commandRef === ref);
+    assert.match(command.content, /check-length[^\n]*pending/i, ref);
+    assert.match(command.content, /existing draft[^\n]*--revise[^\n]*limits[^\n]*recheck/i, ref);
+  }
+});
 
 for (const { runtime, prefix, adapter } of surfaces) {
   test(`installs the worker isolation preflight for ${runtime} workers only`, t => {

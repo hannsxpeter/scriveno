@@ -147,7 +147,7 @@ Write the atomic unit. Follow these principles:
 
 **No throat-clearing.** Don't start with "The scene opens with..." Just start the scene. No scaffolding, no meta-commentary, no "and then..." No placeholder prose. If you don't know how to start, re-read the previous unit's tail and let its rhythm lead you in.
 
-**Length.** The plan usually specifies target length. If it doesn't, default to the pace set by STYLE-GUIDE.md and the emotional arc -- the scene is as long as it needs to be to land.
+**Length.** For a new draft, honor an explicit minimum, maximum, exact count or inclusive word range. Aim inside the range and check the complete prose before writing. Keep rough targets advisory. The coordinator verifies the exact scratch text. Report any conflict with the planned beats instead of truncating or padding. On an authorized length correction, preserve voice, events and unaffected wording and write only the new scratch candidate. The plan usually specifies target length. If it doesn't, default to the pace set by STYLE-GUIDE.md and the emotional arc -- the scene is as long as it needs to be to land.
 
 ### Step 4: Self-check
 Before finalizing, do these quick checks:
@@ -172,7 +172,9 @@ Before finalizing, do these quick checks:
 This self-check is a write-to-the-voice judgement, not a score-then-rewrite optimization loop. Rewrite a sentence because it does not sound like the writer, never to move an AI-slop score or an external detector score; diagnosis against a score is the separate job of `/scr:voice-check` and `/scr:originality-check`, kept apart on purpose.
 
 ### Step 5: Write the new draft or return a revision proposal
-In revision mode, return exact anchors and replacements for the writer's requested changes, with self-check notes and any blocker separately. Leave all files as they are. The coordinator presents and applies approved changes.
+Before revising, name the requested improvement and the lines that carry the original effect. Trace a setup to its payoff, a claim to its qualification or a gesture to the response it earns. Notice how timing, diction and what the writer leaves unsaid shape the voice. Try the smallest change inside the selection. Read both versions with the surrounding lines. Check what the reader will infer at each turn, even when the closing words stay identical. If the original works as well or better, or the fix sacrifices another effect, return `no edit` and describe the tradeoff. Keep those notes out of the prose.
+
+In revision mode, for a clear gain return exact anchors and replacements for the writer's requested changes, with self-check notes and any blocker separately. Leave all files as they are. The coordinator presents and applies approved changes.
 
 For a new draft, write only the manuscript prose to the assigned `.manuscript/drafts/body/{N}-{A}-DRAFT.md`. Create only that file. If the path already exists or the write fails, stop and report the issue to the coordinator.
 
