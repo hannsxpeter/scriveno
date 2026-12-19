@@ -28,16 +28,14 @@ You are orchestrating a **voice fidelity check**. Your job is to feed the right 
 
 ### STEP 1: LOAD CONTEXT AND VALIDATE
 
-When this thread is the isolated checker, read `.manuscript/STYLE-GUIDE.md` before any other manuscript file, including configuration. The numbered setup steps begin in the coordinator's context.
+When this thread is the isolated checker, start with the supplied `.manuscript/STYLE-GUIDE.md` text. The numbered setup steps are for the coordinator.
 
 1. Load `config.json` -- determine work type and structural hierarchy
 2. Load Scriveno's installed/shared `CONSTRAINTS.json` (global `~/.scriveno/data/CONSTRAINTS.json` or project `.scriveno/data/CONSTRAINTS.json`) -- check for adapted command name:
    - Sacred work types use **register-check** instead of voice-check (per CONSTRAINTS.json `adapted.sacred.rename`)
    - Adapt the report title and terminology accordingly (e.g., "Register Check Report" instead of "Voice Check Report")
 3. Load the substantive `.manuscript/STYLE-GUIDE.md` first in the diagnostic context. Use the `lib/voice-profiles.js` guide preflight. If the guide is missing or template, report an unverified comparison and route to `/scr:profile-writer`. An uncalibrated but substantive guide can still be compared. Disclose its calibration state.
-4. Load drafted prose from `.manuscript/drafts/body/`
-   - If `N` is provided, load only unit `N`
-   - If omitted, load all drafted units
+4. From the resolved project root run `node <data-dir>/lib/voice-profiles.js review-scope <N|all>`, using `all` when the unit number is omitted. The helper resolves the active draft files under `.manuscript/drafts/body/`. Give the checker the returned guide first, followed by the ordered draft texts and revision. Include the complete unit even when the writer wants particular passages highlighted. On resume or after revision, include every unchanged scene. If scope preparation fails, return an unverified decision with the helper's reason and skip the checker.
 5. If the writer supplied an external AI-detector score or highlighted report, record detector name, score, scope, date, and highlighted spans if provided. Treat it as context only, not as a target, proof, or scoring input.
 6. Check available process evidence: STYLE-GUIDE.md, scoped plan files, draft files, review reports, HISTORY.log, saves, and accepted revisions. This is evidence of process, not a detector bypass.
 
@@ -47,14 +45,14 @@ When this thread is the isolated checker, read `.manuscript/STYLE-GUIDE.md` befo
 
 ### STEP 2: SPAWN VOICE-CHECKER AGENT
 
-Spawn the voice-checker agent (`agents/voice-checker.md`) with:
-- The full `STYLE-GUIDE.md` content
-- The scoped drafted prose (unit `N` or all units)
+Give the fresh voice checker (`agents/voice-checker.md`) these inputs in order:
+- The full `guide` from `review-scope` first.
+- Every `drafts` entry from `review-scope` in its returned order, with its complete `text` and exact manuscript-relative `file` label. Include the returned `revision` token. Require the checker to return the coverage JSON specified in its prompt.
 - If available, previously approved units as reference anchors for comparison. In `--compare`, provide the chosen source and approved exemplar IDs, passages and exceptions.
 - If supplied, external detector context as triage-only evidence
 - The visible process evidence list for the scoped unit or manuscript
 
-If the host runtime cannot spawn a native `voice-checker` agent type, load the installed `agents/voice-checker.md` prompt from the active runtime and run it in an isolated fresh context. Record that fallback in the status block.
+Use the installed isolation preflight before choosing a worker route. A tool-disabled fallback receives the same guide and labelled drafts directly. Record the fallback in the status block. If an isolated worker cannot receive the complete scope, report the result as unverified.
 
 Because STYLE-GUIDE.md is present, this is voice-deviation framing: the agent measures deviation *from* the writer's voice, not against a generic ideal. An authentic writer habit is not a tell for that writer even when a generic catalog would flag it; STYLE-GUIDE.md wins.
 
@@ -69,7 +67,7 @@ The voice-checker agent runs its diagnostic discipline: a scrutiny pre-check (ma
 
 ### STEP 3: SCORE AND CLASSIFY
 
-Apply the single workflow table in installed `docs/voice-dna.md`. Run `node <installed-lib>/voice-profiles.js assessment <score>` from the resolved project root, using the fresh Overall score and the current `voice.drift_threshold`. Pass `unverified` if the comparison could not run in isolation or the score was unavailable. If the helper is unavailable, use the table and disclose the fallback. If it reports an input error, report unverified and surface the error.
+Run `node <data-dir>/lib/voice-profiles.js review-result <N|all> <revision>` from the resolved project root with the token sent to the checker and its coverage JSON on stdin. Verify the exit status and parsed JSON before using its score and voice decision. Use the validated ordered scene rows in the report and disclose any `legacyPlanMatches` or `legacyShadowDrafts` that the helper lists. Never fill in a missing row, repair the checker's evidence or classify a chapter from the prose report alone. If the helper fails, the coverage evidence is missing, or the comparison cannot run in isolation, use `node <data-dir>/lib/voice-profiles.js assessment unverified`. If the helper is unavailable, use the unverified row from the workflow table in installed `docs/voice-dna.md`. Report the blocker and pause progression.
 
 Report the band first, then score and drift if available, then each condition that fired. The score is a heuristic for voice fidelity. It carries no authorship verdict. An unverified result names the missing evidence or isolation and does not count as a pass. A stricter threshold can pause a warning or pass; retain the score band and report the threshold separately.
 
@@ -127,10 +125,10 @@ Every response must include a short status block that makes invocation visible:
 Agent status:
 Trigger: /scr:voice-check {scope}
 Spawned agents:
-- voice-checker: 1 fresh-context diagnostic invocation
+- voice-checker: {one fresh-context diagnostic invocation or none, with reason}
 Local operations:
 - STYLE-GUIDE.md loaded: yes/no
-- drafted files checked: {count}
+- coverage: {validated scene paths in order, or unverified with the specific gap}
 - report written: yes/no
 Auto-invoked:
 - none

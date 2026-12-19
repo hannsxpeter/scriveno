@@ -131,7 +131,9 @@ A valid older profile is reused. If records disagree, select the intended `--pro
 - Manus Desktop and the generic skills fallback install a manifest `SKILL.md`, mirrored command files, and agent prompts inside the skill bundle.
 - Perplexity Desktop receives setup assets for a local-MCP connector. It does not receive writable command or agent prompt directories from the installer.
 
-The spawning contract is shared, but the underlying model is not controlled by Scriveno. Codex, Claude Code, Cursor, Gemini CLI, and other hosts may run different models and expose different native worker APIs. Kimi or any other unlisted host should use the generic `SKILL.md` fallback unless Scriveno later adds a dedicated installer adapter. In every case, commands must report whether native workers spawned, prompt-run fallback was used, or no agent ran.
+The host chooses its model and controls the worker API. Installed worker-bearing commands require a [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight) before dispatch. It checks that the launch confines both task context and file and tool access. Claude Code's native `Agent` is ineligible for isolated work on affected or unproven launches, including those reached through T3 Code. Use a verified separate session if available. If neither launch can enforce the boundary, report the pass as unverified.
+
+Kimi and other unlisted hosts use the generic `SKILL.md` surface. Commands report whether a verified native worker or separate prompt run supplied a result, or whether no worker ran. `test/worker-isolation.test.js` checks how the installer delivers the preflight. Verification of the host boundary happens at launch.
 
 See [Model Adaptation](model-adaptation.md) for context settings and worker behavior across hosts.
 

@@ -87,14 +87,14 @@ Check if `.manuscript/translation/GLOSSARY-{lang}.md` exists:
 
 #### Phase 2: Translate
 
-Run `/scr:translate {lang} --all` for units in OUTLINE.md. Resolve the writer-approved language and register for each target. Load its guide first in every fresh translator context. Validate an existing glossary as well as a new one. Pause that language on conflicting approved terms or unresolved meaning. Preserve the source guide, other targets and prior work.
+Run `/scr:translate {lang}` for the ordered atomic drafts in the selected language. Resolve the writer-approved language and register for each target. Validate an existing glossary as well as a new one. Pause that language on conflicting approved terms or unresolved meaning. Preserve the source guide, other targets and prior work.
 
 Track progress per unit:
 ```
 [fr] Phase 2/6: Translating unit 5/12...
 ```
 
-The translate command uses the fresh-context-per-unit pattern -- each unit gets its own context with STYLE-GUIDE.md, glossary, and translation memory loaded.
+For each language and register, wait for each unit's checks and verified save before assembling its successor's fresh translator context through the translate command. The ordered brief puts the approved target profile before the source guide. On resume, retain the full atomic draft order and start translation at the first incomplete unit. Use only the current, verified tail of the immediate predecessor in the same language and register. Surface any gap in that handoff in the language report.
 
 #### Phase 3: Translation Memory
 

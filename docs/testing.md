@@ -8,7 +8,7 @@ The root `package.json` defines:
 
 ```json
 "scripts": {
-  "test": "node --test test/*.test.js",
+  "test": "node --test --test-concurrency=3 test/*.test.js",
   "pack:check": "npm pack --dry-run",
   "pack:repro": "node scripts/check-pack-reproducibility.js",
   "policy:check": "node scripts/check-writing-policy.js",
@@ -34,10 +34,14 @@ Full run:
 npm test
 ```
 
-Direct Node invocation:
+Use Node 24 for development. On Node 20, the test runner needs [20.10 or later for `--test-concurrency`](https://nodejs.org/docs/latest-v20.x/api/cli.html#--test-concurrency). The installer still supports Node 20.0 and later.
+
+The suite runs up to three test files at once. This limits disk contention when several tests install full profiles into temporary projects. Each installer keeps its existing timeout.
+
+To run the same suite directly with Node, use
 
 ```bash
-node --test test/*.test.js
+node --test --test-concurrency=3 test/*.test.js
 ```
 
 Target one or two files while iterating:

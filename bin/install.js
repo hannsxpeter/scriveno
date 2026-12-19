@@ -169,7 +169,7 @@ function writeProfileCommandFiles(commandsRoot, commandsDir, commandEntries, tra
     const sourcePath = path.join(commandsRoot, entry.relativePath);
     const sourceContent = fs.readFileSync(sourcePath, 'utf8');
     const targetPath = path.join(commandsDir, entry.relativePath);
-    const sourceWithContract = commandContracts.prepareInstalledCommand(sourceContent);
+    const sourceWithContract = commandContracts.prepareRuntimeCommand(sourceContent, entry.commandRef);
     const installedContent = transform ? transform(entry, sourceWithContract) : sourceWithContract;
     atomicWriteFileSync(targetPath, installedContent);
     count++;
@@ -233,7 +233,7 @@ ${PKG.description}
 - This \`SKILL.md\` is the generic host surface for Manus, Kimi-compatible hosts, and any runtime without a dedicated adapter.
 - Scriveno does not choose the underlying model. The host owns model selection and native worker support.
 - Use the installed files as source of truth: \`commands/scr/\`, \`agents/\`, shared \`.scriveno/templates/RESEARCH.md\`, shared \`.scriveno/docs/model-adaptation.md\`, and shared \`.scriveno/docs/subagent-spawning-protocol.md\`.
-- If a command requests workers and native spawning is unavailable, run the named prompt from \`agents/\` in an isolated fresh context and report \`prompt-run fallback used\`.
+- Apply the installed command's worker isolation preflight before dispatch. If native isolation is unverified, use the named prompt from \`agents/\` in a separate session with enforced isolation and report \`prompt-run fallback used\` only if it ran.
 - Latest shared adaptations include neutral \`RESEARCH.md\` notes, \`/scr:research\` researcher fan-out, \`/scr:scan --deep\` read-only auditors, planning preflight workers, editor diagnostic workers, and autopilot lookahead workers.
 - For smaller or weaker models, keep \`STYLE-GUIDE.md\` sovereign and prefer \`draft.rigor: strict\` plus \`draft.context_profile: minimal\` when drafting.
 
@@ -533,7 +533,7 @@ ${argumentsLine}
 
 ## Model and Runtime Rules
 ${entry.commandRef === '/scr:save' ? '- Check the active Git write permissions before any preparation. Read-only Git access and workspace writes do not imply permission to lock the index. Use the installed Save permission rules and see the matching .scriveno/docs/codex-save.md for recovery. Never change the sandbox or Git configuration.\n' : ''}- Codex owns the underlying model and any native agent APIs. Scriveno supplies source prompts, context limits, fallback behavior, and merge rules.
-- Use shared \`.scriveno/docs/model-adaptation.md\` and \`.scriveno/docs/subagent-spawning-protocol.md\` for worker fan-out. If native workers are unavailable, use the matching installed prompt from \`.codex/agents\` in a fresh context and report \`prompt-run fallback used\`.
+- Use shared \`.scriveno/docs/model-adaptation.md\` and \`.scriveno/docs/subagent-spawning-protocol.md\` for worker fan-out. Apply the installed command's worker isolation preflight before dispatch. If native isolation is unverified, use the matching installed prompt from \`.codex/agents\` in a separate session with enforced isolation and report \`prompt-run fallback used\` only if it ran.
 - Treat \`templates/RESEARCH.md\` and project \`RESEARCH.md\` files as advisory research context, never canon by themselves.
 - Preserve the latest shared adaptations: \`/scr:research\` researcher fan-out, \`/scr:scan --deep\` read-only auditors, planning preflight workers, editor diagnostic workers, and autopilot lookahead workers.
 </codex_skill_adapter>
@@ -2607,7 +2607,7 @@ function installClaudeCommandRuntime(runtime, isGlobal, log, profile = DEFAULT_S
     const sourceContent = fs.readFileSync(sourcePath, 'utf8');
     const fileName = commandEntryToFlatCommandFileName(entry);
     const targetPath = path.join(commandsDir, fileName);
-    const sourceWithContract = commandContracts.prepareInstalledCommand(sourceContent);
+    const sourceWithContract = commandContracts.prepareRuntimeCommand(sourceContent, entry.commandRef);
     const installedContent = generateClaudeCommandContent(entry, sourceWithContract, isGlobal, profile);
     atomicWriteFileSync(targetPath, installedContent);
   }
