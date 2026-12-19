@@ -59,6 +59,29 @@ test('the guide index covers every guide and local Markdown links resolve', () =
   }
 });
 
+test('JSON examples in the guides parse and documented project defaults match the template', () => {
+  const invalid = [];
+  for (const name of guides) {
+    const guide = read('docs/' + name);
+    for (const [, sample] of guide.matchAll(/^ *```json\n([\s\S]*?)^ *```/gm)) {
+      try {
+        JSON.parse(sample);
+      } catch (error) {
+        invalid.push(name + ' ' + sample.trim().split('\n')[0] + ' ' + error.message);
+      }
+    }
+  }
+  assert.deepEqual(invalid, []);
+
+  const template = require('../templates/config.json');
+  const section = read('docs/configuration.md').split('## Project config\n')[1];
+  const example = JSON.parse(section.split('```json\n')[1].split('```')[0]);
+  for (const key of ['voice', 'draft', 'authenticity', 'autosave', 'catch_up', 'director', 'council']) {
+    assert.ok(Object.hasOwn(template, key), key);
+    assert.deepEqual(example[key], template[key], key);
+  }
+});
+
 test('documented publishing examples and preset help match the dispatch table', () => {
   const publish = read('commands/scr/publish.md');
   const automatic = read('commands/scr/autopilot-publish.md');

@@ -72,15 +72,7 @@ A contributor adding `templates/pitfalls/<new_work_type>.md` is automatically pi
 
 ## The `draft` block in config.json
 
-Three knobs in `.manuscript/config.json`:
-
-```json
-"draft": {
-  "rigor": "standard",
-  "context_profile": "standard",
-  "pitfalls_enabled": true
-}
-```
+The [project configuration example](configuration.md#project-config) shows the defaults for the three drafting settings.
 
 ### `draft.rigor`
 
@@ -101,41 +93,25 @@ When `false`, skip loading the pitfall pack. WRITING-RULES.md still loads. Use w
 
 ## The `authenticity` block in config.json
 
-Current projects also carry an explicit detector policy:
+Use the [detector policy](configuration.md#authenticity-and-detector-policy) to interpret an outside report. Check the flagged passage against the style guide, the plan and the established facts. Revise only for a specific issue in the writing.
 
-```json
-"authenticity": {
-  "external_detector_scores": "context_only",
-  "preserve_process_evidence": true,
-  "detector_optimization": "never"
-}
-```
+## Choosing drafting settings
 
-These values are intentionally conservative. Scriveno may use an external report to decide where to look first, but STYLE-GUIDE.md, WRITING-RULES.md, the plan, accepted canon, and the prose itself decide what is actually wrong. Rewrites are justified by craft, voice, continuity, or content integrity, never by a detector number.
+Start with standard rigor and context. For a short scene that needs little background, try `minimal` context. Choose `full` when the passage depends on cross-document references. If the drafter keeps missing a writing rule, try `strict` rigor. See [model settings](model-adaptation.md#model-tier-settings) for more detail.
 
-## Model tier recommendations
-
-Rough guidance for matching settings to model class. The writer's experience with the model is the final arbiter; treat these as starting points, not laws.
-
-| Model class | Typical use | Recommended `rigor` | Recommended `context_profile` |
-|-------------|------------|--------------------|------------------------------|
-| Frontier (Opus 4.x, GPT-4.x, Gemini 2.x Pro) | Long-form drafting, complex sacred or literary prose | `standard` | `standard` or `full` (when the unit needs continuity) |
-| Mid-tier (Sonnet 4.x, GPT-4 mini, Haiku 4.x) | Day-to-day drafting, most novels and screenplays | `standard` | `standard` |
-| Budget (Haiku, GPT-3.5, local 7-13B) | Bulk drafting of short scenes, repetitive structural work | `strict` | `minimal` |
-
-Follow the [voice decision table](voice-dna.md). Pause below 75, on an unverified comparison or when drift exceeds the configured limit. Discuss whether a stricter prompt or recalibration would address the observed mismatch before requesting another draft.
+Follow the [voice decision table](voice-dna.md#voice-decisions). Pause below 75, on an unverified comparison or when drift exceeds the configured limit. Discuss whether a stricter prompt or recalibration would address the observed mismatch before requesting another draft.
 
 ## Token economy
 
-The drafter's prompt cache benefits from a stable prefix. Loading order is fixed across invocations (STYLE-GUIDE.md, WRITING-RULES.md, pitfall pack first; unit-variable files last) so the host runtime's prompt cache hits the rule layers without recomputation. The `minimal` context profile compounds this: less tail variance per unit means more cache reuse across a long drafting session.
+Keep the approved style guide first. Include general rules and the relevant pitfall pack when available, then the unit material. The `minimal` profile reduces the material sent for each unit. See the [drafter contract](../agents/drafter.md) for the complete order, including series and character profiles.
 
 ## Backward compatibility
 
-All three layers are optional. Projects predating this feature keep working without modification:
+The project style guide is required. [Voice DNA](voice-dna.md#voice-decisions) explains how to create or calibrate it. Older projects can omit the additional rule files and draft settings.
 
-- WRITING-RULES.md absent: drafter falls back to inline "what you must never do" rules.
-- No pitfall pack for the work_type: drafter skips silently; line-edit falls back to broad genre cues.
-- `draft` block absent from config.json: drafter uses defaults (`standard` rigor, `standard` context_profile, pitfalls enabled).
+- If the project has no `WRITING-RULES.md`, use the installed template. If both are missing, the drafter uses its built-in rules.
+- When no pitfall pack exists, the drafter skips it and line editing uses broad genre guidance.
+- If `config.json` has no `draft` block, use standard rigor, standard context and enabled pitfalls.
 
 ## See also
 

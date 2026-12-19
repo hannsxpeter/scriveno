@@ -222,7 +222,9 @@ describe('provenance hygiene command surface', () => {
     const combined = `${guide}\n${readme}\n${releaseNotes}`;
 
     assert.ok(readme.includes('**Version:** ' + require('../package.json').version));
-    assert.match(readme, /\[Release history\]\(CHANGELOG\.md\)/);
+    const history = 'https://github.com/hannsxpeter/scriveno/blob/main/CHANGELOG.md';
+    assert.ok(readme.includes(`[Release history](${history})`));
+    assert.ok(releaseNotes.includes(`[changelog](${history})`));
     for (const token of ['opt-in', 'privacy', 'fallback', 'Markdown', 'JSON', 'SARIF 2.1.0']) {
       assert.ok(combined.includes(token), `${token} is missing from release documentation`);
     }

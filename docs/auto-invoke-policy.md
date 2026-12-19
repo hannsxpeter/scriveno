@@ -43,9 +43,11 @@ Scriveno agent prompts live in `agents/*.md`. Each host runtime exposes them dif
 - Perplexity Desktop receives a setup guide and connector recipes. T3 Code uses the files installed for its selected provider.
 - All targets receive the auto-invoke engine in the shared Scriveno asset directory.
 
-Use the native mechanism when the host can spawn a fresh worker. Otherwise, use the installed prompt if the host can run it in a fresh context. Report `Agent: none` for a file operation and report when fresh context is unavailable.
+Before sending a brief, check the [verified launch list](subagent-spawning-protocol.md#verified-launch-list). The host must enforce both the allowed context and the tool limits for that role. A fresh window, an installed prompt or a successful smoke check cannot establish isolation.
 
-The spawning contract is portable, but the model is host-owned. Codex, Claude Code, Cursor, Gemini CLI, Kimi-compatible generic skill hosts, and other runtimes may use different underlying models or worker APIs. Scriveno only requires the same prompt contract, bounded context, fallback behavior, merge rules, and visible status reporting. See `docs/subagent-spawning-protocol.md`.
+If a native-only request cannot use a listed native launch, withhold the brief, report `unverified` and stop. For other requests, use a [verified separate session](subagent-spawning-protocol.md#worker-isolation-preflight) only when permitted. If neither path qualifies, stop any step that needs the worker. Report `Agent: none` for a file operation.
+
+The host selects the model. Codex, Claude Code, Kimi-compatible generic skill hosts and other runtimes follow the same [worker protocol](subagent-spawning-protocol.md) installed at `.scriveno/docs/subagent-spawning-protocol.md`.
 
 Every automatic path must make the distinction visible.
 
@@ -114,7 +116,7 @@ Report these under `Local operations`.
 
 ## Level 3: Auto-Spawn Scoped Agents
 
-Spawn or prompt-run fallback is appropriate when the command already implies a specialist role:
+The following tasks can use workers after the preflight succeeds.
 
 - `/scr:plan` invokes `plan-checker` per plan.
 - `/scr:draft` invokes `drafter` per atomic unit and a voice diagnostic pass when a draft was produced.

@@ -84,6 +84,11 @@ describe('scoped runtime audit and repair', () => {
       fs.writeFileSync(custom, 'Writer notes');
       fs.unlinkSync(path.join(project, guidePath));
       const settingsBefore = fs.readFileSync(settings);
+      const protocolPath = path.join(project, '.scriveno/docs/subagent-spawning-protocol.md');
+      const adaptationPath = path.join(project, '.scriveno/docs/model-adaptation.md');
+      const protocolSource = fs.readFileSync(path.join(__dirname, '../docs/subagent-spawning-protocol.md'));
+      fs.writeFileSync(protocolPath, 'Stale deny-all protocol from a prior install');
+      fs.writeFileSync(adaptationPath, 'Writer edited adaptation notes');
       const smokeBroken = cli('smoke', ...selection);
       assert.equal(smokeBroken.status, 1, smokeBroken.stderr);
       const issues = JSON.parse(smokeBroken.stdout).runtimes[0].issues;
@@ -99,9 +104,30 @@ describe('scoped runtime audit and repair', () => {
       assert.equal(fs.statSync(codexSkill).mtimeMs, before);
       assert.ok(!fs.existsSync(codexDraft));
       assert.ok(!fs.existsSync(path.join(project, guidePath)));
+      assert.equal(fs.readFileSync(protocolPath, 'utf8'), 'Stale deny-all protocol from a prior install');
+      const previewChanges = JSON.parse(preview.stdout).changes;
+      assert.equal(previewChanges.filter(({ file }) => file === protocolPath).length, 1);
+      assert.ok(!previewChanges.some(({ file }) => file === adaptationPath));
+      const cursorSelection = ['--runtime', 'cursor', '--project', project, '--json'];
+      const cursorPreview = cli('sync', '--repair', ...cursorSelection);
+      assert.equal(cursorPreview.status, 0, cursorPreview.stderr);
+      assert.equal(JSON.parse(cursorPreview.stdout).changes.filter(({ file }) => file === protocolPath).length, 1);
       const apply = cli('sync', '--repair', '--apply', ...selection);
       assert.equal(apply.status, 0, apply.stderr);
       assert.ok(JSON.parse(apply.stdout).smoke.ok);
+      const applied = JSON.parse(apply.stdout).changes.map(({ file }) => file);
+      assert.deepEqual(applied, [...new Set(applied)], 'no file is operated on twice');
+      assert.equal(applied.filter(file => file === protocolPath).length, 1);
+      assert.deepEqual(fs.readFileSync(protocolPath), protocolSource);
+      assert.equal(fs.readFileSync(adaptationPath, 'utf8'), 'Writer edited adaptation notes');
+      const protocolBackups = fs.readdirSync(path.dirname(protocolPath))
+        .filter(name => name.startsWith('subagent-spawning-protocol.md.backup.'));
+      assert.equal(protocolBackups.length, 1);
+      assert.equal(fs.readFileSync(path.join(path.dirname(protocolPath), protocolBackups[0]), 'utf8'),
+        'Stale deny-all protocol from a prior install');
+      const cursorAfter = cli('sync', '--repair', ...cursorSelection);
+      assert.equal(cursorAfter.status, 0, cursorAfter.stderr);
+      assert.ok(!JSON.parse(cursorAfter.stdout).changes.some(({ file }) => file === protocolPath));
       assert.deepEqual(fs.readFileSync(codexDraft), target);
       assert.deepEqual(fs.readFileSync(path.join(project, guidePath)), guide);
       assert.deepEqual(fs.readFileSync(settings), settingsBefore);

@@ -30,7 +30,7 @@ Scriveno now has a small replay layer for the claims that should be more than in
 
 - [data/proof/replay/golden-workflows.json](../data/proof/replay/golden-workflows.json) replays flagship novel, technical runbook, and publishing-package states into expected route decisions.
 - [data/proof/voice-dna/eval-fixtures.json](../data/proof/voice-dna/eval-fixtures.json) checks the watchmaker guided and unguided samples against durable Voice DNA markers.
-- [test/proof-replay.test.js](../test/proof-replay.test.js) runs those replay checks through the shared auto-invoke engine and Voice DNA evaluator.
+- [test/proof-replay.test.js](https://github.com/hannsxpeter/scriveno/blob/main/test/proof-replay.test.js) runs those replay checks through the shared auto-invoke engine and Voice DNA evaluator.
 
 ## Watchmaker Sample Flow
 

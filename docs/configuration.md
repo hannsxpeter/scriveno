@@ -22,19 +22,7 @@ Use `--provider auto` to select the configured provider when available, `--provi
 
 ## Installer baseline
 
-The installer compatibility floor is:
-
-```json
-"engines": {
-  "node": ">=20.0.0"
-}
-```
-
-That same `>=20.0.0` floor is enforced in:
-
-- `package.json`
-- `bin/install.js`
-- `docs/runtime-support.md`
+The installer requires `Node.js >=20.0.0`. The package declares this compatibility floor in `package.json` and the installer checks it in `bin/install.js`.
 
 For new installs, use a currently supported LTS release such as Node.js 24. Node.js 20 reached end of life on 2026-04-30, so it remains a compatibility floor, not the recommended fresh-install target.
 
@@ -190,33 +178,11 @@ The shipped ebook platform profile slugs are:
 
 ### Drafter quality settings
 
-Use the `draft` block to tune how the drafter loads context and applies writing rules. Projects without the block use the defaults below.
-
-```json
-"draft": {
-  "rigor": "standard",
-  "context_profile": "standard",
-  "pitfalls_enabled": true
-}
-```
-
-- `draft.rigor`: `standard` (default) or `strict`. Strict prepends a per-sentence rules check, useful when routing to weaker models that need scaffolding to stay on-voice.
-- `draft.context_profile`: `minimal`, `standard` (default), or `full`. Controls how much context the drafter loads per atomic unit. Minimal trims THEMES, WORK, and off-stage CHARACTERS for short scenes; full loads cross-document references for sacred-work continuity.
-- `draft.pitfalls_enabled`: `true` (default) or `false`. When `false`, skip loading the per-work-type pitfall pack from `templates/pitfalls/<work_type>.md`. WRITING-RULES.md still loads. Use when the writer's voice deliberately leans into a trap (parody, pastiche, period voice).
-
-`/scr:settings` exposes all three knobs in its display and change flow. See [Drafter Quality](drafter-quality.md) for the full system, including model-tier recommendations and the override hierarchy (STYLE-GUIDE.md beats WRITING-RULES.md beats the pitfall pack).
+Use `/scr:settings` to adjust `draft.rigor`, `draft.context_profile` and `draft.pitfalls_enabled`. Older projects without a `draft` block use the [project defaults](#project-config). The [drafter quality guide](drafter-quality.md) explains each option and how to choose the context for a scene.
 
 ### Authenticity and detector policy
 
-Current projects include an `authenticity` block:
-
-```json
-"authenticity": {
-  "external_detector_scores": "context_only",
-  "preserve_process_evidence": true,
-  "detector_optimization": "never"
-}
-```
+See the `authenticity` block in the [project config](#project-config).
 
 - `authenticity.external_detector_scores`: fixed at `context_only`. A writer may bring a detector score or highlighted report into `/scr:voice-check`, `/scr:originality-check`, `/scr:line-edit`, or `/scr:polish`, but it is triage context, not a target.
 - `authenticity.preserve_process_evidence`: `true` by default. Scriveno treats STYLE-GUIDE.md, plans, drafts, review reports, HISTORY.log, saves, and accepted revisions as the honest response to authorship questions.
@@ -226,13 +192,7 @@ See [Authenticity And AI Detectors](authenticity-and-detectors.md) for the resea
 
 ## Developer mode
 
-Scriveno defaults projects to:
-
-```json
-"developer_mode": false
-```
-
-That setting exists so non-technical writers can stay in writer-first language. In writer mode, Scriveno prefers terms like `save`, `version`, and `compare` instead of raw git terminology.
+New projects set `developer_mode` to `false`. In writer mode, Scriveno uses words like `save`, `version` and `compare` for Git operations.
 
 See [Conversation Settings](conversation.md) for how `presentation` and `developer_mode` interact.
 

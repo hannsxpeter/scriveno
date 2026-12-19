@@ -17,40 +17,13 @@ The command layer uses Markdown directly. Install the edited files from the sour
 
 ## Skill System Design
 
-The skill system works like this:
+A command has YAML frontmatter for its description and argument hint, followed by Markdown instructions. The installer adapts the command to the host. It adds a worker isolation preflight to commands that delegate work.
 
-1. The writer types a slash command (e.g., `/scr:draft 3`)
-2. The AI agent reads the installed draft command or the source file at `commands/scr/draft.md`
-3. The command file contains step-by-step instructions in plain markdown
-4. The agent follows those instructions, using its tools to read files, write drafts, and run checks
+For example, `/scr:draft 3` asks the host to follow the installed [Draft command](../commands/scr/draft.md) for unit 3. The coordinator checks the plans, assembles each worker's inputs and verifies the result before updating project state. See [agent orchestration](#agent-orchestration) for the handoff.
 
-Each command file has YAML frontmatter (metadata) and a markdown body (instructions):
+### Why Markdown?
 
-```yaml
----
-description: Draft the planned unit. Invokes the drafter agent in fresh context.
-argument-hint: "[unit number, optional]"
----
-
-# Draft {unit}
-
-You are orchestrating the drafter agent to produce the actual prose...
-
-## What to do
-
-1. Find all plan files for the unit...
-2. For each atomic unit, invoke the drafter agent in fresh context...
-3. Save drafted output...
-```
-
-The agent reads this file and executes it. No SDK, no API calls, no imports. The markdown IS the program.
-
-### Why markdown?
-
-- **Portability.** Any AI agent that can read files can run Scriveno
-- **Direct editing.** Contributors can edit and inspect the Markdown source directly
-- **Inspectable.** The writer can read any command file to understand exactly what Scriveno will do
-- **No dependencies.** No node_modules, no pip install, no version conflicts
+Writers and contributors can inspect a command directly. The host runs it with the tools it supports. Node.js handles installation and local helpers. A host that can display a command may still lack the tools or permissions to complete it. Check [Runtime Support](runtime-support.md) before relying on a workflow.
 
 ## CONSTRAINTS.json Schema
 
@@ -58,77 +31,50 @@ The agent reads this file and executes it. No SDK, no API calls, no imports. The
 
 ### work_type_groups
 
-Groups related work types together. Commands use these groups for availability:
-
-```json
-"work_type_groups": {
-  "prose": {
-    "label": "Prose",
-    "members": ["novel", "novella", "short_story", "flash_fiction",
-                "memoir", "creative_nonfiction", "biography", "essay",
-                "essay_collection"]
-  },
-  "sacred": {
-    "label": "Sacred & Historical",
-    "members": ["scripture_biblical", "scripture_quranic", "commentary",
-                "devotional", "liturgical", "historical_chronicle", ...]
-  }
-}
-```
-
-The 50 work types span 9 groups. The groups are prose, script, academic, technical, visual, poetry, interactive, speech_song, and sacred.
+The registry organizes 50 work types into 9 groups for command availability. Look up the group’s `members` in `work_type_groups`. The [work type guide](work-types.md#work-type-groups) lists the groups and their members.
 
 ### work_types
 
 Individual work type definitions. Each entry specifies its structural hierarchy and which hierarchy level commands operate on:
 
 ```json
-"novel": {
-  "label": "Novel",
-  "group": "prose",
-  "hierarchy": { "top": "part", "mid": "chapter", "atomic": "scene" },
-  "command_unit": "chapter"
+{
+  "novel": {
+    "label": "Novel",
+    "group": "prose",
+    "hierarchy": { "top": "part", "mid": "chapter", "atomic": "scene" },
+    "command_unit": "chapter"
+  }
 }
 ```
 
 - **`hierarchy`** -- Three structural levels. The `top` is the largest division (part, act, testament), `mid` is the middle (chapter, scene, section), and `atomic` is the smallest unit that gets drafted individually (scene, beat, verse).
 - **`command_unit`** -- Determines how commands adapt their terminology. A novel's `/scr:draft` talks about drafting a chapter. A screenplay's `/scr:draft` talks about drafting an act.
 
-Sacred work types can also specify defaults:
-
-```json
-"scripture_quranic": {
-  "label": "Scripture (Quranic)",
-  "group": "sacred",
-  "hierarchy": { "top": null, "mid": "surah", "atomic": "ayah" },
-  "command_unit": "surah",
-  "config_defaults": {
-    "verse_numbering_system": "quranic_hafs",
-    "calendar_system": "hijri"
-  }
-}
-```
+Sacred work types can also supply `config_defaults`. For example, `scripture_quranic` sets the verse numbering system to `quranic_hafs` and the calendar to `hijri`. See [sacred project settings](configuration.md#sacred-and-historical-projects).
 
 ### commands
 
 The command registry. Each entry maps a command name to its category, availability, and behavior:
 
 ```json
-"draft": {
-  "category": "core",
-  "available": ["all"],
-  "renames_by_unit": true,
-  "description": "Draft the planned unit"
-},
-"editor-review": {
-  "category": "core",
-  "available": ["all"],
-  "adapted": {
-    "academic": { "rename": "peer-review" },
-    "technical": { "rename": "technical-review" },
-    "sacred": { "rename": "scholarly-review" }
+{
+  "draft": {
+    "category": "core",
+    "available": ["all"],
+    "renames_by_unit": true,
+    "description": "Draft the planned unit"
   },
-  "description": "Manual review of drafted unit and editor-writer collaboration workflow"
+  "editor-review": {
+    "category": "core",
+    "available": ["all"],
+    "adapted": {
+      "academic": { "rename": "peer-review" },
+      "technical": { "rename": "technical-review" },
+      "sacred": { "rename": "scholarly-review" }
+    },
+    "description": "Manual review of drafted unit and editor-writer collaboration workflow"
+  }
 }
 ```
 
@@ -147,98 +93,33 @@ scriveno/
       autopilot.md         Autonomous pipeline orchestrator
       help.md              Navigation: show available commands
       ...
-      sacred/              8 sacred-exclusive subcommands
-        concordance.md
-        cross-reference.md
-        ...
-  agents/
-    drafter.md             Drafts one atomic unit in the writer's voice
-    voice-checker.md       Compares drafts against STYLE-GUIDE.md
-    continuity-checker.md  Catches contradictions and timeline errors
-    plan-checker.md        Validates unit plans before drafting
-    researcher.md          Gathers research material
-    translator.md          Translates content with voice preservation
-    story-director.md      Checks story evidence and revision impact
-    editorial-*.md        Three independent Council reader roles
+      sacred/              Sacred-exclusive subcommands (/scr:sacred:<name>)
+  agents/                  Installed worker roles, listed in AGENT_NAMES
   data/
     CONSTRAINTS.json       Central constraint registry (the source of truth)
     demo/                  Pre-baked demo project (watchmaker story)
     export-templates/      Output format templates
-      scriveno-book.typst     Book interior PDF
-      scriveno-epub.css       EPUB styling
-      scriveno-academic.latex Academic paper formatting
-    proof/                 Committed proof bundles (voice-dna, runtime-parity)
-  templates/               Per-project starting content (repo root, sibling of data/)
-    config.json            Per-project configuration template
-    WORK.md                Work overview template
-    OUTLINE.md             Structural outline template
-    RECORD.md              Established content store template
-    CHARACTERS.md          Character profiles template
-    STYLE-GUIDE.md         Voice DNA template
-    WRITING-RULES.md       General writing checks used in drafting and review
-    THEMES.md              Thematic threads template
-    STATE.md               Progress tracking template
-    CONTEXT.md             Session bootstrap scaffold (derived, auto-regenerated)
-    PROGRESS.md            Per-unit progress ledger scaffold (derived)
-    BRIEF.md               Project brief template
-    WORLD.md               World-building template
-    RELATIONSHIPS.md       Derived pairwise relationship map scaffold
-    CONFLICTS.md           Derived conflict map scaffold
-    pitfalls/              Per-work-type pitfall packs
-      novel.md, memoir.md, screenplay.md, runbook.md,
-      research_paper.md, poetry_collection.md, comic.md,
-      commentary.md (drop-in extensible: contributors add
-      <work_type>.md and listPitfallPacks() picks it up)
-    technical/             Technical-writing template variants
-      DOC-BRIEF.md           Replaces BRIEF.md for technical docs
-      AUDIENCE.md            Reader and audience contract
-      DEPENDENCIES.md        Systems, owners, and interface map
-      SYSTEM.md              Replaces WORLD.md for technical docs
-      PROCEDURES.md          Replaces PLOT-GRAPH.md for technical docs
-      REFERENCES.md          Replaces THEMES.md for technical docs
-    sacred/                Sacred-specific templates
-      FIGURES.md             Replaces CHARACTERS.md for sacred works
-      DOCTRINES.md           Theological framework
-      COSMOLOGY.md           World/cosmological structure
-      LINEAGES.md            Genealogies and lineage tracking
-      FRAMEWORK.md           Interpretive framework
-      THEOLOGICAL-ARC.md     Replaces PLOT-GRAPH.md for sacred works
+    proof/                 Committed proof bundles
+  templates/               Per-project starting content
+    pitfalls/              Per-work-type pitfall packs, found by listPitfallPacks()
+    technical/             Technical-writing replacements and additions
+    sacred/                Sacred replacements, additions and tradition profiles
   bin/
-    install.js             Multi-platform installer (Node.js)
-  lib/
-    installer-runtime-registry.js  Runtime paths and install profiles
-    auto-invoke-engine.js          Read-only status, smoke and route audits
-    provenance-audit.js    Local provenance classification and report engine
-    provenance-provider.js Opt-in watermarks-remover HTTP adapter
-    provenance-clean.js    Dry-run-first verified cleaning engine
-  docs/
-    proof-artifacts.md     Canonical proof layer and artifact index
-    quick-proof.md         Executable first-run proof path and command shapes
-    getting-started.md     Installation through the first draft
-    command-reference.md   Full command listing with usage
-    work-types.md          50 work types and how they adapt Scriveno
-    voice-dna.md           Voice profile system guide
-    publishing.md          Export formats and publishing pipelines
-    sacred-texts.md        Sacred work types and voice registers
-    translation.md         Translation pipeline guide
-    contributing.md        How to extend Scriveno (commands, agents, etc.)
-    model-adaptation.md    Runtime and model-tier adaptation contract
-    configuration.md       Package, installer, constraints, and project config surfaces
-    testing.md             Test suite coverage and release-safety checks
-    shipped-assets.md      Canonical shipped-template and trust-file inventory
-    runtime-support.md     Canonical runtime matrix and Node baseline
-    release-notes.md       Public package-release summaries
-    architecture.md        This file
-  .manuscript/             Per-project working directory (created by commands)
+    install.js             Installer and package CLI (status, smoke, agents, routes)
+  lib/                     Dependency-free helpers, including the runtime
+                           registry, status engine and provenance tools
+  docs/                    Writer and maintainer guides
 ```
 
-The `.manuscript/` directory is created when a writer runs `/scr:new-work`. It contains the project's context files (STYLE-GUIDE.md, OUTLINE.md, RECORD.md, adapted cast/world/theme surfaces, etc.), plans, drafts, and state. It is not shipped with Scriveno -- it is generated per project.
+[Shipped Assets](shipped-assets.md) is the inventory of templates, export templates, platform and tradition profiles and trust-critical files. The [documentation index](README.md) lists the guides. The [Subagent Spawning Protocol](subagent-spawning-protocol.md#native-agents-file-profile) names the installed roles.
+
+New Work and Import create a project's `.manuscript/` directory for drafts, plans, context and progress. The package includes a separate [sample manuscript](quick-proof.md) under `data/demo/`.
 
 ## Creative Context
 
 Scriveno context files can include optional Creative Context metadata that helps commands route project memory without changing the historical file contract. See [Creative Context](creative-context.md) for the full pilot protocol.
 
-The important rule is unchanged: `STYLE-GUIDE.md` is sovereign and loads first for any prose-producing task. Other metadata is advisory. Existing projects without frontmatter still work through the established filenames.
+The approved `STYLE-GUIDE.md` stays sovereign. Drafting and voice review load it first. Translation loads the approved target-language profile first and the source guide next. Other metadata is advisory. Existing projects without frontmatter still work through the established filenames.
 
 ## Agent Orchestration
 
@@ -258,10 +139,11 @@ Writer: /scr:draft 3
   agents/drafter.md          <-- fresh context per unit
   receives: STYLE-GUIDE.md first, atomic plan, and selected context
             from the work, such as the previous unit’s last 200 words
-  writes: .manuscript/drafts/body/3-1-DRAFT.md
+  writes one new scratch file for .manuscript/drafts/body/3-A-DRAFT.md
   returns: file path and any state nudges to the coordinator
         |
-        |  After the coordinator verifies every planned scene:
+        |  The coordinator verifies and transfers each new draft.
+        |  Review every planned scene, including earlier drafts.
         v
   agents/voice-checker.md    <-- fresh context
   receives: STYLE-GUIDE.md and all the chapter's scenes
@@ -297,18 +179,26 @@ Key points:
 
 - Commands are orchestrators. They read instructions and coordinate work.
 - Agents are workers. They receive specific files and produce specific output.
-- Each worker starts with the context supplied by the coordinator. A drafter that needs a fact returns the question to the coordinator, which can arrange a scoped research pass. [Research protocol](research-protocol.md)
-- Drafters and voice reviewers load the approved voice guide first. Translation verification has two separate tasks. The meaning reviewer receives only the translation and language directions. The style reviewer starts with the target voice profile. [Translation guide](translation.md)
+- Each worker receives only the context supplied by the coordinator. A drafter that needs a fact returns the question to the coordinator, which can arrange a scoped research pass. [Research protocol](research-protocol.md)
+- Every dispatch passes the [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight) first. If no launch qualifies, the pass is reported unverified.
+- Drafters and voice reviewers load the approved voice guide first. The translator loads the approved target-language profile first, then the source guide and source unit. Back-translation keeps two separate reviews. The blind meaning reviewer receives only the translated text and the language to back-translate into. The style reviewer starts with the target profile. [Translation guide](translation.md#quality-verification)
 
 ## Fresh Context per Unit
 
-This is the core architectural pattern that makes Scriveno work. Every agent invocation starts with a clean context -- no prior conversation, no accumulated state, no cross-contamination.
+This is the core architectural pattern behind voice fidelity. Each worker task should start with only its brief and verified inputs, with no prior conversation or accumulated state. A command file cannot guarantee that by itself. The host launch decides what the worker inherits and what it can open.
+
+The [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight) governs every dispatch.
+
+- **Model.** The host chooses the model. Scriveno supplies prompts, context boundaries and merge rules. See [Model Adaptation](model-adaptation.md).
+- **Permissions.** The `tools` field in an agent file states the role's intended tools. It does not enforce isolation. Only host-enforced controls for a launch on the [verified launch list](subagent-spawning-protocol.md#verified-launch-list) count. Readers return text. Only the drafter assigned a new draft may write that one file. The coordinator owns every other project write.
+- **Fallback.** If no native launch qualifies, a native-only request stops with the brief withheld and the result marked `unverified`. Other requests may use a verified separate session from the launch list.
+- **No verified boundary.** The coordinator withholds the brief, marks the pass unverified and stops any stage that needs the worker.
 
 ### Why fresh context?
 
-**Voice drift.** When an AI accumulates context across multiple scenes, its writing style gradually shifts. By scene 10, it no longer sounds like the writer -- it sounds like an average of everything it has read. Fresh context forces the agent to re-read STYLE-GUIDE.md every time, resetting the voice profile.
+**Voice drift.** When an AI accumulates context across multiple scenes, its writing style can shift toward an average of everything it has read. Fresh context makes the drafter read STYLE-GUIDE.md again for each unit.
 
-**Context bloat.** A 100,000-word novel would overwhelm the agent's context window if loaded all at once. Fresh context means each unit works within comfortable limits.
+**Context bloat.** A full manuscript can exceed what a model handles well in one context. Fresh context keeps each unit's load limited to what it needs.
 
 **Focus.** The agent receives only what it needs for this one unit. No distractions from other chapters, no temptation to revise what came before, no interference from unrelated plot threads.
 
@@ -385,10 +275,12 @@ The same engine now exposes:
 
 - **Safe apply reporting**: `status --apply-safe` runs read-only checks, identifies safe helpers, lists agent candidates, and marks write-gated actions as skipped.
 - **Sync check**: `sync --check` combines project status, safe apply, agent availability, and runtime smoke into one transcript.
-- **Agent availability**: `agents` verifies prompt fallback readiness for non-Codex runtimes, metadata readiness for Codex, and the shared host-owned model policy.
+- **Agent availability**: `agents` checks that the expected agent prompts and Codex metadata are installed and reports the host-owned model policy.
 - **Runtime smoke**: `smoke` checks installed command, skill, guide, agent, metadata, shared-engine, and shared model-doc surfaces.
 - **Route graph audit**: `routes` derives a command graph from constraints, command intents, command families, dependencies, and automation lanes.
 - **First-run guide**: `first-run` prints the guided proof path, runtime command shapes, proof artifacts, demo sequence, and next commands.
+
+These are installer checks. They read files on disk and cannot show that a running host discovers the commands or isolates a worker. Worker isolation is checked at launch from host evidence under the [worker isolation preflight](subagent-spawning-protocol.md#worker-isolation-preflight). See [Runtime Smoke and Agent Checks](runtime-support.md#runtime-smoke-and-agent-checks).
 
 ### Installation modes
 
@@ -411,7 +303,7 @@ The Voice DNA system is what makes Scriveno's output sound like the writer, not 
 
 ### Creation
 
-When the writer runs `/scr:new-work`, Scriveno asks if they have existing writing samples. If they do, `/scr:profile-writer` analyzes the samples across 15+ dimensions to build the voice profile:
+After `/scr:new-work`, the writer can supply a sample to `/scr:profile-writer` or describe their preferences. The profile records choices such as the following.
 
 - Point of view (close third, first person, omniscient, etc.)
 - Tense (past, present, mixed)
